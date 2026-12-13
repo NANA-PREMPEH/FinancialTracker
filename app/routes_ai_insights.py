@@ -125,15 +125,19 @@ def get_weekly_heatmap(user_id):
     now = datetime.utcnow()
     three_months_ago = now - timedelta(days=90)
 
+    # Normalize both databases to Sunday=1 through Saturday=7.
+    weekday = func.dayofweek(Expense.date)
+    if db.engine.dialect.name == 'sqlite':
+        weekday = func.cast(func.strftime('%w', Expense.date), db.Integer) + 1
     daily_spending = db.session.query(
-        func.dayofweek(Expense.date).label('dow'),
+        weekday.label('dow'),
         func.sum(Expense.amount),
         func.count(Expense.id)
     ).filter(
         Expense.user_id == user_id,
         Expense.transaction_type == 'expense',
         Expense.date >= three_months_ago
-    ).group_by(func.dayofweek(Expense.date)).all()
+    ).group_by(weekday).all()
 
     day_names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     heatmap = []

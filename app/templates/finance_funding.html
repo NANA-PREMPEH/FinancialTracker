@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card %}
+
+{% block title %}Project funding ledger{% endblock %}
+{% block header_context %}Controls &middot; Project Funding{% endblock %}
+
+{% block page_header %}
+{% call page_header('Project funding ledger', subtitle='Funding changes project ownership or financing balances and is excluded from operating income and expenses.') %}
+    <a href="{{ url_for('project_finance.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Project Finance</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Record funding movement') %}
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="reference_key" value="{{ reference_key }}">
+            <div><label class="cds-label">Project <select aria-label="Project" name="project_id" required class="cds-input">{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Project wallet <select aria-label="Project wallet" name="wallet_id" required class="cds-input">{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Kind <select aria-label="Kind" name="kind" class="cds-input">{% for kind in kinds %}<option value="{{ kind }}">{{ kind.replace('_',' ')|title }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Movement mode <select aria-label="Movement mode" name="mode" class="cds-input"><option value="ownership">Ownership only — money remains in the same wallet</option><option value="transfer">Transfer between two tracked wallets</option><option value="external">Actual receipt/payment outside tracked wallets</option></select></label></div>
+            <div><label class="cds-label">Other wallet (transfer mode) <select aria-label="Other wallet (transfer mode)" name="counter_wallet_id" class="cds-input"><option value="">None</option>{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Amount (project wallet currency) <input aria-label="Amount (project wallet currency)" name="amount" type="number" min="0.01" step="0.01" required class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Partner / lender <input aria-label="Partner / lender" name="counterparty" maxlength="150" class="cds-input"></label></div>
+            <div><label class="cds-label">Project loan being repaid <select aria-label="Project loan being repaid" name="creditor_id" class="cds-input"><option value="">Not a loan repayment</option>{% for c in loans %}<option value="{{ c.id }}">{{ c.name }} · {{ c.currency }} {{ c.amount }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Date <input aria-label="Date" name="date" type="date" value="{{ today }}" required class="cds-input"></label></div>
+            <div class="sm:col-span-2"><label class="cds-label">Description <input aria-label="Description" name="description" maxlength="300" required class="cds-input"></label></div>
+            <div><button type="submit" class="cds-btn cds-btn-primary w-full">Record funding</button></div>
+            <p class="sm:col-span-2 lg:col-span-3 text-xs text-[var(--cds-text-helper)] m-0">External project loans are tracked as liabilities. Owner and partner capital movements link to the equity ledger when the project has a business category.</p>
+        </form>
+    {% endcall %}
+
+    {% call card(title='Net recorded funding by project and counterparty (GHS)') %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            {% for key,balance in balances.items() %}
+            <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center justify-between">
+                <span>{{ key[0] }} &middot; {{ key[1] }}</span>
+                <strong class="tabular-nums font-mono">{{ '%+.2f'|format(balance) }}</strong>
+            </div>
+            {% else %}
+            <p class="text-[var(--cds-text-helper)] m-0">No funding recorded.</p>
+            {% endfor %}
+        </div>
+    {% endcall %}
+
+    {% call card(title='Movement history') %}
+        <div class="divide-y divide-[var(--cds-border-subtle)]">
+            {% for f in flows %}
+            <article class="py-3 text-xs space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-semibold text-[var(--cds-text-primary)]">#{{ f.id }} &middot; {{ f.date.strftime('%Y-%m-%d') }} &middot; {{ f.project.name }} &middot; <span class="cds-tag">{{ f.kind.replace('_',' ') }}</span> <span class="cds-tag">{{ f.mode }}</span></div>
+                    <div class="font-mono font-semibold tabular-nums">{{ f.currency }} {{ f.amount }}</div>
+                </div>
+                <p class="m-0 text-[var(--cds-text-secondary)]">{{ f.description }} &middot; Transaction #{{ f.expense_id }}{% if f.equity_transaction_id %} &middot; Equity #{{ f.equity_transaction_id }}{% endif %}{% if f.creditor_id %} &middot; Loan #{{ f.creditor_id }}{% endif %}</p>
+                {% if not f.reversal_of %}
+                <details>
+                    <summary class="cursor-pointer text-[var(--cds-interactive-text)]">Correct with a reversal</summary>
+                    <form method="post" action="{{ url_for('funding.reverse',flow_id=f.id) }}" class="flex flex-wrap items-end gap-2 mt-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <div><label class="cds-label">Date <input aria-label="Date" name="date" type="date" value="{{ today }}" required class="cds-input"></label></div>
+                        <div><label class="cds-label">Reason <input aria-label="Reason" name="reason" required class="cds-input"></label></div>
+                        <button type="submit" class="cds-btn cds-btn-danger cds-btn-sm">Record reversal</button>
+                    </form>
+                </details>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    {% endcall %}
+</div>
+{% endblock %}

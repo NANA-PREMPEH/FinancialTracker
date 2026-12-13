@@ -1,3 +1,4 @@
+{% from "_components/layout.html" import notification %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,388 +7,370 @@
     <title>{% block title %}Financial Tracker{% endblock %}</title>
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <meta name="theme-color" content="#6366f1">
+    <meta name="theme-color" content="#161616">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="FinTracker">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     {% if config.VAPID_PUBLIC_KEY %}<meta name="vapid-public-key" content="{{ config.VAPID_PUBLIC_KEY }}">{% endif %}
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/utilities.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: ['class', '[data-theme="dark"]'],
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            DEFAULT: 'var(--color-primary)',
-                            hover: 'var(--color-primary-hover)',
-                            light: 'var(--color-primary-light)',
-                            dark: 'var(--color-primary-dark)'
-                        },
-                        surface: {
-                            DEFAULT: 'var(--color-surface)',
-                            hover: 'var(--color-surface-hover)',
-                            active: 'var(--color-surface-active)'
-                        },
-                        danger: {
-                            DEFAULT: 'var(--color-danger)',
-                            bg: 'var(--color-danger-bg)',
-                            text: 'var(--color-danger-text)'
-                        },
-                        success: {
-                            DEFAULT: 'var(--color-success)',
-                            bg: 'var(--color-success-bg)',
-                            text: 'var(--color-success-text)'
-                        },
-                        warning: {
-                            DEFAULT: 'var(--color-warning)',
-                            hover: 'var(--color-warning-hover)',
-                            bg: 'var(--color-warning-bg)',
-                            text: 'var(--color-warning-text)'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        // Check for saved theme preference or use system preference
-        const savedTheme = localStorage.getItem('theme');
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        
-        if (savedTheme === 'dark' || (!savedTheme && systemTheme === 'dark')) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-            document.documentElement.setAttribute('data-theme', 'light');
-        }
-    </script>
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='js/carbon-charts.js') }}"></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div id="offlineBanner" class="offline-banner">You are offline. Changes will sync when reconnected.</div>
 
-    <div class="app-container">
-        <!-- Sidebar Overlay (Mobile) -->
-        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-
-        <!-- Sidebar -->
-        <aside class="sidebar group/sidebar" id="sidebar">
-            <div class="sidebar-header border-b-0 py-8 px-6">
-                <a href="{{ url_for('main.dashboard') }}" class="logo flex items-center gap-3">
-                    <div class="p-2 bg-primary/10 rounded-xl text-primary transition-transform group-hover/sidebar:rotate-12">
-                        <i data-lucide="calculator" class="w-6 h-6"></i>
-                    </div>
-                    <span class="font-black tracking-tight text-xl">FinTracker</span>
-                </a>
-                <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Close Sidebar" style="display: none;">
-                    <i data-lucide="x"></i>
+    <div class="cds-shell">
+        <!-- Carbon UI Shell Header (48px) -->
+        <header class="cds-header" role="banner">
+            <div class="cds-header-left">
+                <button id="sidebarToggle" class="cds-header-menu-btn" onclick="toggleSidebar()" aria-controls="sidebar" aria-label="Toggle navigation menu" aria-expanded="true">
+                    <i data-lucide="menu" class="w-4 h-4"></i>
                 </button>
+                <a href="{{ url_for('main.dashboard') }}" class="cds-header-brand">
+                    <span class="cds-header-brand-mark" aria-hidden="true">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <span>FinTracker</span>
+                </a>
+                <span class="cds-header-divider hidden sm:inline-block" aria-hidden="true"></span>
+                <span class="cds-header-context hidden sm:inline-block">{% block header_context %}Financial Operations{% endblock %}</span>
             </div>
-            
-            <nav class="sidebar-content">
-                <div class="nav-group">
-                    <div class="nav-label">Main</div>
-                    <a href="{{ url_for('main.dashboard') }}" class="nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
-                        <i data-lucide="layout-dashboard"></i>
-                        <span>Dashboard</span>
-                    </a>
-                    <a href="{{ url_for('calendar.calendar_view') }}" class="nav-item {% if request.blueprint == 'calendar' %}active{% endif %}">
-                        <i data-lucide="calendar"></i>
-                        <span>Calendar</span>
-                    </a>
-                    <a href="{{ url_for('notifications.notifications_list') }}" class="nav-item {% if request.blueprint == 'notifications' %}active{% endif %}">
-                        <i data-lucide="bell"></i>
-                        <span>Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</span>
-                    </a>
+
+            <div class="cds-header-actions">
+                <a href="{{ url_for('main.add_expense') }}" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 mr-1 text-xs font-medium rounded-sm bg-[var(--cds-interactive)] text-[var(--cds-text-on-color)] hover:bg-[var(--cds-interactive-hover)] transition-colors">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Transaction</span>
+                </a>
+                <button id="searchToggle" type="button" onclick="openCommandSearch()" aria-label="Quick navigation search (Ctrl+K)" title="Search pages (Ctrl+K)" class="cds-header-icon-btn">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+                <button type="button" popovertarget="notificationPanel" id="notificationToggle" aria-label="Notifications" class="cds-header-icon-btn">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    {% if unread_notification_count %}<span class="cds-unread-dot"></span>{% endif %}
+                </button>
+                <section id="notificationPanel" popover class="cds-header-popover" aria-label="Notifications">
+                    <h2>Notifications</h2>
+                    <p>{{ unread_notification_count or 0 }} unread</p>
+                    <a href="{{ url_for('notifications.notifications_list') }}">View notifications</a>
+                    <a href="{{ url_for('notifications.preferences') }}">Notification preferences</a>
+                </section>
+                <button id="themeToggleHeader" type="button" data-theme-toggle aria-label="Switch Light/Dark Theme" title="Toggle theme" class="cds-header-icon-btn">
+                    <i data-lucide="sun" class="w-4 h-4 theme-icon-light"></i>
+                    <i data-lucide="moon" class="w-4 h-4 theme-icon-dark"></i>
+                </button>
+                {% if current_user.is_authenticated %}
+                <button type="button" popovertarget="profilePanel" class="cds-header-icon-btn" aria-label="Account menu">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                </button>
+                <section id="profilePanel" popover class="cds-header-popover" aria-label="Account">
+                    <h2>{{ current_user.name }}</h2>
+                    <p>{{ current_user.email }}</p>
+                    <a href="{{ url_for('settings.settings') }}#name">Profile</a>
+                    <a href="{{ url_for('settings.settings') }}">Settings</a>
+                    <a href="{{ url_for('security.security_dashboard') }}">Security</a>
+                    <a href="{{ url_for('auth.logout') }}">Sign out</a>
+                </section>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Mobile SideNav Backdrop -->
+        <div class="cds-sidenav-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Carbon SideNav Rail (256px) -->
+        <aside class="cds-sidenav" id="sidebar" aria-label="Primary Navigation">
+            <nav class="cds-sidenav-scroll">
+                {% set core_endpoints = ['main.dashboard', 'main.all_expenses', 'main.add_expense', 'main.edit_expense'] %}
+                {% set core_blueprints = ['calendar', 'notifications'] %}
+                <div class="cds-nav-group" data-nav-group="core">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Core</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('main.dashboard') }}" class="cds-nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                            <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+                        </a>
+                        <a href="{{ url_for('main.all_expenses') }}" class="cds-nav-link {% if request.endpoint == 'main.all_expenses' %}active{% endif %}">
+                            <i data-lucide="list"></i><span>Transactions</span>
+                        </a>
+                        <a href="{{ url_for('main.add_expense') }}" class="cds-nav-link {% if request.endpoint == 'main.add_expense' %}active{% endif %}">
+                            <i data-lucide="plus-circle"></i><span>Add Transaction</span>
+                        </a>
+                        <a href="{{ url_for('calendar.calendar_view') }}" class="cds-nav-link {% if request.blueprint == 'calendar' %}active{% endif %}">
+                            <i data-lucide="calendar"></i><span>Calendar</span>
+                        </a>
+                        <a href="{{ url_for('notifications.notifications_list') }}" class="cds-nav-link {% if request.blueprint == 'notifications' %}active{% endif %}">
+                            <i data-lucide="bell"></i><span>Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Actions</div>
-                    <a href="{{ url_for('main.add_expense') }}" class="nav-item {% if request.endpoint == 'main.add_expense' %}active{% endif %}">
-                        <i data-lucide="plus-circle"></i>
-                        <span>Add Transaction</span>
-                    </a>
-                    <a href="{{ url_for('main.add_project') }}" class="nav-item {% if request.endpoint == 'main.add_project' %}active{% endif %}">
-                        <i data-lucide="folder-plus"></i>
-                        <span>New Project</span>
-                    </a>
+                <div class="cds-nav-group" data-nav-group="finance">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Finance &amp; Cash</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('main.wallets') }}" class="cds-nav-link {% if request.endpoint == 'main.wallets' %}active{% endif %}">
+                            <i data-lucide="wallet"></i><span>Wallets</span>
+                        </a>
+                        <a href="{{ url_for('main.budgets') }}" class="cds-nav-link {% if request.endpoint == 'main.budgets' %}active{% endif %}">
+                            <i data-lucide="piggy-bank"></i><span>Budgets</span>
+                        </a>
+                        <a href="{{ url_for('budget_planning.budget_planning') }}" class="cds-nav-link {% if request.blueprint == 'budget_planning' %}active{% endif %}">
+                            <i data-lucide="calculator"></i><span>Budget Planning</span>
+                        </a>
+                        <a href="{{ url_for('goals.goals') }}" class="cds-nav-link {% if request.blueprint == 'goals' %}active{% endif %}">
+                            <i data-lucide="target"></i><span>Goals</span>
+                        </a>
+                        <a href="{{ url_for('investments.investments_list') }}" class="cds-nav-link {% if request.blueprint == 'investments' %}active{% endif %}">
+                            <i data-lucide="trending-up"></i><span>Investments</span>
+                        </a>
+                        <a href="{{ url_for('networth.net_worth_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'networth' %}active{% endif %}">
+                            <i data-lucide="gem"></i><span>Net Worth</span>
+                        </a>
+                        <a href="{{ url_for('main.recurring_transactions') }}" class="cds-nav-link {% if request.endpoint == 'main.recurring_transactions' %}active{% endif %}">
+                            <i data-lucide="repeat"></i><span>Recurring</span>
+                        </a>
+                        <a href="{{ url_for('commitments.commitments_list') }}" class="cds-nav-link {% if request.blueprint == 'commitments' %}active{% endif %}">
+                            <i data-lucide="handshake"></i><span>Commitments</span>
+                        </a>
+                        <a href="{{ url_for('advanced.insurance') }}" class="cds-nav-link {% if request.endpoint in ['advanced.insurance', 'investments.insurance_policies'] %}active{% endif %}">
+                            <i data-lucide="shield-plus"></i><span>Insurance</span>
+                        </a>
+                        <a href="{{ url_for('advanced.tax_center') }}" class="cds-nav-link {% if request.endpoint == 'advanced.tax_center' %}active{% endif %}">
+                            <i data-lucide="receipt-text"></i><span>Tax Center</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Insights</div>
-                    <a href="{{ url_for('main.all_expenses') }}" class="nav-item {% if request.endpoint == 'main.all_expenses' %}active{% endif %}">
-                        <i data-lucide="list"></i>
-                        <span>Transactions</span>
-                    </a>
-                    <a href="{{ url_for('main.analytics') }}" class="nav-item {% if request.endpoint == 'main.analytics' %}active{% endif %}">
-                        <i data-lucide="pie-chart"></i>
-                        <span>Analytics</span>
-                    </a>
-                    <a href="{{ url_for('main.reports') }}" class="nav-item {% if request.endpoint == 'main.reports' %}active{% endif %}">
-                        <i data-lucide="bar-chart-3"></i>
-                        <span>Reports</span>
-                    </a>
-                    <a href="{{ url_for('ai_insights.ai_insights') }}" class="nav-item {% if request.blueprint == 'ai_insights' %}active{% endif %}">
-                        <i data-lucide="brain"></i>
-                        <span>AI Insights</span>
-                    </a>
-                    <a href="{{ url_for('cashflow.cash_flow') }}" class="nav-item {% if request.blueprint == 'cashflow' %}active{% endif %}">
-                        <i data-lucide="trending-up"></i>
-                        <span>Cash Flow</span>
-                    </a>
+                <div class="cds-nav-group" data-nav-group="insights">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Insights &amp; Planning</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('main.analytics') }}" class="cds-nav-link {% if request.endpoint == 'main.analytics' %}active{% endif %}">
+                            <i data-lucide="pie-chart"></i><span>Analytics</span>
+                        </a>
+                        <a href="{{ url_for('main.reports') }}" class="cds-nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
+                            <i data-lucide="bar-chart-3"></i><span>Reports</span>
+                        </a>
+                        <a href="{{ url_for('finance_reports.centre') }}" class="cds-nav-link {% if request.blueprint == 'finance_reports' %}active{% endif %}">
+                            <i data-lucide="files"></i><span>Financial Report Centre</span>
+                        </a>
+                        <a href="{{ url_for('planning.overview') }}" class="cds-nav-link {% if request.blueprint == 'planning' %}active{% endif %}">
+                            <i data-lucide="wallet-cards"></i><span>Cash Planning</span>
+                        </a>
+                        <a href="{{ url_for('cashflow.cash_flow') }}" class="cds-nav-link {% if request.blueprint == 'cashflow' %}active{% endif %}">
+                            <i data-lucide="activity"></i><span>Cash Flow</span>
+                        </a>
+                        <a href="{{ url_for('ai_insights.ai_insights') }}" class="cds-nav-link {% if request.blueprint == 'ai_insights' %}active{% endif %}">
+                            <i data-lucide="sparkles"></i><span>AI Insights</span>
+                        </a>
+                        <a href="{{ url_for('calculator.calculator_view') }}" class="cds-nav-link {% if request.blueprint == 'calculator' %}active{% endif %}">
+                            <i data-lucide="function-square"></i><span>Advanced Calculator</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Finance</div>
-                    <a href="{{ url_for('main.wallets') }}" class="nav-item {% if request.endpoint == 'main.wallets' %}active{% endif %}">
-                        <i data-lucide="wallet"></i>
-                        <span>Wallets</span>
-                    </a>
-                    <a href="{{ url_for('goals.goals') }}" class="nav-item {% if request.blueprint == 'goals' %}active{% endif %}">
-                        <i data-lucide="target"></i>
-                        <span>Goals</span>
-                    </a>
-                    <a href="{{ url_for('main.budgets') }}" class="nav-item {% if request.endpoint == 'main.budgets' %}active{% endif %}">
-                        <i data-lucide="piggy-bank"></i>
-                        <span>Budget</span>
-                    </a>
-                    <a href="{{ url_for('budget_planning.budget_planning') }}" class="nav-item {% if request.blueprint == 'budget_planning' %}active{% endif %}">
-                        <i data-lucide="calculator"></i>
-                        <span>Budget Planning</span>
-                    </a>
-                    <a href="{{ url_for('calculator.calculator_view') }}" class="nav-item {% if request.blueprint == 'calculator' %}active{% endif %}">
-                        <i data-lucide="function-square"></i>
-                        <span>Advanced Calculator</span>
-                    </a>
-                    <a href="{{ url_for('investments.investments_list') }}" class="nav-item {% if request.blueprint == 'investments' %}active{% endif %}">
-                        <i data-lucide="trending-up"></i>
-                        <span>Investments</span>
-                    </a>
-                    <a href="{{ url_for('networth.net_worth_dashboard') }}" class="nav-item {% if request.blueprint == 'networth' %}active{% endif %}">
-                        <i data-lucide="gem"></i>
-                        <span>Net Worth</span>
-                    </a>
-                    <a href="{{ url_for('advanced.insurance') }}" class="nav-item {% if request.endpoint in ['advanced.insurance', 'investments.insurance_policies'] %}active{% endif %}">
-                        <i data-lucide="shield-plus"></i>
-                        <span>Insurance</span>
-                    </a>
-                    <a href="{{ url_for('advanced.tax_center') }}" class="nav-item {% if request.endpoint == 'advanced.tax_center' %}active{% endif %}">
-                        <i data-lucide="receipt-text"></i>
-                        <span>Tax Center</span>
-                    </a>
+                <div class="cds-nav-group" data-nav-group="controls">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Controls &amp; Trade</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('trade.documents') }}" class="cds-nav-link {% if request.blueprint == 'trade' %}active{% endif %}">
+                            <i data-lucide="receipt"></i><span>Invoices &amp; Bills</span>
+                        </a>
+                        <a href="{{ url_for('project_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'project_finance' %}active{% endif %}">
+                            <i data-lucide="chart-no-axes-combined"></i><span>Project Finance</span>
+                        </a>
+                        <a href="{{ url_for('funding.overview') }}" class="cds-nav-link {% if request.blueprint == 'funding' %}active{% endif %}">
+                            <i data-lucide="landmark"></i><span>Project Funding</span>
+                        </a>
+                        <a href="{{ url_for('reconciliation.overview') }}" class="cds-nav-link {% if request.blueprint == 'reconciliation' %}active{% endif %}">
+                            <i data-lucide="list-checks"></i><span>Statement Review</span>
+                        </a>
+                        <a href="{{ url_for('financial_findings.overview') }}" class="cds-nav-link {% if request.blueprint == 'financial_findings' %}active{% endif %}">
+                            <i data-lucide="bell-ring"></i><span>Financial Findings</span>
+                        </a>
+                        <a href="{{ url_for('currency_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'currency_finance' %}active{% endif %}">
+                            <i data-lucide="coins"></i><span>Currency Effects</span>
+                        </a>
+                        <a href="{{ url_for('finance_controls.review') }}" class="cds-nav-link {% if request.blueprint == 'finance_controls' %}active{% endif %}">
+                            <i data-lucide="clipboard-check"></i><span>Financial Review</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Management</div>
-                    <a href="{{ url_for('main.creditors') }}" class="nav-item {% if request.endpoint == 'main.creditors' %}active{% endif %}">
-                        <i data-lucide="credit-card"></i>
-                        <span>Creditors</span>
-                    </a>
-                    <a href="{{ url_for('main.debtors') }}" class="nav-item {% if request.endpoint == 'main.debtors' %}active{% endif %}">
-                        <i data-lucide="users"></i>
-                        <span>Debtors (Receivables)</span>
-                    </a>
-                    <a href="{{ url_for('commitments.commitments_list') }}" class="nav-item {% if request.blueprint == 'commitments' %}active{% endif %}">
-                        <i data-lucide="handshake"></i>
-                        <span>Commitments</span>
-                    </a>
-                    <a href="{{ url_for('main.recurring_transactions') }}" class="nav-item {% if request.endpoint == 'main.recurring_transactions' %}active{% endif %}">
-                        <i data-lucide="repeat"></i>
-                        <span>Recurring Transactions</span>
-                    </a>
-                    <a href="{{ url_for('main.projects') }}" class="nav-item {% if request.endpoint == 'main.projects' %}active{% endif %}">
-                        <i data-lucide="briefcase"></i>
-                        <span>Projects</span>
-                    </a>
-                    <a href="{{ url_for('main.categories') }}" class="nav-item {% if request.endpoint == 'main.categories' %}active{% endif %}">
-                        <i data-lucide="tags"></i>
-                        <span>Categories</span>
-                    </a>
-                    <a href="{{ url_for('fixed_assets.fixed_assets_list') }}" class="nav-item {% if request.blueprint == 'fixed_assets' %}active{% endif %}">
-                        <i data-lucide="landmark"></i>
-                        <span>Fixed Assets</span>
-                    </a>
+                <div class="cds-nav-group" data-nav-group="management">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Management &amp; Banking</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('main.projects') }}" class="cds-nav-link {% if request.endpoint == 'main.projects' %}active{% endif %}">
+                            <i data-lucide="briefcase"></i><span>Projects</span>
+                        </a>
+                        <a href="{{ url_for('main.add_project') }}" class="cds-nav-link {% if request.endpoint == 'main.add_project' %}active{% endif %}">
+                            <i data-lucide="folder-plus"></i><span>New Project</span>
+                        </a>
+                        <a href="{{ url_for('main.categories') }}" class="cds-nav-link {% if request.endpoint == 'main.categories' %}active{% endif %}">
+                            <i data-lucide="tags"></i><span>Categories</span>
+                        </a>
+                        <a href="{{ url_for('main.creditors') }}" class="cds-nav-link {% if request.endpoint == 'main.creditors' %}active{% endif %}">
+                            <i data-lucide="credit-card"></i><span>Creditors</span>
+                        </a>
+                        <a href="{{ url_for('main.debtors') }}" class="cds-nav-link {% if request.endpoint == 'main.debtors' %}active{% endif %}">
+                            <i data-lucide="users"></i><span>Debtors (Receivables)</span>
+                        </a>
+                        <a href="{{ url_for('fixed_assets.fixed_assets_list') }}" class="cds-nav-link {% if request.blueprint == 'fixed_assets' %}active{% endif %}">
+                            <i data-lucide="building"></i><span>Fixed Assets</span>
+                        </a>
+                        <a href="{{ url_for('banking.banking_overview') }}" class="cds-nav-link {% if request.blueprint == 'banking' %}active{% endif %}">
+                            <i data-lucide="building-2"></i><span>Banking</span>
+                        </a>
+                        <a href="{{ url_for('accounting.accounting_overview') }}" class="cds-nav-link {% if request.blueprint == 'accounting' %}active{% endif %}">
+                            <i data-lucide="book-open"></i><span>Accounting</span>
+                        </a>
+                        <a href="{{ url_for('equity.equity_overview') }}" class="cds-nav-link {% if request.blueprint == 'equity' %}active{% endif %}">
+                            <i data-lucide="scale"></i><span>Equity Capital</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Banking</div>
-                    <a href="{{ url_for('banking.banking_overview') }}" class="nav-item {% if request.blueprint == 'banking' %}active{% endif %}">
-                        <i data-lucide="building-2"></i>
-                        <span>Banking</span>
-                    </a>
-                    <a href="{{ url_for('accounting.accounting_overview') }}" class="nav-item {% if request.blueprint == 'accounting' %}active{% endif %}">
-                        <i data-lucide="book-open"></i>
-                        <span>Accounting</span>
-                    </a>
-                    <a href="{{ url_for('equity.equity_overview') }}" class="nav-item {% if request.blueprint == 'equity' %}active{% endif %}">
-                        <i data-lucide="landmark"></i>
-                        <span>Equity Capital</span>
-                    </a>
+                <div class="cds-nav-group" data-nav-group="ghana">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Domain (Ghana)</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('domain.smc_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.smc_list' %}active{% endif %}">
+                            <i data-lucide="file-text"></i><span>SMC Contracts</span>
+                        </a>
+                        <a href="{{ url_for('domain.construction_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.construction_list' %}active{% endif %}">
+                            <i data-lucide="hard-hat"></i><span>Construction</span>
+                        </a>
+                        <a href="{{ url_for('domain.global_finance') }}" class="cds-nav-link {% if request.endpoint == 'domain.global_finance' %}active{% endif %}">
+                            <i data-lucide="globe"></i><span>Global Finance</span>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="nav-group">
-                    <div class="nav-label">Ghana</div>
-                    <a href="{{ url_for('domain.smc_list') }}" class="nav-item {% if request.endpoint == 'domain.smc_list' %}active{% endif %}">
-                        <i data-lucide="file-text"></i>
-                        <span>SMC Contracts</span>
-                    </a>
-                    <a href="{{ url_for('domain.construction_list') }}" class="nav-item {% if request.endpoint == 'domain.construction_list' %}active{% endif %}">
-                        <i data-lucide="hard-hat"></i>
-                        <span>Construction</span>
-                    </a>
-                    <a href="{{ url_for('domain.global_finance') }}" class="nav-item {% if request.endpoint == 'domain.global_finance' %}active{% endif %}">
-                        <i data-lucide="globe"></i>
-                        <span>Global Finance</span>
-                    </a>
-                </div>
-
-                <div class="nav-group">
-                    <div class="nav-label">More</div>
-                    <a href="{{ url_for('main.historical_data') }}" class="nav-item {% if request.endpoint == 'main.historical_data' %}active{% endif %}">
-                        <i data-lucide="history"></i>
-                        <span>Historical Data</span>
-                    </a>
-                    <a href="{{ url_for('main.wishlist') }}" class="nav-item {% if request.endpoint == 'main.wishlist' %}active{% endif %}">
-                        <i data-lucide="sparkles"></i>
-                        <span>Wishlist</span>
-                    </a>
-                    <a href="{{ url_for('automation.automation_list') }}" class="nav-item {% if request.blueprint == 'automation' %}active{% endif %}">
-                        <i data-lucide="zap"></i>
-                        <span>Automation</span>
-                    </a>
-                    <a href="{{ url_for('newsletter.newsletter') }}" class="nav-item {% if request.blueprint == 'newsletter' %}active{% endif %}">
-                        <i data-lucide="mail"></i>
-                        <span>Newsletter</span>
-                    </a>
-                </div>
-
-                <div class="nav-group">
-                    <div class="nav-label">System</div>
-                    <a href="{{ url_for('settings.settings') }}" class="nav-item {% if request.blueprint == 'settings' %}active{% endif %}">
-                        <i data-lucide="settings"></i>
-                        <span>Settings</span>
-                    </a>
-                    <a href="{{ url_for('security.security_dashboard') }}" class="nav-item {% if request.blueprint == 'security' %}active{% endif %}">
-                        <i data-lucide="shield"></i>
-                        <span>Security</span>
-                    </a>
-                    <a href="{{ url_for('backup.backup_page') }}" class="nav-item {% if request.blueprint == 'backup' %}active{% endif %}">
-                        <i data-lucide="database"></i>
-                        <span>Backup</span>
-                    </a>
-                    <a href="{{ url_for('api_keys.api_keys_list') }}" class="nav-item {% if request.blueprint == 'api_keys' %}active{% endif %}">
-                        <i data-lucide="key"></i>
-                        <span>API Keys</span>
-                    </a>
-                    <a href="{{ url_for('advanced.ml_training') }}" class="nav-item {% if request.endpoint == 'advanced.ml_training' %}active{% endif %}">
-                        <i data-lucide="brain-circuit"></i>
-                        <span>ML Training</span>
-                    </a>
-                    <a href="{{ url_for('advanced.metrics') }}" class="nav-item {% if request.endpoint == 'advanced.metrics' %}active{% endif %}">
-                        <i data-lucide="activity"></i>
-                        <span>Real-Time Metrics</span>
-                    </a>
-                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
-                    <a href="{{ url_for('admin.admin_panel') }}" class="nav-item {% if request.blueprint == 'admin' %}active{% endif %}">
-                        <i data-lucide="shield-check"></i>
-                        <span>Admin</span>
-                    </a>
-                    {% endif %}
+                <div class="cds-nav-group" data-nav-group="system">
+                    <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
+                        <span>Workspace &amp; System</span>
+                        <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
+                    </button>
+                    <div class="cds-nav-group-items">
+                        <a href="{{ url_for('main.historical_data') }}" class="cds-nav-link {% if request.endpoint == 'main.historical_data' %}active{% endif %}">
+                            <i data-lucide="history"></i><span>Historical Data</span>
+                        </a>
+                        <a href="{{ url_for('main.wishlist') }}" class="cds-nav-link {% if request.endpoint == 'main.wishlist' %}active{% endif %}">
+                            <i data-lucide="bookmark"></i><span>Wishlist</span>
+                        </a>
+                        <a href="{{ url_for('automation.automation_list') }}" class="cds-nav-link {% if request.blueprint == 'automation' %}active{% endif %}">
+                            <i data-lucide="zap"></i><span>Automation</span>
+                        </a>
+                        <a href="{{ url_for('newsletter.newsletter') }}" class="cds-nav-link {% if request.blueprint == 'newsletter' %}active{% endif %}">
+                            <i data-lucide="mail"></i><span>Newsletter</span>
+                        </a>
+                        <a href="{{ url_for('settings.settings') }}" class="cds-nav-link {% if request.blueprint == 'settings' %}active{% endif %}">
+                            <i data-lucide="settings"></i><span>Settings</span>
+                        </a>
+                        <a href="{{ url_for('security.security_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'security' %}active{% endif %}">
+                            <i data-lucide="shield"></i><span>Security</span>
+                        </a>
+                        <a href="{{ url_for('backup.backup_page') }}" class="cds-nav-link {% if request.blueprint == 'backup' %}active{% endif %}">
+                            <i data-lucide="database"></i><span>Backup</span>
+                        </a>
+                        <a href="{{ url_for('api_keys.api_keys_list') }}" class="cds-nav-link {% if request.blueprint == 'api_keys' %}active{% endif %}">
+                            <i data-lucide="key"></i><span>API Keys</span>
+                        </a>
+                        <a href="{{ url_for('advanced.ml_training') }}" class="cds-nav-link {% if request.endpoint == 'advanced.ml_training' %}active{% endif %}">
+                            <i data-lucide="brain-circuit"></i><span>ML Training</span>
+                        </a>
+                        <a href="{{ url_for('advanced.metrics') }}" class="cds-nav-link {% if request.endpoint == 'advanced.metrics' %}active{% endif %}">
+                            <i data-lucide="gauge"></i><span>Real-Time Metrics</span>
+                        </a>
+                        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.admin_panel') }}" class="cds-nav-link {% if request.blueprint == 'admin' %}active{% endif %}">
+                            <i data-lucide="shield-check"></i><span>Admin</span>
+                        </a>
+                        {% endif %}
+                    </div>
                 </div>
             </nav>
 
-            <div class="sidebar-footer">
-                <button id="themeToggleSidebar" class="btn btn-secondary" style="width: 100%; justify-content: flex-start;" aria-label="Toggle Dark Mode">
-                    <i data-lucide="sun" class="light-icon"></i>
-                    <i data-lucide="moon" class="dark-icon" style="display: none;"></i>
-                    <span>Switch Theme</span>
+            <div class="cds-sidenav-footer">
+                <button id="themeToggleSidebar" type="button" data-theme-toggle class="cds-btn cds-btn-secondary w-full justify-start" aria-label="Toggle theme">
+                    <i data-lucide="sun" class="w-4 h-4 theme-icon-light"></i>
+                    <i data-lucide="moon" class="w-4 h-4 theme-icon-dark"></i>
+                    <span class="theme-label-text">Dark Theme</span>
                 </button>
-                {% if current_user.is_authenticated %}
-                <div class="user-menu">
-                    <div class="user-avatar">{{ current_user.name[0]|upper }}</div>
-                    <div class="user-info">
-                        <div class="user-name">{{ current_user.name }}</div>
-                        <div class="user-email">{{ current_user.email }}</div>
-                    </div>
-                    <a href="{{ url_for('auth.logout') }}" class="user-logout" title="Sign out">
-                        <i data-lucide="log-out" style="width: 18px; height: 18px;"></i>
-                    </a>
-                </div>
-                {% endif %}
             </div>
         </aside>
 
-        <!-- Main Content Wrapper -->
-        <div class="main-content">
-            <header class="app-header mb-12 flex items-center justify-between py-6">
-                <div class="header-left flex items-center gap-6">
-                    <button class="menu-toggle p-2.5 hover:bg-surface-hover rounded-2xl transition-all active:scale-95" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
-                        <i data-lucide="menu" class="w-6 h-6 text-text"></i>
-                    </button>
-                    <h1 class="page-title text-3xl font-black tracking-tight text-text">
-                        {% block header_title %}Overview{% endblock %}
-                    </h1>
-                </div>
-                <div class="header-actions flex items-center gap-2">
-                    <div class="flex items-center bg-surface border border-border rounded-2xl p-1 shadow-sm mr-4">
-                        <button id="searchToggle" class="p-2 hover:bg-surface-hover rounded-xl transition-colors text-text-muted">
-                            <i data-lucide="search" class="w-5 h-5"></i>
-                        </button>
-                        <button id="notificationToggle" class="p-2 hover:bg-surface-hover rounded-xl transition-colors text-text-muted relative">
-                            <i data-lucide="bell" class="w-5 h-5"></i>
-                            {% if unread_notification_count %}
-                            <span class="absolute top-2 right-2 w-2 h-2 bg-danger rounded-full ring-2 ring-white dark:ring-slate-900"></span>
-                            {% endif %}
-                        </button>
+        <!-- Main Workspace -->
+        <div class="cds-main-wrap">
+            <main id="main-content" class="cds-main-inner">
+                {% block page_header %}
+                <div class="cds-page-header">
+                    <div class="min-w-0">
+                        <h1 class="cds-page-title">{% block header_title %}{{ self.title() }}{% endblock %}</h1>
                     </div>
-                    {% if current_user.is_authenticated %}
-                    <div class="flex items-center gap-3 pl-4 border-l border-border/50">
-                        <div class="flex flex-col items-end mr-1 hidden sm:flex">
-                            <span class="text-xs font-bold text-text">{{ current_user.name }}</span>
-                            <span class="text-[10px] text-text-muted">{{ current_user.email }}</span>
-                        </div>
-                        <div class="user-avatar w-12 h-12 bg-gradient-to-tr from-primary to-indigo-600 text-white flex items-center justify-center font-black text-xl rounded-2xl shadow-lg cursor-pointer hover:shadow-primary/20 hover:-translate-y-0.5 transition-all">
-                            {{ current_user.name[0]|upper }}
-                        </div>
-                    </div>
-                    {% endif %}
                 </div>
-            </header>
+                {% endblock %}
 
-            <main>
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
+                        <div class="mb-5 space-y-2">
                         {% for category, message in messages %}
-                            <div class="alert alert-{{ category }}" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: var(--radius-md); background: var(--color-surface); border-left: 4px solid var(--color-{{ 'primary' if category == 'message' else category }});">
-                                {{ message }}
-                            </div>
+                            {{ notification(message, tone=category, dismissible=true) }}
                         {% endfor %}
+                        </div>
                     {% endif %}
                 {% endwith %}
-                
+
                 {% block content %}{% endblock %}
             </main>
 
-            <footer style="margin-top: 3rem; text-align: center; color: var(--color-text-muted); font-size: 0.875rem;">
-                <p>&copy; 2026 Financial Tracker. Built for simplicity.</p>
+            <footer class="border-t border-[var(--cds-border-subtle)] px-6 py-4 text-xs text-[var(--cds-text-helper)] flex flex-wrap items-center justify-between gap-2 max-w-[1520px] w-full mx-auto">
+                <span>&copy; 2026 FinTracker &middot; Carbon Workspace</span>
+                <span class="font-mono text-[11px]">Ctrl+K Quick Jump &middot; Ctrl+B Toggle Rail</span>
             </footer>
         </div>
     </div>
 
-    <!-- PWA Install Banner -->
-    <div id="pwaInstallBanner" style="display: none; position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 1100; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.5rem; box-shadow: 0 8px 32px rgba(0,0,0,0.15); align-items: center; gap: 1rem; max-width: 420px; width: calc(100% - 2rem);">
-        <div style="flex: 1;">
-            <p style="margin: 0 0 0.25rem 0; font-weight: 600; font-size: 0.95rem;">Install FinTracker</p>
-            <p style="margin: 0; font-size: 0.8rem; color: var(--color-text-muted);">Add to your home screen for quick access</p>
+    <!-- Global Quick Navigation Command Palette (Ctrl+K) -->
+    <dialog id="commandSearchModal" class="cds-command-dialog" aria-label="Quick navigation search">
+        <div class="modal-content max-w-lg p-0 overflow-hidden">
+            <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--cds-border-subtle)] bg-[var(--cds-layer-02)]">
+                <i data-lucide="search" class="w-4 h-4 text-[var(--cds-text-helper)] shrink-0"></i>
+                <input type="search" id="commandSearchInput" placeholder="Jump to any page or module..." aria-label="Jump to page" class="w-full bg-transparent border-0 outline-none text-sm text-[var(--cds-text-primary)] p-0 min-h-0">
+                <button type="button" onclick="closeCommandSearch()" class="cds-btn cds-btn-ghost cds-btn-sm text-xs" aria-label="Close search">Esc</button>
+            </div>
+            <div id="commandSearchResults" class="max-h-72 overflow-y-auto divide-y divide-[var(--cds-border-subtle)]"></div>
         </div>
-        <button onclick="installApp()" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; white-space: nowrap;">Install</button>
-        <button onclick="dismissInstallBanner()" style="background: none; border: none; color: var(--color-text-muted); cursor: pointer; padding: 0.25rem; font-size: 1.2rem;">&times;</button>
+    </dialog>
+
+    <!-- PWA Install Banner -->
+    <div id="pwaInstallBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1100] bg-[var(--cds-layer-01)] border border-[var(--cds-border-strong)] rounded-md px-4 py-3 shadow-lg items-center gap-4 max-w-md w-[calc(100%-2rem)]" hidden>
+        <div class="flex-1 min-w-0">
+            <p class="m-0 font-semibold text-sm text-[var(--cds-text-primary)]">Install FinTracker</p>
+            <p class="m-0 text-xs text-[var(--cds-text-helper)]">Add to your home screen for quick access</p>
+        </div>
+        <button type="button" onclick="installApp()" class="cds-btn cds-btn-primary cds-btn-sm">Install</button>
+        <button type="button" onclick="dismissInstallBanner()" class="cds-btn cds-btn-ghost cds-btn-sm" aria-label="Dismiss install banner">&times;</button>
     </div>
 
     <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
@@ -395,86 +378,120 @@
     <script src="{{ url_for('static', filename='js/push.js') }}"></script>
     <script src="{{ url_for('static', filename='js/lightbox.js') }}"></script>
     <script src="{{ url_for('static', filename='js/offline-store.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/transitions.js') }}"></script>
     <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
 
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('active');
-            
-            // Save state
-            const isOpen = sidebar.classList.contains('open');
-            localStorage.setItem('sidebarOpen', isOpen);
+            const toggleBtn = document.getElementById('sidebarToggle');
+            if (window.innerWidth <= 1024) {
+                const isOpen = sidebar.classList.toggle('open');
+                overlay.classList.toggle('active', isOpen);
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(isOpen));
+            } else {
+                const collapsed = document.body.classList.toggle('cds-sidenav-collapsed');
+                localStorage.setItem('sidenavCollapsed', String(collapsed));
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+            }
         }
 
-        // Restore sidebar state on desktop
+        function toggleNavGroup(btn) {
+            const group = btn.closest('.cds-nav-group');
+            if (!group) return;
+            const collapsed = group.classList.toggle('collapsed');
+            btn.setAttribute('aria-expanded', String(!collapsed));
+            const key = group.getAttribute('data-nav-group');
+            if (key) localStorage.setItem('navGroup_' + key, collapsed ? 'collapsed' : 'open');
+        }
+
+        function openCommandSearch() {
+            const modal = document.getElementById('commandSearchModal');
+            const input = document.getElementById('commandSearchInput');
+            if (!modal) return;
+            if (!modal.open) modal.showModal();
+            renderCommandResults('');
+            setTimeout(() => { if (input) { input.value = ''; input.focus(); } }, 20);
+        }
+
+        function closeCommandSearch() {
+            const modal = document.getElementById('commandSearchModal');
+            if (modal && modal.open) modal.close();
+        }
+
+        function renderCommandResults(query) {
+            const container = document.getElementById('commandSearchResults');
+            if (!container) return;
+            const q = (query || '').trim().toLowerCase();
+            const links = Array.from(document.querySelectorAll('#sidebar .cds-nav-link'));
+            const filtered = links.filter(a => !q || a.textContent.toLowerCase().includes(q)).slice(0, 14);
+            if (!filtered.length) {
+                container.innerHTML = '<div class="p-4 text-xs text-[var(--cds-text-helper)] text-center">No matching pages found.</div>';
+                return;
+            }
+            container.innerHTML = filtered.map(a => {
+                const group = a.closest('.cds-nav-group')?.querySelector('.cds-nav-group-btn span')?.textContent || '';
+                const label = a.textContent.trim();
+                return '<a href="' + a.getAttribute('href') + '" class="flex items-center justify-between px-4 py-2.5 text-sm text-[var(--cds-text-primary)] hover:bg-[var(--cds-layer-hover)]">' +
+                    '<span>' + label + '</span>' +
+                    '<span class="cds-tag">' + group + '</span>' +
+                    '</a>';
+            }).join('');
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
-            if (window.innerWidth > 1024) {
-                const savedState = localStorage.getItem('sidebarOpen');
-                if (savedState === 'true') {
-                    document.getElementById('sidebar').classList.add('open');
-                    document.getElementById('sidebarOverlay').classList.add('active');
+
+
+            if (window.innerWidth > 1024 && localStorage.getItem('sidenavCollapsed') === 'true') {
+                document.body.classList.add('cds-sidenav-collapsed');
+                const toggleBtn = document.getElementById('sidebarToggle');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            if (window.innerWidth <= 1024) document.getElementById('sidebarToggle').setAttribute('aria-expanded', 'false');
+
+            // Restore nav group states; always keep group containing active route open
+            document.querySelectorAll('.cds-nav-group').forEach(group => {
+                const key = group.getAttribute('data-nav-group');
+                const hasActive = !!group.querySelector('.cds-nav-link.active');
+                if (hasActive) {
+                    group.classList.remove('collapsed');
+                } else if (key && localStorage.getItem('navGroup_' + key) === 'collapsed') {
+                    group.classList.add('collapsed');
                 }
+                group.querySelector('.cds-nav-group-btn').setAttribute('aria-expanded', String(!group.classList.contains('collapsed')));
+            });
+
+            const searchInput = document.getElementById('commandSearchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => renderCommandResults(e.target.value));
+            }
+            const cmdModal = document.getElementById('commandSearchModal');
+            if (cmdModal) {
+                cmdModal.addEventListener('click', (e) => {
+                    if (e.target === cmdModal) closeCommandSearch();
+                });
             }
         });
 
-        // Theme Toggle Logic
-        const themeToggle = document.getElementById('themeToggleSidebar');
-        const lightIcon = themeToggle.querySelector('.light-icon');
-        const darkIcon = themeToggle.querySelector('.dark-icon');
-        
-        function updateThemeIcon(theme) {
-            if (theme === 'dark') {
-                lightIcon.style.display = 'none';
-                darkIcon.style.display = 'inline';
-            } else {
-                lightIcon.style.display = 'inline';
-                darkIcon.style.display = 'none';
-            }
-        }
-        
-        // Initialize icon based on current theme
-        updateThemeIcon(document.documentElement.getAttribute('data-theme'));
-        
-        themeToggle.addEventListener('click', () => {
-            const currentTheme = document.documentElement.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-            updateThemeIcon(newTheme);
-        });
-
-        // Close sidebar on mobile when window is resized
-        window.addEventListener('resize', () => {
-            if (window.innerWidth > 1024) {
-                // Keep sidebar state on desktop
-            } else {
-                const sidebar = document.getElementById('sidebar');
-                const overlay = document.getElementById('sidebarOverlay');
-                if (sidebar.classList.contains('open') && !overlay.classList.contains('active')) {
-                    // This case shouldn't happen with current logic but good to sanity check
-                }
-            }
-        });
-
-        // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'b' && (e.ctrlKey || e.metaKey)) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                openCommandSearch();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
                 e.preventDefault();
                 toggleSidebar();
-            }
-            if (e.key === 'Escape') {
+            } else if (e.key === 'Escape') {
+                closeCommandSearch();
                 const sidebar = document.getElementById('sidebar');
-                if (sidebar.classList.contains('open') && window.innerWidth <= 1024) {
+                if (sidebar && sidebar.classList.contains('open') && window.innerWidth <= 1024) {
                     toggleSidebar();
                 }
             }
         });
     </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

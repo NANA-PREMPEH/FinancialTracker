@@ -26,6 +26,7 @@ MANIFEST
 # Virtual Environment
 .env
 .venv
+.venv_deps/
 env/
 venv/
 ENV/

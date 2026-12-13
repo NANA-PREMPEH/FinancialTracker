@@ -3,44 +3,117 @@
 {% block title %}Investments - Financial Tracker{% endblock %}
 {% block header_title %}Investment Portfolio{% endblock %}
 
+{% block page_header %}{% endblock %}
+
+{% macro render_investment_card(inv) %}
+<div class="cds-panel p-6 hover:shadow-md transition-all relative group">
+    <div class="flex justify-between items-start mb-5">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="pie-chart" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-text m-0 leading-tight">{{ inv.name }}</h3>
+                <span class="text-xs font-semibold text-primary/80 bg-primary/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ inv.investment_type }}</span>
+            </div>
+        </div>
+        <a href="{{ url_for('investments.edit_investment', id=inv.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-md hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <div class="text-xs font-medium text-text-muted mb-1 uppercase tracking-wide">Current Value</div>
+        <div class="text-2xl font-bold text-text tracking-tight">GH&#8373;{{ '{:,.2f}'.format(inv.current_value) }}</div>
+    </div>
+
+    {% set roi = ((inv.current_value - inv.amount_invested) / inv.amount_invested * 100) if inv.amount_invested > 0 else 0 %}
+    <div class="flex justify-between items-center pt-4 border-t border-border mt-4">
+        <div>
+            <div class="text-xs text-text-muted mb-0.5">Invested</div>
+            <div class="font-semibold text-text text-sm">GH&#8373;{{ '{:,.0f}'.format(inv.amount_invested) }}</div>
+        </div>
+        <div class="text-right">
+            <div class="text-xs text-text-muted mb-0.5">Gain</div>
+            <span class="font-bold text-sm {{ 'text-success' if roi >= 0 else 'text-danger' }} flex items-center justify-end gap-1">
+                <i data-lucide="{{ 'trending-up' if roi >= 0 else 'trending-down' }}" class="w-3 h-3"></i>
+                {{ '{:+,.1f}'.format(roi) }}%
+            </span>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro render_entity_card(entity) %}
+<div class="cds-panel p-6 hover:shadow-md transition-all relative group">
+    <div class="flex justify-between items-start mb-5">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center text-success shrink-0">
+                <i data-lucide="briefcase" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-text m-0 leading-tight">{{ entity.name }}</h3>
+                <span class="text-xs font-semibold text-success/80 bg-success/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ entity.entity_type }} ({{ entity.ownership_percent }}%)</span>
+            </div>
+        </div>
+        <a href="{{ url_for('domain.edit_entity', id=entity.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-md hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <div class="text-xs font-medium text-text-muted mb-1 uppercase tracking-wide">Estimated Value</div>
+        <div class="text-2xl font-bold text-text tracking-tight">GH&#8373;{{ '{:,.2f}'.format(entity.value) }}</div>
+    </div>
+
+    <div class="pt-4 border-t border-border mt-4 text-sm text-text-muted">
+        {% if entity.description %}
+            {{ entity.description|truncate(60) }}
+        {% else %}
+            No description provided.
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}
+
 {% block content %}
 <div class="mb-8">
-    <h1 class="text-3xl font-bold font-heading text-text m-0 tracking-tight">Investments & Ownership</h1>
+    <h1 class="cds-page-title">Investments & Ownership</h1>
     <p class="text-text-muted mt-2 text-base">Track investments, businesses, partnerships, shareholding and jobs</p>
 </div>
 
 <!-- Tab Navigation -->
-<div class="bg-surface rounded-2xl p-1.5 flex gap-1 mb-6 overflow-x-auto no-scrollbar shadow-sm border border-border">
-    <button onclick="showTab('all')" id="tab-all" class="tab-btn active transition-all px-6 py-2.5 font-medium rounded-xl whitespace-nowrap bg-background text-text shadow-sm ring-1 ring-border">
+<div tabindex="0" class="cds-panel p-1.5 flex gap-1 mb-6 overflow-x-auto no-scrollbar">
+    <button onclick="showTab('all')" id="tab-all" class="tab-btn active transition-all px-6 py-2.5 font-medium rounded-md whitespace-nowrap bg-background text-text shadow-sm ring-1 ring-border">
         All
     </button>
-    <button onclick="showTab('investments')" id="tab-investments" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('investments')" id="tab-investments" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
         Investments
     </button>
-    <button onclick="showTab('businesses')" id="tab-businesses" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('businesses')" id="tab-businesses" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
         Businesses
     </button>
-    <button onclick="showTab('partnerships')" id="tab-partnerships" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('partnerships')" id="tab-partnerships" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
         Partnerships
     </button>
-    <button onclick="showTab('shareholding')" id="tab-shareholding" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('shareholding')" id="tab-shareholding" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
         Shareholding
     </button>
-    <button onclick="showTab('jobs')" id="tab-jobs" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('jobs')" id="tab-jobs" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
         Jobs
     </button>
 </div>
 
 <!-- Summary Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-shadow">
+    <div class="cds-panel p-6 hover:shadow-md transition-shadow">
         <div class="text-sm font-medium text-text-muted mb-3">Total Portfolio Value</div>
         <div class="text-3xl font-bold text-text mb-2 tracking-tight">GH&#8373;{{ '{:,.2f}'.format(total_portfolio_value) }}</div>
         <div class="text-xs text-text-muted flex items-center gap-1">
             <span class="text-text">+GH&#8373;0.00</span> from last month
         </div>
     </div>
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-shadow">
+    <div class="cds-panel p-6 hover:shadow-md transition-shadow">
         <div class="text-sm font-medium text-text-muted mb-3">Total Gain/Loss</div>
         <div class="text-3xl font-bold {{ 'text-success' if total_gain_loss >= 0 else 'text-danger' }} mb-2 tracking-tight">
             {{ '+' if total_gain_loss >= 0 else '' }}GH&#8373;{{ '{:,.2f}'.format(total_gain_loss) }}
@@ -50,12 +123,12 @@
             {{ '{:+.2f}'.format(total_roi) }}%
         </div>
     </div>
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-shadow">
+    <div class="cds-panel p-6 hover:shadow-md transition-shadow">
         <div class="text-sm font-medium text-text-muted mb-3">Total Investments</div>
         <div class="text-3xl font-bold text-text mb-2 tracking-tight">{{ total_investments_count }}</div>
         <div class="text-xs text-text-muted">Across {{ asset_classes_count }} asset classes</div>
     </div>
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-shadow">
+    <div class="cds-panel p-6 hover:shadow-md transition-shadow">
         <div class="text-sm font-medium text-text-muted mb-3">Best Performer</div>
         <div class="text-3xl font-bold text-text mb-2 tracking-tight truncate" title="{{ best_performer_name }}">{{ best_performer_name }}</div>
         <div class="text-xs {{ 'text-success' if best_performer_roi >= 0 else 'text-danger' }} flex items-center gap-1 font-medium">
@@ -66,12 +139,12 @@
 
 <!-- Charts Section -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm">
+    <div class="cds-panel p-6">
         <h3 class="text-xl font-bold text-text mb-1">Portfolio Allocation</h3>
         <p class="text-sm text-text-muted mb-6">Distribution of your investments by asset type</p>
         <div id="allocationChart" class="min-h-[300px] flex items-center justify-center"></div>
     </div>
-    <div class="bg-surface rounded-3xl p-6 border border-border shadow-sm">
+    <div class="cds-panel p-6">
         <h3 class="text-xl font-bold text-text mb-1">Portfolio Performance</h3>
         <p class="text-sm text-text-muted mb-6">6-month portfolio value trend</p>
         <div id="performanceChart" class="min-h-[300px]"></div>
@@ -83,10 +156,10 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <h2 class="text-xl font-bold text-text m-0">All Assets</h2>
         <div class="flex gap-3 w-full sm:w-auto">
-            <a href="{{ url_for('domain.global_finance') }}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface text-text border border-border font-medium rounded-xl hover:bg-surface-hover transition-colors shadow-sm w-full sm:w-auto">
+            <a href="{{ url_for('domain.global_finance') }}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface text-text border border-border font-medium rounded-md hover:bg-surface-hover transition-colors shadow-sm w-full sm:w-auto">
                 <i data-lucide="globe" class="w-4 h-4"></i> Global Finance
             </a>
-            <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md w-full sm:w-auto">
+            <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md w-full sm:w-auto">
                 <i data-lucide="plus" class="w-4 h-4"></i> Add Investment
             </button>
         </div>
@@ -103,13 +176,13 @@
         {% endfor %}
     </div>
     {% if not investments and not businesses and not partnerships and not shareholding and not jobs %}
-    <div class="text-center py-16 px-4 bg-surface rounded-3xl border border-dashed border-border shadow-sm">
+    <div class="cds-panel text-center py-16 px-4 border-dashed">
         <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
             <i data-lucide="briefcase" class="w-8 h-8 text-text-muted"></i>
         </div>
         <h3 class="text-lg font-bold text-text mb-2">No assets tracked yet</h3>
         <p class="text-text-muted mb-6">Start building your portfolio to track your wealth.</p>
-        <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md">
+        <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md">
             <i data-lucide="plus" class="w-4 h-4"></i> Add Your First Asset
         </button>
     </div>
@@ -131,32 +204,32 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Book Cost</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(inv_metrics.cost) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Fair Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(inv_metrics.value) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Unrealized P/L</p>
             <p class="text-lg font-bold {{ 'text-success' if inv_metrics.income >= 0 else 'text-danger' }}">
                 {{ '+' if inv_metrics.income >= 0 else '' }}GH&#8373;{{ "{:,.2f}".format(inv_metrics.income) }}
             </p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Portfolio ROI</p>
             <p class="text-lg font-bold {{ 'text-success' if inv_avg_roi >= 0 else 'text-danger' }}">{{ "{:+.2f}".format(inv_avg_roi) }}%</p>
         </div>
     </div>
 
-    <div class="bg-surface rounded-3xl border border-border p-6 mb-6">
+    <div class="cds-panel p-6 mb-6">
         <h3 class="text-base font-bold text-text mb-3">Bookkeeping Controls For Investments</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Capture broker statement reference and trade date for each entry.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Separate principal movements from dividend and interest income.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Reconcile market value monthly and post variance as unrealized gain/loss.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Capture broker statement reference and trade date for each entry.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Separate principal movements from dividend and interest income.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Reconcile market value monthly and post variance as unrealized gain/loss.</div>
         </div>
     </div>
 
@@ -164,7 +237,7 @@
         {% for inv in investments %}
         {{ render_investment_card(inv) }}
         {% else %}
-        <div class="col-span-full bg-surface rounded-2xl border border-dashed border-border p-6 text-text-muted">
+        <div class="cds-panel col-span-full border-dashed p-6 text-text-muted">
             No investment records yet. Start with assets that have clear statement values.
         </div>
         {% endfor %}
@@ -186,30 +259,30 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Entities</p>
             <p class="text-lg font-bold text-text">{{ businesses|length }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Gross Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(biz_metrics.value) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Attributable Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(biz_metrics.attributable) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Average Stake</p>
             <p class="text-lg font-bold text-text">{{ "{:.1f}".format(biz_avg_ownership) }}%</p>
         </div>
     </div>
 
-    <div class="bg-surface rounded-3xl border border-border p-6 mb-6">
+    <div class="cds-panel p-6 mb-6">
         <h3 class="text-base font-bold text-text mb-3">Business Close Checklist</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Record capital injections and owner drawings separately.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Post management fees/dividends with supporting board resolution note.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Review valuation basis quarterly: earnings multiple, NAV, or market comp.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Record capital injections and owner drawings separately.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Post management fees/dividends with supporting board resolution note.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Review valuation basis quarterly: earnings multiple, NAV, or market comp.</div>
         </div>
     </div>
 
@@ -217,7 +290,7 @@
         {% for entity in businesses %}
         {{ render_entity_card(entity) }}
         {% else %}
-        <div class="col-span-full bg-surface rounded-2xl border border-dashed border-border p-6 text-text-muted">
+        <div class="cds-panel col-span-full border-dashed p-6 text-text-muted">
             No businesses recorded. Add entities where you have active ownership and financial exposure.
         </div>
         {% endfor %}
@@ -239,30 +312,30 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Partnerships</p>
             <p class="text-lg font-bold text-text">{{ partnerships|length }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Aggregate Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(partner_metrics.value) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Your Capital Share</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(partner_metrics.attributable) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Average Ownership</p>
             <p class="text-lg font-bold text-text">{{ "{:.1f}".format(partner_avg_ownership) }}%</p>
         </div>
     </div>
 
-    <div class="bg-surface rounded-3xl border border-border p-6 mb-6">
+    <div class="cds-panel p-6 mb-6">
         <h3 class="text-base font-bold text-text mb-3">Partnership Governance Records</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Track profit-sharing ratio separately from legal ownership where applicable.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Document partner loan balances and interest terms.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Attach annual partner statement reference in notes for audit trail.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Track profit-sharing ratio separately from legal ownership where applicable.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Document partner loan balances and interest terms.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Attach annual partner statement reference in notes for audit trail.</div>
         </div>
     </div>
 
@@ -270,7 +343,7 @@
         {% for entity in partnerships %}
         {{ render_entity_card(entity) }}
         {% else %}
-        <div class="col-span-full bg-surface rounded-2xl border border-dashed border-border p-6 text-text-muted">
+        <div class="cds-panel col-span-full border-dashed p-6 text-text-muted">
             No partnership records yet. Add each agreement as a separate capital account record.
         </div>
         {% endfor %}
@@ -294,30 +367,30 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Holdings</p>
             <p class="text-lg font-bold text-text">{{ shareholding|length }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Market/Book Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(share_metrics.value) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Attributable Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(share_metrics.attributable) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Largest Stake</p>
             <p class="text-lg font-bold text-text">{{ "{:.1f}".format(share_metrics.highest) }}%</p>
         </div>
     </div>
 
-    <div class="bg-surface rounded-3xl border border-border p-6 mb-6">
+    <div class="cds-panel p-6 mb-6">
         <h3 class="text-base font-bold text-text mb-3">Equity Record-Keeping Notes</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Capture certificate/CSCS account reference and acquisition date.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Post bonus shares, splits, and rights issues as quantity adjustments.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Treat dividends separately from fair value movement for clean P/L reporting.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Capture certificate/CSCS account reference and acquisition date.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Post bonus shares, splits, and rights issues as quantity adjustments.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Treat dividends separately from fair value movement for clean P/L reporting.</div>
         </div>
     </div>
 
@@ -325,7 +398,7 @@
         {% for entity in shareholding %}
         {{ render_entity_card(entity) }}
         {% else %}
-        <div class="col-span-full bg-surface rounded-2xl border border-dashed border-border p-6 text-text-muted">
+        <div class="cds-panel col-span-full border-dashed p-6 text-text-muted">
             No shareholding records yet. Add holdings with ownership percentages for accurate attributable valuation.
         </div>
         {% endfor %}
@@ -347,30 +420,30 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Active Jobs</p>
             <p class="text-lg font-bold text-text">{{ jobs|length }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Estimated Value</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(job_metrics.value) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Recognizable Portion</p>
             <p class="text-lg font-bold text-text">GH&#8373;{{ "{:,.2f}".format(job_metrics.attributable) }}</p>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-4">
+        <div class="cds-panel p-4">
             <p class="text-xs uppercase tracking-wide text-text-muted mb-1">Average Allocation</p>
             <p class="text-lg font-bold text-text">{{ "{:.1f}".format(job_avg_ownership) }}%</p>
         </div>
     </div>
 
-    <div class="bg-surface rounded-3xl border border-border p-6 mb-6">
+    <div class="cds-panel p-6 mb-6">
         <h3 class="text-base font-bold text-text mb-3">Income Compliance Reminders</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Separate gross pay, deductions, and net cash receipts in your journal entries.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Track receivables for unpaid invoices or salary arrears by period.</div>
-            <div class="bg-background rounded-xl border border-border p-3 text-text-muted">Use notes for contract ID, employer, tax class, and pay frequency.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Separate gross pay, deductions, and net cash receipts in your journal entries.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Track receivables for unpaid invoices or salary arrears by period.</div>
+            <div class="bg-background rounded-md border border-border p-3 text-text-muted">Use notes for contract ID, employer, tax class, and pay frequency.</div>
         </div>
     </div>
 
@@ -378,7 +451,7 @@
         {% for entity in jobs %}
         {{ render_entity_card(entity) }}
         {% else %}
-        <div class="col-span-full bg-surface rounded-2xl border border-dashed border-border p-6 text-text-muted">
+        <div class="cds-panel col-span-full border-dashed p-6 text-text-muted">
             No job or contract entries yet. Add each income source to improve cash-flow forecasting.
         </div>
         {% endfor %}
@@ -386,86 +459,17 @@
 </div>
 
 <!-- Macros for Cards -->
-{% macro render_investment_card(inv) %}
-<div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-all relative group">
-    <div class="flex justify-between items-start mb-5">
-        <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                <i data-lucide="pie-chart" class="w-6 h-6"></i>
-            </div>
-            <div>
-                <h3 class="text-lg font-bold text-text m-0 leading-tight">{{ inv.name }}</h3>
-                <span class="text-xs font-semibold text-primary/80 bg-primary/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ inv.investment_type }}</span>
-            </div>
-        </div>
-        <a href="{{ url_for('investments.edit_investment', id=inv.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-xl hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
-            <i data-lucide="pencil" class="w-4 h-4"></i>
-        </a>
-    </div>
-    
-    <div class="mb-4">
-        <div class="text-xs font-medium text-text-muted mb-1 uppercase tracking-wide">Current Value</div>
-        <div class="text-2xl font-bold text-text tracking-tight">GH&#8373;{{ '{:,.2f}'.format(inv.current_value) }}</div>
-    </div>
-    
-    {% set roi = ((inv.current_value - inv.amount_invested) / inv.amount_invested * 100) if inv.amount_invested > 0 else 0 %}
-    <div class="flex justify-between items-center pt-4 border-t border-border mt-4">
-        <div>
-            <div class="text-xs text-text-muted mb-0.5">Invested</div>
-            <div class="font-semibold text-text text-sm">GH&#8373;{{ '{:,.0f}'.format(inv.amount_invested) }}</div>
-        </div>
-        <div class="text-right">
-            <div class="text-xs text-text-muted mb-0.5">Gain</div>
-            <span class="font-bold text-sm {{ 'text-success' if roi >= 0 else 'text-danger' }} flex items-center justify-end gap-1">
-                <i data-lucide="{{ 'trending-up' if roi >= 0 else 'trending-down' }}" class="w-3 h-3"></i>
-                {{ '{:+,.1f}'.format(roi) }}%
-            </span>
-        </div>
-    </div>
-</div>
-{% endmacro %}
 
-{% macro render_entity_card(entity) %}
-<div class="bg-surface rounded-3xl p-6 border border-border shadow-sm hover:shadow-md transition-all relative group">
-    <div class="flex justify-between items-start mb-5">
-        <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-success/10 flex items-center justify-center text-success shrink-0">
-                <i data-lucide="briefcase" class="w-6 h-6"></i>
-            </div>
-            <div>
-                <h3 class="text-lg font-bold text-text m-0 leading-tight">{{ entity.name }}</h3>
-                <span class="text-xs font-semibold text-success/80 bg-success/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ entity.entity_type }} ({{ entity.ownership_percent }}%)</span>
-            </div>
-        </div>
-        <a href="{{ url_for('domain.edit_entity', id=entity.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-xl hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
-            <i data-lucide="pencil" class="w-4 h-4"></i>
-        </a>
-    </div>
-    
-    <div class="mb-4">
-        <div class="text-xs font-medium text-text-muted mb-1 uppercase tracking-wide">Estimated Value</div>
-        <div class="text-2xl font-bold text-text tracking-tight">GH&#8373;{{ '{:,.2f}'.format(entity.value) }}</div>
-    </div>
-    
-    <div class="pt-4 border-t border-border mt-4 text-sm text-text-muted">
-        {% if entity.description %}
-            {{ entity.description|truncate(60) }}
-        {% else %}
-            No description provided.
-        {% endif %}
-    </div>
-</div>
-{% endmacro %}
 
 <!-- Add Investment Modal -->
 <div id="addInvestmentModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div class="fixed inset-0 transition-opacity bg-background/80 backdrop-blur-sm" aria-hidden="true" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')"></div>
+        <div class="fixed inset-0 transition-opacity bg-background/80 " aria-hidden="true" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')"></div>
         <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-        <div class="inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom transition-all transform bg-surface border border-border rounded-3xl shadow-2xl sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6 sm:pb-8">
+        <div class="cds-panel inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom transition-all transform shadow-2xl sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6 sm:pb-8">
             <div class="flex justify-between items-center mb-6 border-b border-border pb-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
+                    <div class="w-12 h-12 bg-primary/10 rounded-md flex items-center justify-center text-primary">
                         <i data-lucide="trending-up" class="w-6 h-6"></i>
                     </div>
                     <div>
@@ -480,12 +484,12 @@
             <form method="POST" action="{{ url_for('investments.add_investment') }}" class="space-y-5">
                 <div class="space-y-2">
                     <label class="block text-sm font-semibold text-text">Investment Name</label>
-                    <input type="text" name="name" required class="w-full px-4 py-3 bg-background text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm">
+                    <input aria-label="Investment Name" type="text" name="name" required class="w-full px-4 py-3 bg-background text-text border border-border rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm">
                 </div>
                 <div class="space-y-2">
                     <label class="block text-sm font-semibold text-text">Asset Class</label>
                     <div class="relative">
-                        <select name="investment_type" required class="w-full px-4 py-3 bg-background text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all appearance-none shadow-sm cursor-pointer">
+                        <select aria-label="Investment type" name="investment_type" required class="w-full px-4 py-3 bg-background text-text border border-border rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all appearance-none shadow-sm cursor-pointer">
                             <option value="Stocks">Stocks</option>
                             <option value="Bonds">Bonds</option>
                             <option value="Mutual Fund">Mutual Fund</option>
@@ -507,7 +511,7 @@
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                 <span class="text-text-muted font-medium">GH&#8373;</span>
                             </div>
-                            <input type="number" name="amount_invested" step="0.01" required class="w-full pl-12 pr-4 py-3 bg-background text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm font-semibold">
+                            <input aria-label="Amount invested" type="number" name="amount_invested" step="0.01" required class="w-full pl-12 pr-4 py-3 bg-background text-text border border-border rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm font-semibold">
                         </div>
                     </div>
                     <div class="space-y-2">
@@ -516,15 +520,15 @@
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                 <span class="text-text-muted font-medium">GH&#8373;</span>
                             </div>
-                            <input type="number" name="current_value" step="0.01" required class="w-full pl-12 pr-4 py-3 bg-background text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm">
+                            <input aria-label="Current value" type="number" name="current_value" step="0.01" required class="w-full pl-12 pr-4 py-3 bg-background text-text border border-border rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm">
                         </div>
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 pt-6 mt-2">
-                    <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="inline-flex items-center justify-center px-6 py-3 bg-surface hover:bg-surface-hover text-text border border-border font-semibold rounded-xl transition-colors shadow-sm w-full sm:w-1/3">
+                    <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="inline-flex items-center justify-center px-6 py-3 bg-surface hover:bg-surface-hover text-text border border-border font-semibold rounded-md transition-colors shadow-sm w-full sm:w-1/3">
                         Cancel
                     </button>
-                    <button type="submit" class="inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary-hover hover:shadow-lg hover:-translate-y-0.5 transition-all w-full sm:w-2/3">
+                    <button type="submit" class="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-content font-semibold rounded-md hover:bg-primary-hover hover:shadow-lg hover:-translate-y-0.5 transition-all w-full sm:w-2/3">
                         Save Investment
                     </button>
                 </div>
@@ -533,7 +537,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="{{ url_for('static', filename='vendor/apexcharts.min.js') }}"></script>
 <script>
     // Tab switching logic
     function showTab(tabName) {
@@ -543,14 +547,14 @@
         });
         
         document.querySelectorAll('.tab-btn').forEach(el => {
-            el.className = 'tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-xl hover:text-text hover:bg-surface-hover whitespace-nowrap';
+            el.className = 'tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap';
         });
         
         document.getElementById('content-' + tabName).classList.remove('hidden');
         document.getElementById('content-' + tabName).classList.add('block');
         
         const activeTab = document.getElementById('tab-' + tabName);
-        activeTab.className = 'tab-btn active transition-all px-6 py-2.5 font-medium rounded-xl whitespace-nowrap bg-background text-text shadow-sm ring-1 ring-border';
+        activeTab.className = 'tab-btn active transition-all px-6 py-2.5 font-medium rounded-md whitespace-nowrap bg-background text-text shadow-sm ring-1 ring-border';
     }
 
     // Chart Data from backend

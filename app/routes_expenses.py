@@ -11,6 +11,10 @@ from .project_expenses import (
 from .utils import get_exchange_rate
 from .utils import apply_transaction_to_wallet
 from .currencies import CURRENCIES
+from .auditing import record_audit, snapshot_transaction
+from .finance import scope_filter
+from .finance_planning import money
+from .models import TransactionClassification
 from datetime import datetime, timedelta
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -74,7 +78,11 @@ def register_routes(main):
         if request.method == 'POST':
             description = request.form.get('description')
             category_id_str = request.form.get('category')
-            category_id = int(category_id_str) if category_id_str else Category.query.filter_by(user_id=current_user.id).first().id
+            fallback_category=Category.query.filter_by(user_id=current_user.id).first()
+            if not category_id_str and not fallback_category:
+                flash('Create a category and wallet before recording transactions.', 'error')
+                return redirect(url_for('main.add_expense'))
+            category_id = int(category_id_str) if category_id_str else fallback_category.id
             category = Category.query.filter_by(id=category_id, user_id=current_user.id).first_or_404()
             wallet_id_str = request.form.get('wallet')
             if not wallet_id_str:
@@ -100,7 +108,7 @@ def register_routes(main):
                 return redirect(url_for('main.add_expense'))
 
             try:
-                input_amount = float(request.form.get('amount'))
+                input_amount = float(money(request.form.get('amount')))
                 if input_amount <= 0:
                      flash('Amount must be greater than 0!', 'error')
                      return redirect(url_for('main.add_expense'))
@@ -108,10 +116,11 @@ def register_routes(main):
                 flash('Invalid amount provided!', 'error')
                 return redirect(url_for('main.add_expense'))
 
-            if date_str:
-                date_obj = datetime.strptime(date_str, '%Y-%m-%d')
-            else:
-                date_obj = datetime.utcnow()
+            try:
+                date_obj = datetime.strptime(date_str, '%Y-%m-%d') if date_str else datetime.utcnow()
+            except ValueError:
+                flash('Choose a valid transaction date.', 'error')
+                return redirect(url_for('main.add_expense'))
 
             # Handle file upload
             receipt_path = None
@@ -135,6 +144,7 @@ def register_routes(main):
             if currency != wallet_currency:
                 rate = get_exchange_rate(currency, wallet_currency)
                 converted_amount = input_amount * rate
+                converted_amount = float(money(converted_amount))
                 print(f"Converting {input_amount} {currency} to {converted_amount} {wallet_currency} (Rate: {rate})")
 
             if transaction_type == 'transfer':
@@ -177,6 +187,9 @@ def register_routes(main):
                     original_currency=currency
                 )
                 db.session.add(expense_out)
+                db.session.flush()
+                record_audit(current_user.id, 'create', 'expense', expense_out.id,
+                             after=snapshot_transaction(expense_out))
                 apply_transaction_to_wallet(wallet, 'transfer_out', converted_amount)
 
                 # Create the deposit record (destination wallet)
@@ -185,6 +198,7 @@ def register_routes(main):
                 if currency != to_wallet_currency:
                     rate = get_exchange_rate(currency, to_wallet_currency)
                     to_converted_amount = input_amount * rate
+                    to_converted_amount = float(money(to_converted_amount))
 
                 expense_in = Expense(
                     user_id=current_user.id,
@@ -201,6 +215,9 @@ def register_routes(main):
                     original_currency=currency
                 )
                 db.session.add(expense_in)
+                db.session.flush()
+                record_audit(current_user.id, 'create', 'expense', expense_in.id,
+                             after=snapshot_transaction(expense_in))
                 apply_transaction_to_wallet(to_wallet, 'transfer_in', to_converted_amount)
 
                 db.session.commit()
@@ -208,6 +225,10 @@ def register_routes(main):
 
             else:
                 project = None
+                financial_scope = (request.form.get('financial_scope') or ('projects' if request.form.get('project_id') else 'personal')).lower()
+                if financial_scope not in ('personal','projects'):
+                    flash('Choose Personal or Project scope.','error')
+                    return redirect(url_for('main.add_expense'))
                 funding_source = request.form.get('equity_funding_source', 'regular_wallet')
                 project_id = request.form.get('project_id')
                 business_category_id = request.form.get('business_category_id')
@@ -216,6 +237,11 @@ def register_routes(main):
                     if business_category_id and str(project.category_id) != business_category_id:
                         flash('Select a project within the chosen business category.', 'error')
                         return redirect(url_for('main.add_expense'))
+                if financial_scope == 'projects' and not project:
+                    flash('Please select a project for a project transaction.', 'error')
+                    return redirect(url_for('main.add_expense'))
+                if financial_scope != 'projects':
+                    project = None
                 if funding_source != 'regular_wallet' and (transaction_type != 'expense' or not project or not project.category_id):
                     flash('Equity funding can only be used for an expense linked to a project category.', 'error')
                     return redirect(url_for('main.add_expense'))
@@ -277,7 +303,11 @@ def register_routes(main):
                     original_currency=currency
                 )
                 db.session.add(expense)
+                if request.form.get('financial_scope') == 'personal':
+                    expense.scope_decision = TransactionClassification(user_id=current_user.id, scope='personal')
                 db.session.flush()
+                record_audit(current_user.id, 'create', 'expense', expense.id,
+                             after=snapshot_transaction(expense))
 
                 if equity:
                     db.session.add(CapitalAllocation(
@@ -328,11 +358,19 @@ def register_routes(main):
         wallets = Wallet.query.filter_by(user_id=current_user.id).all()
 
         if request.method == 'POST':
+            before_snapshot = snapshot_transaction(expense)
             old_amount = expense.amount
             old_type = expense.transaction_type
             old_wallet_id = expense.wallet_id
             wallet_id = int(request.form.get('wallet'))
-            input_amount = float(request.form.get('amount'))
+            try:
+                input_amount = float(money(request.form.get('amount')))
+                if input_amount<=0:
+                    raise ValueError('Amount must be positive.')
+                new_date=datetime.strptime(request.form['date'],'%Y-%m-%d') if request.form.get('date') else expense.date
+            except (ValueError,TypeError):
+                flash('Enter a positive finite amount and valid date.','error')
+                return redirect(url_for('main.edit_expense',id=id))
             category_id = int(request.form.get('category'))
             category = Category.query.filter_by(id=category_id, user_id=current_user.id).first_or_404()
             transaction_type = request.form.get('transaction_type', 'expense')
@@ -343,6 +381,10 @@ def register_routes(main):
             )
             project_type = None
             project = None
+            financial_scope = (request.form.get('financial_scope') or ('projects' if request.form.get('project_id') else 'personal')).lower()
+            if financial_scope not in ('personal','projects'):
+                flash('Choose Personal or Project scope.','error')
+                return redirect(url_for('main.edit_expense',id=id))
             project_id = request.form.get('project_id')
             business_category_id = request.form.get('business_category_id')
             if project_id:
@@ -350,6 +392,11 @@ def register_routes(main):
                 if business_category_id and str(project.category_id) != business_category_id:
                     flash('Select a project within the chosen business category.', 'error')
                     return redirect(url_for('main.edit_expense', id=id))
+            if financial_scope == 'projects' and not project:
+                flash('Please select a project for a project transaction.', 'error')
+                return redirect(url_for('main.edit_expense', id=id))
+            if financial_scope != 'projects':
+                project = None
 
             if transaction_type != 'income':
                 income_source = None
@@ -369,6 +416,7 @@ def register_routes(main):
             if currency != wallet_currency:
                 rate = get_exchange_rate(currency, wallet_currency)
                 converted_amount = input_amount * rate
+                converted_amount = float(money(converted_amount))
 
             expense.amount = converted_amount
             expense.original_amount = input_amount
@@ -381,11 +429,14 @@ def register_routes(main):
             expense.income_source = income_source
             expense.project_type = project_type
             expense.project_id = project.id if project else None
+            if request.form.get('financial_scope'):
+                expense.scope_decision = expense.scope_decision or TransactionClassification(user_id=current_user.id)
+                expense.scope_decision.scope = financial_scope
             expense.transaction_type = transaction_type
             date_str = request.form.get('date')
 
             if date_str:
-                expense.date = datetime.strptime(date_str, '%Y-%m-%d')
+                expense.date = new_date
 
             # Handle file upload
             if 'receipt' in request.files:
@@ -409,6 +460,9 @@ def register_routes(main):
             # Apply new transaction
             apply_transaction_to_wallet(new_wallet, expense.transaction_type, converted_amount)
 
+            record_audit(current_user.id, 'update', 'expense', expense.id,
+                         before=before_snapshot, after=snapshot_transaction(expense),
+                         reason=(request.form.get('change_reason') or '').strip() or None)
             db.session.commit()
             flash('Transaction updated successfully!', 'success')
             return redirect(url_for('main.all_expenses') + f'#expense-{id}')
@@ -428,6 +482,7 @@ def register_routes(main):
     @login_required
     def delete_expense(id):
         expense = Expense.query.filter_by(id=id, user_id=current_user.id).first_or_404()
+        deleted_snapshot = snapshot_transaction(expense)
 
         # Update wallet balance
         wallet = Wallet.query.filter_by(id=expense.wallet_id, user_id=current_user.id).first_or_404()
@@ -443,6 +498,9 @@ def register_routes(main):
                 creditor.status = 'active'
             db.session.delete(debt_payment)
 
+        record_audit(current_user.id, 'delete', 'expense', expense.id,
+                     before=deleted_snapshot,
+                     reason=(request.form.get('change_reason') or '').strip() or None)
         db.session.delete(expense)
         db.session.commit()
         flash('Transaction deleted successfully!', 'success')
@@ -461,6 +519,10 @@ def register_routes(main):
         date_to = request.args.get('to', '')
 
         query = Expense.query.filter_by(user_id=current_user.id)
+        if request.args.get('scope'):
+            query = query.filter(scope_filter(current_user.id, request.args['scope']))
+        if request.args.get('project_id', type=int):
+            query = query.filter(Expense.project_id == request.args.get('project_id', type=int))
 
         if search_query:
             query = query.filter(or_(

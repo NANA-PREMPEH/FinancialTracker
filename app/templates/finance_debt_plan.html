@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, notification %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Debt payoff planning{% endblock %}
+{% block header_context %}Planning &middot; Debt Payoff{% endblock %}
+
+{% block page_header %}
+{% call page_header('Debt payoff planner', subtitle='Compare repayment schedules using monthly interest and recorded minimum payments (GHS equivalent).') %}
+    <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for('planning.debt_plan',strategy=strategy,extra=extra,format='csv') }}">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Schedule (CSV)
+    </a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Strategy & extra payment') %}
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end mb-4">
+            <div><label class="cds-label">Strategy <select aria-label="Strategy" name="strategy" class="cds-input">{% for s in ['avalanche','snowball','custom'] %}<option {% if s==strategy %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Extra monthly payment (GHS) <input aria-label="Extra monthly payment (GHS)" name="extra" type="number" min="0" step="0.01" value="{{ extra }}" class="cds-input tabular-nums"></label></div>
+            <div><button type="submit" class="cds-btn cds-btn-primary w-full">Calculate</button></div>
+        </form>
+        {% if result.paid_off %}
+            {% call notification('Estimated debt-free date ' ~ result.payoff_date ~ ' (' ~ result.months ~ ' months). Total modeled interest: GHS ' ~ ('%.2f'|format(result.interest)) ~ ('. Interest saved versus minimum payments: GHS ' ~ ('%.2f'|format(baseline.interest-result.interest)) ~ '.' if baseline.paid_off else '.'), tone='success') %}{% endcall %}
+        {% else %}
+            {{ notification(result.reason, tone='error') }}
+        {% endif %}
+    {% endcall %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for name, plan in comparisons.items() %}
+        {% call card(title=name|title, subtitle='Smallest balance first' if name == 'snowball' else 'Highest interest rate first', action_href=url_for('planning.debt_plan', strategy=name, extra=extra), action_label='View schedule') %}
+            {% if plan.paid_off %}
+            <p class="tabular-nums">{{ plan.months }} months &middot; GHS {{ '%.2f'|format(plan.interest) }} interest</p>
+            {% else %}<p>{{ plan.reason }}</p>{% endif %}
+        {% endcall %}
+        {% endfor %}
+    </div>
+    {% call card(title='Debts included') %}
+        {% if debts %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {% for d in debts %}
+                <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm text-xs">
+                    <div class="font-semibold text-[var(--cds-text-primary)]">{{ d.name }}</div>
+                    <div class="mt-1 tabular-nums text-[var(--cds-text-secondary)]">GHS {{ '%.2f'|format(d.balance) }} &middot; {{ d.rate }}% APR &middot; min {{ '%.2f'|format(d.minimum) }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] m-0">No outstanding debts.</p>
+        {% endif %}
+    {% endcall %}
+
+    {% call card(title='Amortization schedule') %}
+        {% call data_table('Amortization schedule') %}
+                <thead><tr><th>Month</th><th class="text-right">Payment</th><th class="text-right">Interest</th><th class="text-right">Remaining balance</th></tr></thead>
+                <tbody>
+                    {% for row in result.schedule %}
+                    <tr>
+                        <td class="font-mono text-xs">{{ row.month }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.payment) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.interest) }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%.2f'|format(row.remaining) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+</div>
+{% endblock %}

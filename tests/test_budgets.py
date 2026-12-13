@@ -13,14 +13,14 @@ class TestBudgetCreation:
     
     def test_add_budget_page_loads(self, authenticated_client):
         """Test add budget page loads."""
-        response = authenticated_client.get('/add_budget')
+        response = authenticated_client.get('/budgets/add')
         assert response.status_code == 200
     
     def test_create_budget_valid_data(self, authenticated_client, app, test_user, test_category, db):
         """Test creating a budget with valid data."""
         with app.app_context():
-            response = authenticated_client.post('/add_budget', data={
-                'category_id': str(test_category.id),
+            response = authenticated_client.post('/budgets/add', data={
+                'category': str(test_category.id),
                 'amount': '500.00',
                 'period': 'monthly'
             }, follow_redirects=True)
@@ -31,8 +31,8 @@ class TestBudgetCreation:
         """Test creating budgets with different periods."""
         with app.app_context():
             # Weekly budget
-            response = authenticated_client.post('/add_budget', data={
-                'category_id': str(test_category.id),
+            response = authenticated_client.post('/budgets/add', data={
+                'category': str(test_category.id),
                 'amount': '100.00',
                 'period': 'weekly'
             }, follow_redirects=True)
@@ -79,7 +79,7 @@ class TestBudgetUpdate:
             db.session.add(budget)
             db.session.commit()
             
-            response = authenticated_client.get(f'/edit_budget/{budget.id}')
+            response = authenticated_client.get(f'/budgets/edit/{budget.id}')
             assert response.status_code == 200
     
     def test_update_budget(self, authenticated_client, app, test_user, test_category, db):
@@ -94,8 +94,8 @@ class TestBudgetUpdate:
             db.session.add(budget)
             db.session.commit()
             
-            response = authenticated_client.post(f'/edit_budget/{budget.id}', data={
-                'category_id': str(test_category.id),
+            response = authenticated_client.post(f'/budgets/edit/{budget.id}', data={
+                'category': str(test_category.id),
                 'amount': '200.00',
                 'period': 'monthly'
             }, follow_redirects=True)
@@ -119,7 +119,7 @@ class TestBudgetDelete:
             db.session.commit()
             budget_id = budget.id
             
-            response = authenticated_client.post(f'/delete_budget/{budget_id}', follow_redirects=True)
+            response = authenticated_client.post(f'/budgets/delete/{budget_id}', follow_redirects=True)
             assert response.status_code == 200
             
             deleted = Budget.query.get(budget_id)

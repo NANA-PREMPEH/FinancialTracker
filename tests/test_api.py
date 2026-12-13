@@ -106,7 +106,7 @@ class TestAPIWallets:
             api_key = ApiKey(
                 user_id=test_user.id,
                 name='Test Key',
-                permissions='write',
+                permissions='write_transactions',
                 is_active=True
             )
             api_key.set_key('create-wallet-key')

@@ -1,0 +1,150 @@
+{% macro page_header(title, subtitle='', breadcrumbs=[], badge='') %}
+<div class="cds-page-header">
+    <div class="min-w-0">
+        {% if breadcrumbs %}
+        <nav aria-label="Breadcrumb" class="cds-breadcrumb">
+            {% for label, href in breadcrumbs %}
+                {% if href %}
+                    <a href="{{ href }}" class="hover:underline text-[var(--cds-text-helper)] hover:text-[var(--cds-text-primary)]">{{ label }}</a>
+                {% else %}
+                    <span class="text-[var(--cds-text-primary)] font-medium">{{ label }}</span>
+                {% endif %}
+                {% if not loop.last %}<span aria-hidden="true">/</span>{% endif %}
+            {% endfor %}
+        </nav>
+        {% endif %}
+        <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="cds-page-title">{{ title }}</h1>
+            {% if badge %}
+                <span class="cds-tag cds-tag-blue">{{ badge }}</span>
+            {% endif %}
+        </div>
+        {% if subtitle %}
+            <p class="cds-page-subtitle">{{ subtitle }}</p>
+        {% endif %}
+    </div>
+    {% if caller is defined %}
+    <div class="flex flex-wrap items-center gap-2 max-w-full">
+        {{ caller() }}
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro card(title='', subtitle='', action_href='', action_label='', gemini=false, padding='p-5', extra_class='') %}
+<section class="{% if gemini %}cds-tile-gemini{% else %}cds-tile{% endif %} {{ padding }} {{ extra_class }}">
+    {% if title or action_label %}
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[var(--cds-border-subtle)]">
+        <div class="min-w-0">
+            {% if title %}<h2 class="text-sm font-semibold text-[var(--cds-text-primary)] m-0">{{ title }}</h2>{% endif %}
+            {% if subtitle %}<p class="text-xs text-[var(--cds-text-helper)] mt-0.5 mb-0">{{ subtitle }}</p>{% endif %}
+        </div>
+        {% if action_href and action_label %}
+            <a href="{{ action_href }}" class="cds-btn cds-btn-secondary cds-btn-sm">{{ action_label }}</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {{ caller() }}
+</section>
+{% endmacro %}
+
+{% macro kpi_tile(label, value, sublabel='', subvalue='', tone='default', icon='', href='', gemini=false, privacy_amount='') %}
+{% if href %}<a href="{{ href }}" class="block {% if gemini %}cds-tile-gemini{% else %}cds-tile cds-tile-interactive{% endif %} cds-kpi cds-kpi-{{ tone }} no-underline">{% else %}<div class="{% if gemini %}cds-tile-gemini{% else %}cds-tile{% endif %} cds-kpi cds-kpi-{{ tone }}">{% endif %}
+    <div class="flex items-center justify-between gap-2">
+        <span class="cds-kpi-label">{{ label }}</span>
+        {% if icon %}
+            <i data-lucide="{{ icon }}" class="w-4 h-4 text-[var(--cds-text-helper)] shrink-0"></i>
+        {% endif %}
+    </div>
+    <div class="cds-kpi-value {% if privacy_amount %}amount-value{% endif %}" {% if privacy_amount %}data-amount="{{ privacy_amount }}"{% endif %}>{{ value }}</div>
+    {% if sublabel or subvalue %}
+    <div class="mt-3 pt-2.5 border-t border-[var(--cds-border-subtle)] flex items-center justify-between gap-2 text-xs">
+        <span class="text-[var(--cds-text-helper)]">{{ sublabel }}</span>
+        {% if subvalue %}
+            <span class="font-medium tabular-nums text-[var(--cds-text-secondary)] {% if privacy_amount %}amount-value{% endif %}" {% if privacy_amount %}data-amount="{{ subvalue }}"{% endif %}>{{ subvalue }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if caller is defined %}{{ caller() }}{% endif %}
+{% if href %}</a>{% else %}</div>{% endif %}
+{% endmacro %}
+
+{% macro tag(label, tone='neutral') %}
+{% set cls = {
+    'neutral': 'cds-tag',
+    'blue': 'cds-tag cds-tag-blue',
+    'info': 'cds-tag cds-tag-blue',
+    'green': 'cds-tag cds-tag-green',
+    'success': 'cds-tag cds-tag-green',
+    'red': 'cds-tag cds-tag-red',
+    'danger': 'cds-tag cds-tag-red',
+    'error': 'cds-tag cds-tag-red',
+    'amber': 'cds-tag cds-tag-amber',
+    'warning': 'cds-tag cds-tag-amber'
+}.get(tone, 'cds-tag') %}
+<span class="{{ cls }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro notification(message, tone='info', title='', dismissible=false) %}
+{% set cls = {
+    'info': 'cds-notification',
+    'message': 'cds-notification',
+    'success': 'cds-notification cds-notification-success',
+    'warning': 'cds-notification cds-notification-warning',
+    'error': 'cds-notification cds-notification-error',
+    'danger': 'cds-notification cds-notification-danger'
+}.get(tone, 'cds-notification') %}
+{% set icon_name = {
+    'info': 'info',
+    'message': 'info',
+    'success': 'check-circle-2',
+    'warning': 'alert-triangle',
+    'error': 'alert-circle',
+    'danger': 'alert-circle'
+}.get(tone, 'info') %}
+<div class="{{ cls }}" role="status">
+    <i data-lucide="{{ icon_name }}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+    <div class="flex-1 min-w-0">
+        {% if title %}<div class="font-semibold text-[var(--cds-text-primary)] mb-0.5">{{ title }}</div>{% endif %}
+        <div>{{ message }}</div>
+        {% if caller is defined %}{{ caller() }}{% endif %}
+    </div>
+    {% if dismissible %}
+    <button type="button" class="cds-btn cds-btn-ghost cds-btn-sm" aria-label="Dismiss notification" onclick="this.closest('[role=status]').remove()">&times;</button>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro empty_state(title, description='', icon='inbox', action_href='', action_label='') %}
+<div class="text-center py-10 px-4 border border-dashed border-[var(--cds-border-strong)] rounded-md bg-[var(--cds-layer-02)]/40">
+    <div class="w-10 h-10 rounded-md bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] flex items-center justify-center mx-auto mb-3 text-[var(--cds-text-helper)]">
+        <i data-lucide="{{ icon }}" class="w-5 h-5"></i>
+    </div>
+    <p class="text-sm font-semibold text-[var(--cds-text-primary)] mb-1">{{ title }}</p>
+    {% if description %}<p class="text-xs text-[var(--cds-text-helper)] mb-4 max-w-md mx-auto">{{ description }}</p>{% endif %}
+    {% if action_href and action_label %}
+        <a href="{{ action_href }}" class="cds-btn cds-btn-primary cds-btn-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> {{ action_label }}
+        </a>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro tabs(items, active_key, label='Views') %}
+<nav aria-label="{{ label }}" class="flex flex-wrap border-b border-[var(--cds-border-subtle)] mb-5 gap-1">
+    {% for key, label, href in items %}
+        <a href="{{ href }}" {% if key == active_key %}aria-current="page"{% endif %}
+           class="px-4 py-2.5 text-xs font-medium border-b-2 transition-colors {% if key == active_key %}border-[var(--cds-interactive)] text-[var(--cds-text-primary)] font-semibold bg-[var(--cds-layer-01)]{% else %}border-transparent text-[var(--cds-text-secondary)] hover:text-[var(--cds-text-primary)] hover:bg-[var(--cds-layer-hover)]{% endif %}">
+            {{ label }}
+        </a>
+    {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro view_tabs(choices, selected, label) %}
+<nav class="cds-view-tabs" aria-label="{{ label }}">
+    {% for key, text in choices %}
+        <a href="{{ url_for(request.endpoint, **dict(request.args, view=key)) }}" {% if key == selected %}aria-current="page"{% endif %}>{{ text }}</a>
+    {% endfor %}
+</nav>
+{% endmacro %}

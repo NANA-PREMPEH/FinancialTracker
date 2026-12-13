@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% block title %}Project financial performance{% endblock %}
+{% block header_context %}Controls &middot; Project Finance{% endblock %}
+
+{% block page_header %}
+{% call page_header('Project financial performance', subtitle='Cash performance uses linked wallet transactions (GHS equivalent). Project-item estimates are displayed separately.') %}
+    <a href="{{ url_for('funding.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Project Funding Ledger</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% for p in results %}
+    {% call card(title=p.name, subtitle='All report amounts: GHS equivalent', action_href=url_for('main.analytics_drilldown',scope='projects',project_id=p.id,format='html'), action_label='Inspect realized transactions') %}
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+            {% for label,key in [('Expected revenue','expected_income'),('Expected costs','expected_cost'),('Expected profit','expected_profit'),('Cash income received','income_received'),('Direct cash costs','direct_costs'),('Cash overheads','overheads'),('Realized cash profit','realized_profit'),('Invoiced','invoices'),('Outstanding invoices','outstanding')] %}
+            <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                <div class="text-[11px] text-[var(--cds-text-helper)]">{{ label }}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5">{{ '%.2f'|format(p[key]) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="text-xs text-[var(--cds-text-secondary)] space-y-1 mb-4">
+            <p class="m-0">Cash margin: <strong>{{ '%.1f'|format(p.margin) if p.margin is not none else 'No receipts yet' }}{% if p.margin is not none %}%{% endif %}</strong> &middot; Return on recorded capital: <strong>{{ '%.1f'|format(p.return_on_capital) if p.return_on_capital is not none else 'No recorded capital' }}{% if p.return_on_capital is not none %}%{% endif %}</strong></p>
+            <p class="m-0 tabular-nums">Received minus expected revenue: {{ '%+.2f'|format(p.income_variance) }} &middot; paid minus expected costs: {{ '%+.2f'|format(p.cost_variance) }} &middot; realized minus expected profit: {{ '%+.2f'|format(p.profit_variance) }}</p>
+        </div>
+
+        <details class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm text-xs mb-4">
+            <summary class="cursor-pointer font-medium">Legacy item-payment records to reconcile</summary>
+            <p class="mt-2 mb-0">Marked-paid income: {{ '%.2f'|format(p.legacy_payment_income) }}; marked-paid costs: {{ '%.2f'|format(p.legacy_payment_expenses) }}. These records may overlap wallet transactions.</p>
+        </details>
+
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--cds-text-helper)] mb-2">Category budgets and paid-cost variances</h3>
+        <div class="divide-y divide-[var(--cds-border-subtle)] mb-4">
+            {% for b in p.budgets %}
+            <div class="py-2.5 text-xs">
+                <p class="m-0 font-medium {{ 'text-[var(--cds-support-error-text)]' if b.warning else '' }}">{{ b.category }}{% if b.overhead %} (overhead){% endif %}: <span class="tabular-nums">{{ '%.2f'|format(b.spent) }} spent / {{ '%.2f'|format(b.budget) }} budget &middot; {{ '%.1f'|format(b.percent) }}%</span>{% if b.warning %} &middot; warning threshold reached{% endif %}</p>
+                <details class="mt-1">
+                    <summary class="cursor-pointer text-[var(--cds-interactive-text)]">Contributing transactions</summary>
+                    <div class="mt-1 space-y-1">
+                        {% for t in b.transactions %}<p class="m-0"><a class="underline" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
+                    </div>
+                </details>
+            </div>
+            {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] py-2 m-0">No category budgets configured.</p>
+            {% endfor %}
+        </div>
+
+        <details class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm text-xs mb-4">
+            <summary class="cursor-pointer font-medium">Paid, incurred, and committed cost comparison</summary>
+            <div class="mt-2 space-y-1">
+                {% for b in p.budgets %}<p class="m-0 tabular-nums">{{ b.category }}: paid {{ '%.2f'|format(b.spent) }}, incurred {{ '%.2f'|format(b.incurred) }}, unpaid commitments {{ '%.2f'|format(b.committed) }}.</p>{% endfor %}
+            </div>
+        </details>
+
+        <form method="post" action="{{ url_for('project_finance.budget',project_id=p.id) }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm mb-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div><label class="cds-label">Category <select aria-label="Category" name="category_id" class="cds-input">{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Budget (GHS) <input aria-label="Budget (GHS)" name="amount" type="number" min="0" step="0.01" required class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Warning threshold (%) <input aria-label="Warning threshold (%)" name="warning_percent" type="number" min="1" max="100" value="90" class="cds-input tabular-nums"></label></div>
+            <div class="space-y-2">
+                <label class="inline-flex items-center gap-1.5 text-xs m-0 cursor-pointer"><input aria-label="Project overhead" name="is_overhead" type="checkbox" value="yes" class="w-4 h-4 accent-[var(--cds-interactive)]"> Project overhead</label>
+                <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm w-full">Save category budget</button>
+            </div>
+        </form>
+
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--cds-text-helper)] mb-2">Existing capital allocations</h3>
+        <div class="text-xs space-y-1">
+            {% for a in p.allocations %}<p class="m-0 font-mono">{{ a.date[:10] }} &middot; {{ a.amount }} &middot; {{ a.source }}{% if a.equity_transaction_id %} &middot; equity #{{ a.equity_transaction_id }}{% endif %}{% if a.expense_id %} &middot; tx #{{ a.expense_id }}{% endif %}</p>{% else %}<p class="m-0 text-[var(--cds-text-helper)]">No capital allocations recorded.</p>{% endfor %}
+        </div>
+    {% endcall %}
+    {% else %}
+        {{ empty_state('No projects yet', 'Create a project to track budgets, cash margin, and capital return.', 'briefcase', url_for('main.add_project'), 'New Project') }}
+    {% endfor %}
+</div>
+{% endblock %}

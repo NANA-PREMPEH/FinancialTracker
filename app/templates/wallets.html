@@ -1,1058 +1,318 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, kpi_tile, empty_state %}
 
 {% block title %}Wallets - Financial Tracker{% endblock %}
-{% block header_title %}Wallets{% endblock %}
+{% block header_context %}Finance &middot; Treasury &amp; Wallets{% endblock %}
 
-{% block extra_css %}
-<style>
-    :root {
-        --wallet-surface: rgba(255, 255, 255, 0.8);
-        --wallet-surface-strong: rgba(255, 255, 255, 0.94);
-        --wallet-border: rgba(148, 163, 184, 0.18);
-        --wallet-shadow: 0 28px 80px -38px rgba(15, 23, 42, 0.28);
-        --wallet-hero-shadow: 0 40px 100px -42px rgba(17, 24, 39, 0.58);
-        --wallet-premium: #d4a64d;
-        --wallet-premium-soft: rgba(212, 166, 77, 0.18);
-        --wallet-premium-line: rgba(212, 166, 77, 0.3);
-        --wallet-platinum: #f8fafc;
-        --wallet-ocean: #0f766e;
-        --wallet-night: #0f172a;
-    }
-
-    [data-theme="dark"] {
-        --wallet-surface: rgba(15, 23, 42, 0.82);
-        --wallet-surface-strong: rgba(15, 23, 42, 0.94);
-        --wallet-border: rgba(148, 163, 184, 0.13);
-        --wallet-shadow: 0 32px 84px -40px rgba(2, 6, 23, 0.72);
-        --wallet-hero-shadow: 0 42px 110px -42px rgba(2, 6, 23, 0.82);
-        --wallet-premium-soft: rgba(212, 166, 77, 0.12);
-        --wallet-premium-line: rgba(212, 166, 77, 0.24);
-    }
-
-    .glass-card {
-        position: relative;
-        overflow: hidden;
-        border: 1px solid var(--wallet-border);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 38%),
-            var(--wallet-surface);
-        backdrop-filter: blur(26px) saturate(135%);
-        -webkit-backdrop-filter: blur(26px) saturate(135%);
-        box-shadow: var(--wallet-shadow);
-    }
-
-    .glass-card::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
-        pointer-events: none;
-    }
-
-    .glass-card::after {
-        content: "";
-        position: absolute;
-        inset: 1px;
-        border-radius: inherit;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        pointer-events: none;
-    }
-
-    .hero-panel {
-        position: relative;
-        overflow: hidden;
-        border-radius: 2rem;
-        color: white;
-        background:
-            radial-gradient(circle at 14% 18%, rgba(212, 166, 77, 0.34), transparent 18%),
-            radial-gradient(circle at 92% 14%, rgba(56, 189, 248, 0.24), transparent 22%),
-            radial-gradient(circle at 84% 86%, rgba(16, 185, 129, 0.18), transparent 18%),
-            linear-gradient(135deg, #050816 0%, #102a43 32%, #0f766e 100%);
-        box-shadow: var(--wallet-hero-shadow);
-    }
-
-    .hero-panel::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background:
-            linear-gradient(120deg, rgba(255, 255, 255, 0.18), transparent 36%),
-            radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.14), transparent 32%),
-            repeating-linear-gradient(
-                120deg,
-                rgba(255, 255, 255, 0.04) 0,
-                rgba(255, 255, 255, 0.04) 1px,
-                transparent 1px,
-                transparent 14px
-            );
-        pointer-events: none;
-    }
-
-    .hero-panel::after {
-        content: "";
-        position: absolute;
-        inset: auto -8% -44% auto;
-        width: 22rem;
-        height: 22rem;
-        border-radius: 9999px;
-        background: radial-gradient(circle, rgba(212, 166, 77, 0.16), transparent 66%);
-        filter: blur(18px);
-        animation: premium-drift 16s ease-in-out infinite alternate;
-        pointer-events: none;
-    }
-
-    @keyframes premium-drift {
-        0% {
-            transform: translate3d(0, 0, 0) scale(0.96);
-        }
-        100% {
-            transform: translate3d(-4%, -6%, 0) scale(1.08);
-        }
-    }
-
-    .metric-tile {
-        position: relative;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)),
-            rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-    }
-
-    .metric-tile::after {
-        content: "";
-        position: absolute;
-        inset: auto 1.1rem 0.9rem 1.1rem;
-        height: 1px;
-        background: linear-gradient(90deg, rgba(212, 166, 77, 0), rgba(212, 166, 77, 0.55), rgba(212, 166, 77, 0));
-        opacity: 0.65;
-    }
-
-    .hero-chip {
-        border: 1px solid rgba(212, 166, 77, 0.28);
-        background: rgba(212, 166, 77, 0.1);
-        color: rgba(255, 248, 235, 0.92);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .executive-card {
-        background:
-            linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
-            rgba(4, 12, 27, 0.36);
-    }
-
-    .executive-card::before {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 46%),
-            linear-gradient(90deg, rgba(212, 166, 77, 0.1), transparent 36%);
-    }
-
-    .executive-divider {
-        height: 1px;
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(212, 166, 77, 0.52), rgba(255, 255, 255, 0));
-    }
-
-    .hero-balance {
-        text-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-    }
-
-    .metric-currency-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: fit-content;
-        padding: 0.35rem 0.7rem;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 9999px;
-        background: rgba(255, 255, 255, 0.08);
-        text-transform: uppercase;
-        letter-spacing: 0.22em;
-    }
-
-    .metric-total-value {
-        display: block;
-        font-size: clamp(1.8rem, 2.9vw, 2.9rem);
-        line-height: 0.95;
-        letter-spacing: -0.04em;
-        font-variant-numeric: tabular-nums;
-        color: #fff6dc;
-        text-shadow:
-            0 0 0 rgba(0, 0, 0, 0),
-            0 16px 40px rgba(0, 0, 0, 0.28),
-            0 0 24px rgba(212, 166, 77, 0.24);
-    }
-
-    .section-card {
-        border-radius: 1.75rem;
-        padding: 1.5rem;
-        box-shadow: 0 32px 70px -50px rgba(15, 23, 42, 0.42);
-    }
-
-    .section-card {
-        background:
-            radial-gradient(circle at top right, var(--wallet-premium-soft), transparent 26%),
-            linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)),
-            var(--wallet-surface);
-    }
-
-    .section-heading {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .section-heading::before {
-        content: "";
-        width: 0.9rem;
-        height: 0.9rem;
-        border-radius: 9999px;
-        background: linear-gradient(135deg, var(--wallet-premium), #f59e0b);
-        box-shadow: 0 0 0 8px rgba(212, 166, 77, 0.12);
-        flex-shrink: 0;
-    }
-
-    .wallet-card,
-    .share-card,
-    .transfer-row {
-        position: relative;
-        transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-    }
-
-    .wallet-card:hover,
-    .share-card:hover,
-    .transfer-row:hover {
-        transform: translateY(-4px);
-        border-color: rgba(212, 166, 77, 0.28);
-        box-shadow: 0 32px 58px -38px rgba(212, 166, 77, 0.22);
-    }
-
-    .wallet-card::after,
-    .share-card::after,
-    .transfer-row::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgba(212, 166, 77, 0.12), transparent 32%, transparent 68%, rgba(15, 118, 110, 0.08));
-        opacity: 0;
-        transition: opacity 180ms ease;
-        pointer-events: none;
-    }
-
-    .wallet-card:hover::after,
-    .share-card:hover::after,
-    .transfer-row:hover::after {
-        opacity: 1;
-    }
-
-    .wallet-icon {
-        background:
-            radial-gradient(circle at top, rgba(255, 255, 255, 0.72), transparent 74%),
-            linear-gradient(145deg, rgba(212, 166, 77, 0.24), rgba(37, 99, 235, 0.1));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 18px 30px -24px rgba(15, 23, 42, 0.5);
-    }
-
-    .badge-soft {
-        border-radius: 9999px;
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        background: rgba(255, 255, 255, 0.64);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
-    }
-
-    [data-theme="dark"] .badge-soft {
-        background: rgba(15, 23, 42, 0.72);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-    }
-
-    .detail-list > * + * {
-        border-top: 1px solid rgba(148, 163, 184, 0.14);
-    }
-
-    .wallet-rank {
-        border: 1px solid var(--wallet-premium-line);
-        background: linear-gradient(135deg, rgba(212, 166, 77, 0.16), rgba(212, 166, 77, 0.04));
-        color: var(--wallet-premium);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-
-    .wallet-meter {
-        overflow: hidden;
-        border-radius: 9999px;
-        background: rgba(148, 163, 184, 0.16);
-    }
-
-    .wallet-meter-fill {
-        height: 100%;
-        border-radius: inherit;
-        background: linear-gradient(90deg, var(--wallet-premium), #f59e0b 45%, #34d399 100%);
-        box-shadow: 0 0 24px -8px rgba(212, 166, 77, 0.7);
-    }
-
-    .balance-gradient {
-        background: linear-gradient(135deg, #ffffff 0%, #f8e7b5 32%, #d4a64d 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .balance-gradient-dark {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 45%, #b7791f 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    [data-theme="dark"] .balance-gradient-dark {
-        background: linear-gradient(135deg, #f8fafc 0%, #dbeafe 28%, #f8e7b5 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .modal-shell {
-        background: rgba(15, 23, 42, 0.58);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-    }
-
-    .modal-panel {
-        border-radius: 1.75rem;
-        background: var(--wallet-surface-strong);
-        border: 1px solid var(--wallet-border);
-        box-shadow: 0 24px 80px -34px rgba(15, 23, 42, 0.55);
-    }
-
-    .field-shell {
-        position: relative;
-    }
-
-    .field-shell .field-icon {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        pointer-events: none;
-    }
-
-    .field-shell input,
-    .field-shell select {
-        min-height: 3.5rem;
-    }
-
-    .action-icon-button {
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.68));
-        box-shadow: 0 16px 28px -22px rgba(15, 23, 42, 0.55);
-    }
-
-    [data-theme="dark"] .action-icon-button {
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.68));
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .wallet-card,
-        .share-card,
-        .transfer-row,
-        .modal-panel {
-            transition: none;
-        }
-    }
-</style>
+{% block page_header %}
+{% set total_accessible_wallets = wallets|length + shared_with_me|length %}
+{% call page_header('Wallets', subtitle='Personal treasury accounts, shared access, and internal multi-currency transfers.', badge=total_accessible_wallets ~ ' accessible') %}
+    <a href="{{ url_for('shared_wallets.shared_wallets') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i> Shared Wallets
+    </a>
+    <button id="openTransferModal" type="button" onclick="showTransferModal()" {% if not can_transfer %}disabled{% endif %} class="cds-btn cds-btn-secondary cds-btn-sm disabled:opacity-50 disabled:cursor-not-allowed">
+        <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Transfer
+    </button>
+    <a href="{{ url_for('main.add_wallet') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Wallet
+    </a>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-{% set total_accessible_wallets = wallets|length + shared_with_me|length %}
 {% set top_wallet = wallets[0] if wallets else none %}
 {% set top_balance = top_wallet.balance if top_wallet else 0 %}
-<div class="space-y-8 max-w-7xl mx-auto">
-    <section class="hero-panel p-8 sm:p-10">
-        <div class="relative z-10 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
-            <div class="space-y-6">
-                <div class="inline-flex items-center gap-2 rounded-full hero-chip px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em]">
-                    Private treasury
-                </div>
-                <div class="space-y-3">
-                    <h2 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">A more elevated control room for the money you move every day.</h2>
-                    <p class="max-w-2xl text-sm sm:text-base text-white/78 leading-7">
-                        Wallets, shared access, internal transfers, and portfolio highlights now live in a cleaner executive view with sharper hierarchy and richer visual feedback.
-                    </p>
-                </div>
 
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div class="metric-tile rounded-2xl p-4 min-w-0 overflow-hidden group">
-                        <div class="text-[11px] uppercase tracking-[0.24em] text-white/55 mb-3">Total holdings</div>
-                        <div class="flex flex-col gap-1.5 overflow-hidden">
-                            <span class="inline-flex w-fit items-center px-1.5 py-0.5 rounded-md bg-white/12 border border-white/10 text-[10px] font-black text-white/85 uppercase tracking-widest shadow-inner">
-                                {{ primary_currency }}
-                            </span>
-                            <span class="hero-balance text-lg sm:text-xl font-black tracking-tighter balance-gradient tabular-nums transition-all group-hover:scale-[1.01] origin-left">
-                                {{ "{:,.2f}".format(grand_total) }}
-                            </span>
-                        </div>
-                    </div>
-                    <div class="metric-tile rounded-2xl p-4 min-w-0 group">
-                        <div class="text-[11px] uppercase tracking-[0.22em] text-white/60">Owned wallets</div>
-                        <div class="mt-3 text-xl sm:text-2xl font-black tracking-tight transition-all group-hover:scale-[1.01] origin-left">{{ wallets|length }}</div>
-                        <div class="mt-1 text-[10px] sm:text-xs text-white/55 truncate">Accounts you manage directly.</div>
-                    </div>
-                    <div class="metric-tile rounded-2xl p-4 min-w-0 group">
-                        <div class="text-[11px] uppercase tracking-[0.22em] text-white/60">Shared access</div>
-                        <div class="mt-3 text-xl sm:text-2xl font-black tracking-tight transition-all group-hover:scale-[1.01] origin-left">{{ shared_with_me|length }}</div>
-                        <div class="mt-1 text-[10px] sm:text-xs text-white/55 truncate">Wallets others shared.</div>
-                    </div>
-                    <div class="metric-tile rounded-2xl p-4 min-w-0 group">
-                        <div class="text-[11px] uppercase tracking-[0.22em] text-white/60">Pending invites</div>
-                        <div class="mt-3 text-xl sm:text-2xl font-black tracking-tight transition-all group-hover:scale-[1.01] origin-left">{{ pending_invites|length }}</div>
-                        <div class="mt-1 text-[10px] sm:text-xs text-white/55 truncate">Invites under review.</div>
-                    </div>
-                </div>
-
-                {% if totals_by_currency %}
-                <div class="flex flex-wrap gap-3">
-                    {% for currency, total in totals_by_currency.items() %}
-                    <div class="rounded-full hero-chip px-4 py-2 text-sm backdrop-blur-sm">
-                        <span class="font-semibold uppercase tracking-[0.2em] text-[11px] text-white/55">{{ currency }}</span>
-                        <span class="ml-2 font-bold">{{ "{:,.2f}".format(total) }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
+<div class="space-y-5">
+    <!-- Treasury Overview KPI Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {% call kpi_tile(label='Total holdings (' ~ primary_currency ~ ')', value=primary_currency ~ ' ' ~ '{:,.2f}'.format(grand_total), icon='wallet') %}
+            {% if totals_by_currency %}
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                {% for currency, total in totals_by_currency.items() %}
+                <span class="cds-tag font-mono">{{ currency }} {{ "{:,.2f}".format(total) }}</span>
+                {% endfor %}
             </div>
-
-            <div class="glass-card executive-card rounded-[1.75rem] border-white/10 p-6 sm:p-7 text-white">
-                <div class="relative z-10 space-y-5">
-                    <div>
-                        <div class="text-[11px] uppercase tracking-[0.24em] text-white/58">Treasury brief</div>
-                        {% if top_wallet %}
-                        <div class="mt-4 flex items-start gap-4">
-                            <div class="wallet-icon flex h-16 w-16 items-center justify-center rounded-3xl border border-white/10 text-3xl">
-                                {{ top_wallet.icon }}
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[11px] uppercase tracking-[0.22em] text-white/55">Largest position</div>
-                                <h3 class="mt-1 truncate text-2xl font-black tracking-tight">{{ top_wallet.name }}</h3>
-                                <div class="mt-2 flex items-end gap-2">
-                                    <span class="text-xs font-semibold uppercase tracking-[0.2em] text-white/55">{{ top_wallet.currency }}</span>
-                                    <span class="text-2xl font-black tracking-tight balance-gradient">{{ "{:,.2f}".format(top_wallet.balance) }}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mt-5 executive-divider"></div>
-                        <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                            <div class="rounded-2xl border border-white/10 bg-white/6 px-4 py-3">
-                                <div class="text-[11px] uppercase tracking-[0.2em] text-white/50">Sharing status</div>
-                                <div class="mt-2 text-sm font-semibold text-white">{{ "Collaboration enabled" if top_wallet.is_shared else "Private wallet" }}</div>
-                            </div>
-                            <div class="rounded-2xl border border-white/10 bg-white/6 px-4 py-3">
-                                <div class="text-[11px] uppercase tracking-[0.2em] text-white/50">Account type</div>
-                                <div class="mt-2 text-sm font-semibold text-white">{{ top_wallet.wallet_type|replace('_', ' ')|title }}</div>
-                            </div>
-                        </div>
-                        {% else %}
-                        <h3 class="mt-2 text-2xl font-black tracking-tight">Premium controls, waiting for data</h3>
-                        <p class="mt-2 text-sm leading-6 text-white/74">
-                            Add your first wallet and this panel will spotlight your strongest position and surface quicker treasury actions.
-                        </p>
-                        {% endif %}
-                    </div>
-
-                    <div class="executive-divider"></div>
-                    <div class="grid gap-3">
-                        <a href="{{ url_for('main.add_wallet') }}" class="inline-flex items-center justify-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-900 no-underline transition hover:bg-slate-100">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            Add wallet
-                        </a>
-
-                        {% if can_transfer %}
-                        <button id="openTransferModal" type="button" onclick="showTransferModal()" class="inline-flex items-center justify-center gap-3 rounded-2xl border border-white/14 bg-white/10 px-5 py-4 text-sm font-bold text-white transition hover:bg-white/16">
-                            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                            Transfer between wallets
-                        </button>
-                        {% else %}
-                        <button id="openTransferModal" type="button" disabled class="inline-flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-5 py-4 text-sm font-bold text-white/45 cursor-not-allowed">
-                            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                            Transfer between wallets
-                        </button>
-                        {% endif %}
-
-                        <a href="{{ url_for('shared_wallets.shared_wallets') }}" class="inline-flex items-center justify-center gap-3 rounded-2xl border border-white/14 bg-white/10 px-5 py-4 text-sm font-bold text-white no-underline transition hover:bg-white/16">
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                            Manage shared wallets
-                        </a>
-                    </div>
-
-                    <div class="rounded-2xl border border-white/12 bg-slate-950/24 px-4 py-4 text-sm text-white/72">
-                        {% if can_transfer %}
-                        Internal transfers are available because you have at least two personal wallets.
-                        {% else %}
-                        Add one more personal wallet to enable internal transfers from this dashboard.
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+            {% endif %}
+        {% endcall %}
+        {{ kpi_tile(label='Owned wallets', value=wallets|length, sublabel='Direct management', icon='shield', tone='primary') }}
+        {{ kpi_tile(label='Shared access', value=shared_with_me|length, sublabel='Shared with you', icon='users') }}
+        {{ kpi_tile(label='Pending invites', value=pending_invites|length, sublabel=('Largest: ' ~ top_wallet.name if top_wallet else 'No wallets yet'), icon='mail', tone='warning' if pending_invites else 'default') }}
+    </div>
 
     {% if pending_invites %}
-    <section class="glass-card section-card">
-        <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-                <div class="section-heading mb-3">
-                    <h3 class="text-xl font-black tracking-tight text-text m-0">Pending invites</h3>
-                </div>
-                <p class="text-sm text-text-muted max-w-2xl">
-                    You have {{ pending_invites|length }} wallet invite{{ "s" if pending_invites|length != 1 }} waiting. Review them from the shared wallets center.
-                </p>
-            </div>
-            <a href="{{ url_for('shared_wallets.shared_wallets') }}" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-3 text-sm font-bold text-white no-underline transition hover:bg-amber-600">
-                Review invites
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </a>
-        </div>
-        <div class="relative z-10 mt-5 grid gap-3 md:grid-cols-3">
+    {% call card(title='Pending wallet invitations', subtitle='You have ' ~ pending_invites|length ~ ' invite(s) waiting for review', action_href=url_for('shared_wallets.shared_wallets'), action_label='Review invites') %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             {% for share in pending_invites[:3] %}
-            <div class="rounded-2xl border border-amber-500/20 bg-amber-500/6 p-4">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/16 text-2xl">{{ share.wallet.icon }}</div>
-                    <div class="min-w-0">
-                        <div class="truncate font-bold text-text">{{ share.wallet.name }}</div>
-                        <div class="truncate text-sm text-text-muted">From {{ share.owner.name }}</div>
-                    </div>
+            <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center gap-3">
+                <span class="text-xl">{{ share.wallet.icon }}</span>
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">{{ share.wallet.name }}</div>
+                    <div class="text-xs text-[var(--cds-text-helper)] truncate">From {{ share.owner.name }}</div>
                 </div>
             </div>
             {% endfor %}
         </div>
-    </section>
+    {% endcall %}
     {% endif %}
 
-    <section class="glass-card section-card">
-        <div class="relative z-10">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <!-- Personal Wallets Grid -->
+    {% call card(title='Your wallets', subtitle=wallets|length ~ ' personal wallet(s) across ' ~ totals_by_currency|length ~ ' currency/currencies') %}
+        {% if wallets %}
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for wallet in wallets %}
+            {% set wallet_share = ((wallet.balance / top_balance) * 100) if top_balance > 0 and wallet.balance > 0 else 0 %}
+            <article id="wallet-{{ wallet.id }}" class="cds-tile flex flex-col justify-between gap-4">
                 <div>
-                    <div class="section-heading">
-                        <h3 class="text-xl font-black tracking-tight text-text m-0">Your wallets</h3>
-                    </div>
-                    <p class="text-sm text-text-muted">
-                        {{ wallets|length }} personal wallet{{ "s" if wallets|length != 1 }} across {{ totals_by_currency|length }} currenc{{ "ies" if totals_by_currency|length != 1 else "y" }}.
-                    </p>
-                </div>
-                <div class="rounded-full badge-soft px-4 py-2 text-sm text-text-muted">
-                    Accessible wallets: <span class="font-bold text-text">{{ total_accessible_wallets }}</span>
-                </div>
-            </div>
-
-            {% if wallets %}
-            <div class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {% for wallet in wallets %}
-                {% set wallet_share = ((wallet.balance / top_balance) * 100) if top_balance > 0 and wallet.balance > 0 else 0 %}
-                <article id="wallet-{{ wallet.id }}" class="wallet-card glass-card group rounded-[1.6rem] p-6">
-                    <div class="relative z-10 flex h-full flex-col">
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <div class="wallet-icon flex h-14 w-14 items-center justify-center rounded-2xl border border-border/30 text-3xl shadow-sm">
-                                    {{ wallet.icon }}
-                                </div>
-                                <div class="wallet-rank inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-xs font-black tracking-[0.24em]">
-                                    {{ "%02d"|format(loop.index) }}
-                                </div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-sm bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] flex items-center justify-center text-xl shrink-0">
+                                {{ wallet.icon }}
                             </div>
-                            <div class="flex items-center gap-2 opacity-100 sm:opacity-70 sm:transition sm:group-hover:opacity-100">
-                                <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="action-icon-button inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-muted no-underline transition hover:text-primary" title="View activity">
-                                    <i data-lucide="receipt-text" class="w-4 h-4"></i>
-                                </a>
-                                <button type="button" class="share-wallet-btn action-icon-button inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-muted transition hover:text-sky-600" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Share wallet">
-                                    <i data-lucide="share-2" class="w-4 h-4"></i>
-                                </button>
-                                <a href="{{ url_for('main.edit_wallet', id=wallet.id) }}" class="action-icon-button inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-muted no-underline transition hover:text-primary" title="Edit wallet">
-                                    <i data-lucide="pencil-line" class="w-4 h-4"></i>
-                                </a>
-                                <button type="button" class="delete-wallet-btn action-icon-button inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-muted transition hover:text-danger" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Delete wallet">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-semibold text-[var(--cds-text-primary)] truncate m-0">{{ wallet.name }}</h3>
+                                <p class="text-xs text-[var(--cds-text-helper)] m-0">{{ wallet.wallet_type|replace('_', ' ')|title }}</p>
                             </div>
                         </div>
-
-                        <div class="mt-5 flex-1">
-                            <h4 class="truncate text-xl font-black tracking-tight text-text">{{ wallet.name }}</h4>
-                            <p class="mt-1 text-sm text-text-muted">{{ wallet.wallet_type|replace('_', ' ')|title }} treasury account</p>
-
-                            <div class="mt-4 flex flex-wrap gap-2">
-                                <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-text-muted">
-                                    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                                    {{ wallet.wallet_type|replace('_', ' ') }}
-                                </span>
-                                {% if wallet.is_shared %}
-                                <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
-                                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                    Shared
-                                </span>
-                                {% endif %}
-                                {% if wallet.account_number %}
-                                <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-text-muted">
-                                    <i data-lucide="fingerprint" class="w-3.5 h-3.5"></i>
-                                    Ending {{ wallet.account_number[-4:] if wallet.account_number|length > 4 else wallet.account_number }}
-                                </span>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <div class="mt-6 rounded-2xl border border-border/40 bg-surface-hover/60 p-4">
-                            <div class="text-[11px] font-semibold uppercase tracking-[0.22em] text-text-muted">Available balance</div>
-                            <div class="mt-3 flex items-end gap-2">
-                                <span class="text-sm font-semibold uppercase tracking-[0.16em] text-text-muted">{{ wallet.currency }}</span>
-                                <span class="text-3xl font-black tracking-tight balance-gradient-dark">{{ "{:,.2f}".format(wallet.balance) }}</span>
-                            </div>
-                            <div class="mt-4">
-                                <div class="wallet-meter h-2.5">
-                                    <div class="wallet-meter-fill" style="width: {{ "{:.2f}".format(wallet_share if wallet_share <= 100 else 100) }}%;"></div>
-                                </div>
-                                <div class="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-text-muted">
-                                    <span>Portfolio weight</span>
-                                    <span>{{ "{:.0f}".format(wallet_share) }}%</span>
-                                </div>
-                            </div>
-                            <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-surface/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-text no-underline transition hover:bg-surface-hover hover:border-primary/40 hover:text-primary shadow-sm">
-                                <i data-lucide="activity" class="w-3.5 h-3.5 text-primary"></i>
-                                View Activity
-                            </a>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm px-2" title="View activity" aria-label="View activity for {{ wallet.name }}"><i data-lucide="receipt-text" class="w-3.5 h-3.5"></i></a>
+                            <button type="button" class="share-wallet-btn cds-btn cds-btn-ghost cds-btn-sm px-2" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Share wallet" aria-label="Share {{ wallet.name }}"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>
+                            <a href="{{ url_for('main.edit_wallet', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm px-2" title="Edit wallet" aria-label="Edit {{ wallet.name }}"><i data-lucide="pencil-line" class="w-3.5 h-3.5"></i></a>
+                            <button type="button" class="delete-wallet-btn cds-btn cds-btn-ghost cds-btn-sm px-2 text-[var(--cds-support-error-text)]" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Delete wallet" aria-label="Delete {{ wallet.name }}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
-                </article>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="mt-6 rounded-[1.6rem] border border-dashed border-border p-8 text-center">
-                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary">
-                    <i data-lucide="wallet" class="w-8 h-8"></i>
+
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                        <span class="cds-tag font-mono">{{ wallet.currency }}</span>
+                        {% if wallet.is_shared %}<span class="cds-tag cds-tag-amber">Shared</span>{% endif %}
+                        {% if wallet.account_number %}<span class="cds-tag font-mono">••{{ wallet.account_number[-4:] if wallet.account_number|length > 4 else wallet.account_number }}</span>{% endif %}
+                    </div>
                 </div>
-                <h4 class="mt-4 text-xl font-black tracking-tight text-text">No personal wallets yet</h4>
-                <p class="mt-2 text-sm text-text-muted max-w-lg mx-auto">
-                    You can still review shared wallets below, but adding your own wallet will unlock transfers and make this page much more useful.
-                </p>
-                <a href="{{ url_for('main.add_wallet') }}" class="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white no-underline transition hover:bg-primary-hover">
-                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                    Add your first wallet
-                </a>
-            </div>
-            {% endif %}
+
+                <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                    <div class="text-[11px] text-[var(--cds-text-helper)]">Available balance</div>
+                    <div class="text-xl font-semibold tabular-nums mt-0.5">{{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }}</div>
+                    <div class="mt-2.5 w-full h-1.5 bg-[var(--cds-layer-03)] rounded-full overflow-hidden">
+                        <div class="h-full bg-[var(--cds-interactive)]" style="width: {{ '{:.2f}'.format(wallet_share if wallet_share <= 100 else 100) }}%;"></div>
+                    </div>
+                    <div class="mt-1.5 flex items-center justify-between text-[11px] text-[var(--cds-text-helper)]">
+                        <span>Relative weight</span>
+                        <span class="tabular-nums">{{ "{:.0f}".format(wallet_share) }}%</span>
+                    </div>
+                    <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm w-full mt-3">
+                        <i data-lucide="activity" class="w-3.5 h-3.5"></i> View Activity
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
         </div>
-    </section>
+        {% else %}
+            {{ empty_state('No personal wallets yet', 'Add your first wallet to start tracking balances and internal transfers.', 'wallet', url_for('main.add_wallet'), 'Add your first wallet') }}
+        {% endif %}
+    {% endcall %}
 
     {% if shared_with_me %}
-    <section class="glass-card section-card">
-        <div class="relative z-10">
-            <div class="section-heading">
-                <h3 class="text-xl font-black tracking-tight text-text m-0">Shared with you</h3>
-            </div>
-            <p class="text-sm text-text-muted">Wallets other people have granted you access to.</p>
-
-            <div class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {% for share in shared_with_me %}
-                <article class="share-card glass-card rounded-[1.5rem] p-6">
-                    <div class="relative z-10 flex h-full flex-col">
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <div class="wallet-icon flex h-14 w-14 items-center justify-center rounded-2xl border border-border/30 text-3xl shadow-sm">
-                                    {{ share.wallet.icon }}
-                                </div>
-                                <div class="wallet-rank inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-xs font-black tracking-[0.24em]">
-                                    IN
-                                </div>
-                            </div>
-                            <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] {% if share.permission == 'manage' %}text-danger{% elif share.permission == 'contribute' %}text-success{% else %}text-text-muted{% endif %}">
-                                <i data-lucide="{% if share.permission == 'manage' %}shield-alert{% elif share.permission == 'contribute' %}pen-line{% else %}eye{% endif %}" class="w-3.5 h-3.5"></i>
-                                {{ share.permission|title }}
-                            </span>
-                        </div>
-
-                        <div class="mt-5 flex-1">
-                            <h4 class="truncate text-xl font-black tracking-tight text-text">{{ share.wallet.name }}</h4>
-                            <p class="mt-1 text-sm text-text-muted">Owned by {{ share.owner.name }}</p>
-
-                            <div class="detail-list mt-5 rounded-2xl border border-border/40 bg-surface-hover/50">
-                                <div class="flex items-center justify-between px-4 py-3 text-sm">
-                                    <span class="text-text-muted">Currency</span>
-                                    <span class="font-semibold text-text">{{ share.wallet.currency }}</span>
-                                </div>
-                                <div class="flex items-center justify-between px-4 py-3 text-sm">
-                                    <span class="text-text-muted">Balance</span>
-                                    <span class="font-semibold balance-gradient-dark">{{ "{:,.2f}".format(share.wallet.balance) }}</span>
-                                </div>
-                            </div>
-
-                            <a href="{{ url_for('main.wallet_activity', id=share.wallet.id) }}" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-surface/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-text no-underline transition hover:bg-surface-hover hover:border-primary/40 hover:text-primary shadow-sm">
-                                <i data-lucide="activity" class="w-3.5 h-3.5 text-primary"></i>
-                                View Activity
-                            </a>
+    {% call card(title='Shared with you', subtitle='Wallets other people have granted you access to') %}
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for share in shared_with_me %}
+            <article class="cds-tile space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">{{ share.wallet.icon }}</span>
+                        <div>
+                            <h4 class="text-sm font-semibold m-0">{{ share.wallet.name }}</h4>
+                            <p class="text-xs text-[var(--cds-text-helper)] m-0">Owned by {{ share.owner.name }}</p>
                         </div>
                     </div>
-                </article>
-                {% endfor %}
-            </div>
+                    <span class="cds-tag {{ 'cds-tag-red' if share.permission == 'manage' else 'cds-tag-green' if share.permission == 'contribute' else 'cds-tag-blue' }}">{{ share.permission|title }}</span>
+                </div>
+                <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center justify-between text-xs">
+                    <span class="text-[var(--cds-text-helper)]">Balance</span>
+                    <span class="font-semibold tabular-nums">{{ share.wallet.currency }} {{ "{:,.2f}".format(share.wallet.balance) }}</span>
+                </div>
+                <a href="{{ url_for('main.wallet_activity', id=share.wallet.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm w-full">View Activity</a>
+            </article>
+            {% endfor %}
         </div>
-    </section>
+    {% endcall %}
     {% endif %}
 
     {% if shared_wallets %}
-    <section class="glass-card section-card">
-        <div class="relative z-10">
-            <div class="section-heading">
-                <h3 class="text-xl font-black tracking-tight text-text m-0">Shared by you</h3>
-            </div>
-            <p class="text-sm text-text-muted">Invites and active collaborations you started from your own wallets.</p>
-
-            <div class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {% for share in shared_wallets %}
-                <article class="share-card glass-card rounded-[1.5rem] p-6">
-                    <div class="relative z-10 flex h-full flex-col">
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <div class="wallet-icon flex h-14 w-14 items-center justify-center rounded-2xl border border-border/30 text-3xl shadow-sm">
-                                    {{ share.wallet.icon }}
-                                </div>
-                                <div class="wallet-rank inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-xs font-black tracking-[0.24em]">
-                                    OUT
-                                </div>
-                            </div>
-                            <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] {% if share.accepted %}text-success{% else %}text-amber-600 dark:text-amber-400{% endif %}">
-                                <i data-lucide="{% if share.accepted %}badge-check{% else %}clock-3{% endif %}" class="w-3.5 h-3.5"></i>
-                                {{ "Active" if share.accepted else "Pending" }}
-                            </span>
-                        </div>
-
-                        <div class="mt-5 flex-1">
-                            <h4 class="truncate text-xl font-black tracking-tight text-text">{{ share.wallet.name }}</h4>
-                            <p class="mt-1 text-sm text-text-muted">Shared with {{ share.shared_with.name }}</p>
-                            <p class="mt-1 truncate text-sm text-text-muted">{{ share.shared_with.email }}</p>
-
-                            <div class="detail-list mt-5 rounded-2xl border border-border/40 bg-surface-hover/50">
-                                <div class="flex items-center justify-between px-4 py-3 text-sm">
-                                    <span class="text-text-muted">Permission</span>
-                                    <span class="font-semibold text-text">{{ share.permission|title }}</span>
-                                </div>
-                                <div class="flex items-center justify-between px-4 py-3 text-sm">
-                                    <span class="text-text-muted">Balance</span>
-                                    <span class="font-semibold balance-gradient-dark">{{ share.wallet.currency }} {{ "{:,.2f}".format(share.wallet.balance) }}</span>
-                                </div>
-                            </div>
+    {% call card(title='Shared by you', subtitle='Invites and collaborations from your wallets') %}
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for share in shared_wallets %}
+            <article class="cds-tile space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">{{ share.wallet.icon }}</span>
+                        <div>
+                            <h4 class="text-sm font-semibold m-0">{{ share.wallet.name }}</h4>
+                            <p class="text-xs text-[var(--cds-text-helper)] m-0">{{ share.shared_with.name }} ({{ share.shared_with.email }})</p>
                         </div>
                     </div>
-                </article>
-                {% endfor %}
-            </div>
+                    <span class="cds-tag {{ 'cds-tag-green' if share.accepted else 'cds-tag-amber' }}">{{ 'Active' if share.accepted else 'Pending' }}</span>
+                </div>
+                <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center justify-between text-xs">
+                    <span>Permission: <strong>{{ share.permission|title }}</strong></span>
+                    <span class="font-semibold tabular-nums">{{ share.wallet.currency }} {{ "{:,.2f}".format(share.wallet.balance) }}</span>
+                </div>
+            </article>
+            {% endfor %}
         </div>
-    </section>
+    {% endcall %}
     {% endif %}
 
     {% if transfers %}
-    <section class="glass-card section-card">
-        <div class="relative z-10">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <div class="section-heading">
-                        <h3 class="text-xl font-black tracking-tight text-text m-0">Recent internal transfers</h3>
-                    </div>
-                    <p class="text-sm text-text-muted">Latest transfer activity between your personal wallets.</p>
-                </div>
-                <a href="{{ url_for('main.all_expenses', category=transfers[0].category_id) }}" class="inline-flex items-center gap-2 text-sm font-bold text-primary no-underline transition hover:text-primary-hover">
-                    View full transfer history
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </a>
-            </div>
-
-            <div class="mt-6 detail-list rounded-[1.5rem] border border-border/40 bg-surface-hover/40">
-                {% for transfer in transfers %}
-                <div class="transfer-row flex flex-col gap-4 px-5 py-5 md:flex-row md:items-center md:justify-between">
-                    <div class="min-w-0 flex flex-1 gap-4">
-                        <div class="wallet-icon hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-border/30 text-lg shadow-sm sm:flex">
-                            <i data-lucide="{% if transfer.transaction_type in ['expense', 'transfer_out'] %}arrow-up-right{% else %}arrow-down-left{% endif %}" class="w-5 h-5 {% if transfer.transaction_type in ['expense', 'transfer_out'] %}text-danger{% else %}text-success{% endif %}"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-text-muted">
-                                <span>{{ transfer.date.strftime('%b %d, %Y') }}</span>
-                                <span class="inline-flex items-center gap-1">
-                                    <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                                    {{ transfer.wallet.name if transfer.wallet else "Unknown wallet" }}
-                                </span>
-                            </div>
-                            <div class="mt-2 truncate text-base font-bold tracking-tight text-text">{{ transfer.description }}</div>
-                            <div class="mt-1 text-sm text-text-muted">{{ transfer.tags or "Transfer" }}</div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between gap-4 md:justify-end">
-                        <span class="badge-soft inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] {% if transfer.transaction_type in ['expense', 'transfer_out'] %}text-danger{% else %}text-success{% endif %}">
-                            <i data-lucide="{% if transfer.transaction_type in ['expense', 'transfer_out'] %}arrow-up-right{% else %}arrow-down-left{% endif %}" class="w-3.5 h-3.5"></i>
-                            {{ "Outflow" if transfer.transaction_type in ['expense', 'transfer_out'] else "Inflow" }}
-                        </span>
-                        <div class="text-right">
-                            <div class="text-lg font-black tracking-tight {% if transfer.transaction_type in ['expense', 'transfer_out'] %}text-danger{% else %}text-success{% endif %}">
-                                {{ "{:,.2f}".format(transfer.amount) }}
-                            </div>
-                            <div class="text-xs uppercase tracking-[0.18em] text-text-muted">{{ transfer.wallet.currency if transfer.wallet else primary_currency }}</div>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
+    {% call card(title='Recent internal transfers', subtitle='Latest transfers between your personal wallets', action_href=url_for('main.all_expenses', category=transfers[0].category_id), action_label='View transfer history') %}
+        <div tabindex="0" class="cds-table-wrap">
+            <table class="cds-table">
+                <thead><tr><th>Date</th><th>Wallet</th><th>Description</th><th>Direction</th><th class="text-right">Amount</th></tr></thead>
+                <tbody>
+                    {% for transfer in transfers %}
+                    {% set is_out = transfer.transaction_type in ['expense', 'transfer_out'] %}
+                    <tr>
+                        <td class="font-mono text-xs whitespace-nowrap">{{ transfer.date.strftime('%b %d, %Y') }}</td>
+                        <td class="whitespace-nowrap">{{ transfer.wallet.name if transfer.wallet else "Unknown wallet" }}</td>
+                        <td>{{ transfer.description }}</td>
+                        <td><span class="cds-tag {{ 'cds-tag-red' if is_out else 'cds-tag-green' }}">{{ 'Outflow' if is_out else 'Inflow' }}</span></td>
+                        <td class="text-right tabular-nums font-semibold {{ 'text-[var(--cds-support-error-text)]' if is_out else 'text-[var(--cds-support-success-text)]' }}">
+                            {{ "{:,.2f}".format(transfer.amount) }} <span class="text-[11px] font-normal text-[var(--cds-text-helper)]">{{ transfer.wallet.currency if transfer.wallet else primary_currency }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-    </section>
-    {% elif wallets %}
-    <section class="glass-card section-card">
-        <div class="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <div class="section-heading mb-3">
-                    <h3 class="text-xl font-black tracking-tight text-text m-0">Recent internal transfers</h3>
-                </div>
-                <p class="text-sm text-text-muted">No wallet-to-wallet transfers have been recorded yet.</p>
-            </div>
-            {% if can_transfer %}
-            <button type="button" onclick="showTransferModal()" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-hover">
-                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                Start a transfer
-            </button>
-            {% endif %}
-        </div>
-    </section>
-    {% endif %}
-
-    {% if not wallets and not shared_with_me and not shared_wallets %}
-    <section class="glass-card section-card text-center">
-        <div class="relative z-10 py-8">
-            <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-primary/10 text-primary">
-                <i data-lucide="wallet" class="w-10 h-10"></i>
-            </div>
-            <h3 class="mt-5 text-2xl font-black tracking-tight text-text">Your wallet workspace is empty</h3>
-            <p class="mt-3 max-w-xl mx-auto text-sm leading-7 text-text-muted">
-                Create your first wallet to start tracking balances, moving funds between accounts, and sharing access when you need to collaborate.
-            </p>
-            <a href="{{ url_for('main.add_wallet') }}" class="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white no-underline transition hover:bg-primary-hover">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                Add your first wallet
-            </a>
-        </div>
-    </section>
+    {% endcall %}
     {% endif %}
 </div>
 
-<div id="transferModal" class="modal-shell hidden fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
-    <div class="modal-panel w-full max-w-2xl transform overflow-hidden transition duration-200 scale-95">
-        <div class="border-b border-border/40 px-6 py-5 sm:px-8">
-            <div class="flex items-start justify-between gap-4">
+<!-- Transfer Modal -->
+<div id="transferModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Move funds between wallets">
+    <div class="modal-content max-w-2xl" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div>
+                <h2 class="text-base font-semibold m-0">Move funds between your wallets</h2>
+                <p class="text-xs text-[var(--cds-text-helper)] mt-0.5 mb-0">Only your personal wallets appear here.</p>
+            </div>
+            <button type="button" data-close-transfer class="modal-close" aria-label="Close">&times;</button>
+        </div>
+        <form id="transferForm" action="{{ url_for('main.transfer_funds') }}" method="POST" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <div class="text-[11px] font-semibold uppercase tracking-[0.22em] text-text-muted">Internal transfer</div>
-                    <h3 class="mt-2 text-2xl font-black tracking-tight text-text">Move funds between your wallets</h3>
-                    <p class="mt-2 text-sm text-text-muted">Only your personal wallets appear here. Shared wallets are excluded from transfers.</p>
+                    <label for="source_wallet" class="cds-label">Source wallet</label>
+                    <select id="source_wallet" name="source_wallet_id" required class="cds-input">
+                        <option value="" disabled selected>Select source wallet</option>
+                        {% for wallet in wallets %}
+                        <option value="{{ wallet.id }}" data-currency="{{ wallet.currency }}" data-balance="{{ '{:,.2f}'.format(wallet.balance) }}">{{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})</option>
+                        {% endfor %}
+                    </select>
+                    <p id="sourceWalletHint" class="text-[11px] text-[var(--cds-text-helper)] mt-1 mb-0">Pick the wallet funds should come from.</p>
                 </div>
-                <button type="button" data-close-transfer class="action-icon-button inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition hover:text-text">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <div>
+                    <label for="dest_wallet" class="cds-label">Destination wallet</label>
+                    <select id="dest_wallet" name="dest_wallet_id" required class="cds-input">
+                        <option value="" disabled selected>Select destination wallet</option>
+                        {% for wallet in wallets %}
+                        <option value="{{ wallet.id }}" data-currency="{{ wallet.currency }}">{{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                <span id="exchange_rate_help" class="text-xs text-[var(--cds-text-secondary)]">Exchange rate is only needed when currencies differ.</span>
+                <button type="button" id="swapWalletsButton" class="cds-btn cds-btn-secondary cds-btn-sm">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Swap wallets
                 </button>
             </div>
-        </div>
 
-        <form id="transferForm" action="{{ url_for('main.transfer_funds') }}" method="POST" class="space-y-6 px-6 py-6 sm:px-8">
-            <div class="grid gap-6 md:grid-cols-2">
-                <div class="space-y-2">
-                    <label for="source_wallet" class="text-sm font-semibold text-text">Source wallet</label>
-                    <div class="field-shell">
-                        <i data-lucide="arrow-up-right" class="field-icon w-4 h-4 text-primary"></i>
-                        <select id="source_wallet" name="source_wallet_id" required class="w-full rounded-2xl border border-border bg-surface !pl-11 pr-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-                            <option value="" disabled selected>Select source wallet</option>
-                            {% for wallet in wallets %}
-                            <option value="{{ wallet.id }}" data-currency="{{ wallet.currency }}" data-balance="{{ "{:,.2f}".format(wallet.balance) }}">
-                                {{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <p id="sourceWalletHint" class="text-xs text-text-muted">Pick the wallet funds should come from.</p>
-                </div>
-
-                <div class="space-y-2">
-                    <label for="dest_wallet" class="text-sm font-semibold text-text">Destination wallet</label>
-                    <div class="field-shell">
-                        <i data-lucide="arrow-down-left" class="field-icon w-4 h-4 text-success"></i>
-                        <select id="dest_wallet" name="dest_wallet_id" required class="w-full rounded-2xl border border-border bg-surface !pl-11 pr-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-                            <option value="" disabled selected>Select destination wallet</option>
-                            {% for wallet in wallets %}
-                            <option value="{{ wallet.id }}" data-currency="{{ wallet.currency }}">
-                                {{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-2xl border border-border/50 bg-surface-hover/60 p-4">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <div class="text-sm font-semibold text-text">Currency conversion</div>
-                        <div id="exchange_rate_help" class="text-xs text-text-muted">Exchange rate is only needed when the source and destination currencies differ.</div>
-                    </div>
-                    <button type="button" id="swapWalletsButton" class="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-text transition hover:bg-surface-hover">
-                        <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
-                        Swap wallets
-                    </button>
-                </div>
-            </div>
-
-            <div id="exchange_rate_group" class="hidden space-y-4">
-                <!-- Buying / Selling Toggle -->
-                <div class="rounded-2xl border border-indigo-500/20 bg-indigo-500/6 p-4">
-                    <div class="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-3">Rate type</div>
-                    <div class="flex rounded-xl border border-border bg-surface p-1 gap-1">
-                        <button type="button" id="btnBuying" onclick="setRateType('buying')" class="flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 bg-primary text-white shadow-md">
-                            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-                            Buying
-                        </button>
-                        <button type="button" id="btnSelling" onclick="setRateType('selling')" class="flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 text-text-muted hover:bg-surface-hover">
-                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                            Selling
-                        </button>
+            <div id="exchange_rate_group" class="hidden space-y-3 p-3.5 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                <div>
+                    <span class="cds-label">Rate type</span>
+                    <div class="grid grid-cols-2 gap-1 p-1 bg-[var(--cds-layer-01)] border border-[var(--cds-border-subtle)] rounded-sm">
+                        <button type="button" id="btnBuying" onclick="setRateType('buying')" class="cds-btn cds-btn-primary cds-btn-sm w-full">Buying</button>
+                        <button type="button" id="btnSelling" onclick="setRateType('selling')" class="cds-btn cds-btn-ghost cds-btn-sm w-full">Selling</button>
                     </div>
                     <input type="hidden" id="rate_type" name="rate_type" value="buying">
-                    <p id="rateTypeHint" class="mt-2 text-xs text-text-muted"></p>
+                    <p id="rateTypeHint" class="text-[11px] text-[var(--cds-text-helper)] mt-1.5 mb-0"></p>
                 </div>
-
-                <!-- Exchange Rate Input -->
-                <div class="rounded-2xl border border-amber-500/20 bg-amber-500/6 p-4">
-                    <label for="exchange_rate" id="exchange_rate_label" class="text-sm font-semibold text-amber-700 dark:text-amber-400">Exchange rate</label>
-                    <div class="field-shell mt-2">
-                        <i data-lucide="refresh-cw" class="field-icon w-4 h-4 text-amber-600 dark:text-amber-400"></i>
-                        <input id="exchange_rate" name="exchange_rate" type="number" min="0.000001" step="any" value="1.0" oninput="updateConversionPreview()" class="w-full rounded-2xl border border-amber-500/30 bg-white/70 !pl-11 pr-4 text-text focus:border-amber-500 focus:outline-none focus:ring-4 focus:ring-amber-500/10 dark:bg-slate-950/40">
-                    </div>
-                    <p id="rateExplanation" class="mt-2 text-xs text-text-muted"></p>
+                <div>
+                    <label for="exchange_rate" id="exchange_rate_label" class="cds-label">Exchange rate</label>
+                    <input id="exchange_rate" name="exchange_rate" type="number" min="0.000001" step="any" value="1.0" oninput="updateConversionPreview()" class="cds-input tabular-nums">
+                    <p id="rateExplanation" class="text-[11px] text-[var(--cds-text-helper)] mt-1 mb-0"></p>
                 </div>
-
-                <!-- Live Conversion Preview -->
-                <div id="conversionPreview" class="hidden rounded-2xl border border-emerald-500/20 bg-emerald-500/6 p-4">
-                    <div class="flex items-center gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                            <i data-lucide="calculator" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Conversion preview</div>
-                            <div id="conversionText" class="mt-1 text-sm font-bold text-text"></div>
-                        </div>
-                    </div>
+                <div id="conversionPreview" class="hidden p-2.5 bg-[var(--cds-support-success-bg)] text-[var(--cds-support-success-text)] rounded-sm text-xs font-semibold">
+                    <span id="conversionText"></span>
                 </div>
             </div>
 
-            <div class="grid gap-6 md:grid-cols-2">
-                <div class="space-y-2">
-                    <label for="transfer_amount" class="text-sm font-semibold text-text">Amount</label>
-                    <div class="field-shell">
-                        <i data-lucide="banknote" class="field-icon w-4 h-4 text-primary"></i>
-                        <input id="transfer_amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00" oninput="if(window.updateConversionPreview) updateConversionPreview()" class="w-full rounded-2xl border border-border bg-surface !pl-11 pr-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-                    </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="transfer_amount" class="cds-label">Amount</label>
+                    <input id="transfer_amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00" oninput="if(window.updateConversionPreview) updateConversionPreview()" class="cds-input tabular-nums font-semibold">
                 </div>
-                <div class="space-y-2">
-                    <label for="transfer_date" class="text-sm font-semibold text-text">Transfer date</label>
-                    <input id="transfer_date" name="date" type="date" value="{{ now_date }}" required class="w-full rounded-2xl border border-border bg-surface px-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <div>
+                    <label for="transfer_date" class="cds-label">Transfer date</label>
+                    <input id="transfer_date" name="date" type="date" value="{{ now_date }}" required class="cds-input">
                 </div>
             </div>
 
-            <div class="space-y-2">
-                <label for="transfer_reason" class="text-sm font-semibold text-text">Note</label>
-                <input id="transfer_reason" name="reason" type="text" placeholder="Optional transfer note" class="w-full rounded-2xl border border-border bg-surface px-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+            <div>
+                <label for="transfer_reason" class="cds-label">Note (Optional)</label>
+                <input id="transfer_reason" name="reason" type="text" placeholder="Optional transfer note" class="cds-input">
             </div>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-border/40 pt-5 sm:flex-row sm:justify-end">
-                <button type="button" data-close-transfer class="rounded-2xl border border-border bg-transparent px-5 py-3 text-sm font-bold text-text-muted transition hover:bg-surface-hover hover:text-text">
-                    Cancel
-                </button>
-                <button type="submit" class="rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-hover">
-                    Submit transfer
-                </button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-[var(--cds-border-subtle)]">
+                <button type="button" data-close-transfer class="cds-btn cds-btn-secondary">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary">Submit transfer</button>
             </div>
         </form>
     </div>
 </div>
 
-<div id="deleteWalletModal" class="modal-shell hidden fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
-    <div class="modal-panel w-full max-w-md transform overflow-hidden transition duration-200 scale-95">
-        <div class="border-b border-border/40 px-6 py-5">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <div class="text-[11px] font-semibold uppercase tracking-[0.22em] text-danger">Delete wallet</div>
-                    <h3 class="mt-2 text-2xl font-black tracking-tight text-text">Confirm wallet removal</h3>
-                </div>
-                <button type="button" data-close-delete class="action-icon-button inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition hover:text-text">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
+<!-- Delete Wallet Modal -->
+<div id="deleteWalletModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirm wallet removal">
+    <div class="modal-content max-w-md" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h2 class="text-base font-semibold m-0">Delete wallet</h2>
+            <button type="button" data-close-delete class="modal-close" aria-label="Close">&times;</button>
         </div>
-
-        <div class="px-6 py-6">
-            <p class="text-sm leading-7 text-text-muted">
-                You are about to delete <span id="deleteWalletName" class="font-bold text-text"></span>. This cannot be undone, and wallets with existing transactions still cannot be removed.
-            </p>
-
-            <form id="deleteWalletForm" method="POST" class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button type="button" data-close-delete class="rounded-2xl border border-border bg-transparent px-5 py-3 text-sm font-bold text-text-muted transition hover:bg-surface-hover hover:text-text">
-                    Cancel
-                </button>
-                <button type="submit" class="rounded-2xl bg-danger px-5 py-3 text-sm font-bold text-white transition hover:opacity-90">
-                    Delete wallet
-                </button>
-            </form>
-        </div>
+        <p class="text-xs text-[var(--cds-text-secondary)] mb-5">You are about to delete <strong id="deleteWalletName"></strong>. This cannot be undone, and wallets with existing transactions cannot be removed.</p>
+        <form id="deleteWalletForm" method="POST" class="flex justify-end gap-2">
+            <button type="button" data-close-delete class="cds-btn cds-btn-secondary">Cancel</button>
+            <button type="submit" class="cds-btn cds-btn-danger">Delete wallet</button>
+        </form>
     </div>
 </div>
 
-<div id="shareWalletModal" class="modal-shell hidden fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
-    <div class="modal-panel w-full max-w-lg transform overflow-hidden transition duration-200 scale-95">
-        <div class="border-b border-border/40 px-6 py-5 sm:px-8">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <div class="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">Share wallet</div>
-                    <h3 class="mt-2 text-2xl font-black tracking-tight text-text">Invite someone to collaborate</h3>
-                    <p class="mt-2 text-sm text-text-muted">
-                        Sharing <span id="shareWalletName" class="font-semibold text-text"></span>
-                    </p>
-                </div>
-                <button type="button" data-close-share class="action-icon-button inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition hover:text-text">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+<!-- Share Wallet Modal -->
+<div id="shareWalletModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Share wallet">
+    <div class="modal-content max-w-md" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div>
+                <h2 class="text-base font-semibold m-0">Share wallet</h2>
+                <p class="text-xs text-[var(--cds-text-helper)] mt-0.5 mb-0">Sharing <strong id="shareWalletName"></strong></p>
             </div>
+            <button type="button" data-close-share class="modal-close" aria-label="Close">&times;</button>
         </div>
-
-        <form id="shareWalletForm" method="POST" class="space-y-6 px-6 py-6 sm:px-8">
+        <form id="shareWalletForm" method="POST" class="space-y-4">
             <input type="hidden" name="next" value="{{ url_for('main.wallets') }}">
-
-            <div class="space-y-2">
-                <label for="share_email" class="text-sm font-semibold text-text">Email address</label>
-                <div class="field-shell">
-                    <i data-lucide="mail" class="field-icon w-4 h-4 text-primary"></i>
-                    <input id="share_email" name="email" type="email" required placeholder="name@example.com" class="w-full rounded-2xl border border-border bg-surface pl-11 pr-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-                </div>
+            <div>
+                <label for="share_email" class="cds-label">Email address</label>
+                <input id="share_email" name="email" type="email" required placeholder="name@example.com" class="cds-input">
             </div>
-
-            <div class="space-y-2">
-                <label for="share_permission" class="text-sm font-semibold text-text">Permission level</label>
-                <div class="field-shell">
-                    <i data-lucide="shield-check" class="field-icon w-4 h-4 text-primary"></i>
-                    <select id="share_permission" name="permission" class="w-full rounded-2xl border border-border bg-surface pl-11 pr-4 text-text focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-                        <option value="view">View</option>
-                        <option value="contribute">Contribute</option>
-                        <option value="manage">Manage</option>
-                    </select>
-                </div>
+            <div>
+                <label for="share_permission" class="cds-label">Permission level</label>
+                <select id="share_permission" name="permission" class="cds-input">
+                    <option value="view">View</option>
+                    <option value="contribute">Contribute</option>
+                    <option value="manage">Manage</option>
+                </select>
             </div>
-
-            <div class="rounded-2xl border border-border/40 bg-surface-hover/60 p-4 text-sm text-text-muted">
-                View can inspect balances, Contribute can work with the wallet, and Manage can make broader changes.
-            </div>
-
-            <div class="flex flex-col-reverse gap-3 border-t border-border/40 pt-5 sm:flex-row sm:justify-end">
-                <button type="button" data-close-share class="rounded-2xl border border-border bg-transparent px-5 py-3 text-sm font-bold text-text-muted transition hover:bg-surface-hover hover:text-text">
-                    Cancel
-                </button>
-                <button type="submit" class="rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-hover">
-                    Send invite
-                </button>
+            <div class="flex justify-end gap-2 pt-2 border-t border-[var(--cds-border-subtle)]">
+                <button type="button" data-close-share class="cds-btn cds-btn-secondary">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary">Send invite</button>
             </div>
         </form>
     </div>
@@ -1060,20 +320,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    lucide.createIcons();
-
     const defaultDate = {{ now_date|tojson }};
     const deleteActionTemplate = {{ url_for('main.delete_wallet', id=0)|tojson }};
     const shareActionTemplate = {{ url_for('shared_wallets.share_wallet', id=0)|tojson }};
 
-    const body = document.body;
     const transferModal = document.getElementById('transferModal');
     const deleteModal = document.getElementById('deleteWalletModal');
     const shareModal = document.getElementById('shareWalletModal');
-
-    const transferPanel = transferModal ? transferModal.querySelector('.modal-panel') : null;
-    const deletePanel = deleteModal ? deleteModal.querySelector('.modal-panel') : null;
-    const sharePanel = shareModal ? shareModal.querySelector('.modal-panel') : null;
 
     const transferForm = document.getElementById('transferForm');
     const deleteForm = document.getElementById('deleteWalletForm');
@@ -1088,57 +341,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const exchangeRateHelp = document.getElementById('exchange_rate_help');
     const transferDateInput = document.getElementById('transfer_date');
 
-    const deleteWalletName = document.getElementById('deleteWalletName');
-    const shareWalletName = document.getElementById('shareWalletName');
-    const shareEmailInput = document.getElementById('share_email');
+    let currentRateType = 'buying';
+    let currentSourceCurrency = '';
+    let currentDestCurrency = '';
 
-    function setBodyScrollLock() {
-        const anyOpen = [transferModal, deleteModal, shareModal].some(function(modal) {
-            return modal && !modal.classList.contains('hidden');
-        });
-        body.classList.toggle('overflow-hidden', anyOpen);
-    }
-
-    function showModal(modal, panel) {
-        if (!modal || !panel) {
-            return;
-        }
-
-        modal.classList.remove('hidden');
-        requestAnimationFrame(function() {
-            modal.classList.remove('opacity-0');
-            modal.classList.add('opacity-100');
-            panel.classList.remove('scale-95');
-            panel.classList.add('scale-100');
-        });
-        setBodyScrollLock();
-    }
-
-    function hideModal(modal, panel) {
-        if (!modal || !panel) {
-            return;
-        }
-
-        modal.classList.remove('opacity-100');
-        modal.classList.add('opacity-0');
-        panel.classList.remove('scale-100');
-        panel.classList.add('scale-95');
-
-        window.setTimeout(function() {
-            modal.classList.add('hidden');
-            setBodyScrollLock();
-        }, 200);
-    }
+    function showModal(modal) { if (modal) modal.style.display = 'flex'; }
+    function hideModal(modal) { if (modal) modal.style.display = 'none'; }
 
     function updateSourceWalletHint() {
-        if (!sourceSelect || !amountInput || !sourceWalletHint) {
-            return;
-        }
-
+        if (!sourceSelect || !amountInput || !sourceWalletHint) return;
         const option = sourceSelect.options[sourceSelect.selectedIndex];
         const balance = option ? option.getAttribute('data-balance') : '';
         const currency = option ? option.getAttribute('data-currency') : '';
-
         if (option && option.value && balance && currency) {
             sourceWalletHint.textContent = 'Available balance: ' + currency + ' ' + balance;
             amountInput.max = balance.replace(/,/g, '');
@@ -1148,26 +362,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    let currentRateType = 'buying';
-    let currentSourceCurrency = '';
-    let currentDestCurrency = '';
-
     window.setRateType = function(type) {
         currentRateType = type;
         const btnBuying = document.getElementById('btnBuying');
         const btnSelling = document.getElementById('btnSelling');
         const rateTypeInput = document.getElementById('rate_type');
-
         if (rateTypeInput) rateTypeInput.value = type;
-
         if (type === 'buying') {
-            btnBuying.className = 'flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 bg-primary text-white shadow-md';
-            btnSelling.className = 'flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 text-text-muted hover:bg-surface-hover';
+            btnBuying.className = 'cds-btn cds-btn-primary cds-btn-sm w-full';
+            btnSelling.className = 'cds-btn cds-btn-ghost cds-btn-sm w-full';
         } else {
-            btnSelling.className = 'flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 bg-primary text-white shadow-md';
-            btnBuying.className = 'flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-all duration-200 text-text-muted hover:bg-surface-hover';
+            btnSelling.className = 'cds-btn cds-btn-primary cds-btn-sm w-full';
+            btnBuying.className = 'cds-btn cds-btn-ghost cds-btn-sm w-full';
         }
-
         updateRateLabels();
         updateConversionPreview();
     };
@@ -1176,17 +383,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const rateHint = document.getElementById('rateTypeHint');
         const rateExplanation = document.getElementById('rateExplanation');
         const rateLabel = document.getElementById('exchange_rate_label');
-
         if (!currentSourceCurrency || !currentDestCurrency) return;
-
         if (currentRateType === 'buying') {
-            if (rateHint) rateHint.textContent = 'You are buying ' + currentDestCurrency + ' with ' + currentSourceCurrency + '. Enter how much 1 ' + currentDestCurrency + ' costs in ' + currentSourceCurrency + '.';
+            if (rateHint) rateHint.textContent = 'Buying ' + currentDestCurrency + ' with ' + currentSourceCurrency + '. Enter 1 ' + currentDestCurrency + ' cost in ' + currentSourceCurrency + '.';
             if (rateLabel) rateLabel.textContent = 'Buying rate (1 ' + currentDestCurrency + ' = ? ' + currentSourceCurrency + ')';
-            if (rateExplanation) rateExplanation.textContent = 'Amount you send ÷ rate = amount received in ' + currentDestCurrency + '.';
+            if (rateExplanation) rateExplanation.textContent = 'Amount sent ÷ rate = amount received in ' + currentDestCurrency + '.';
         } else {
-            if (rateHint) rateHint.textContent = 'You are selling ' + currentSourceCurrency + ' for ' + currentDestCurrency + '. Enter how much 1 ' + currentSourceCurrency + ' is worth in ' + currentDestCurrency + '.';
+            if (rateHint) rateHint.textContent = 'Selling ' + currentSourceCurrency + ' for ' + currentDestCurrency + '. Enter 1 ' + currentSourceCurrency + ' value in ' + currentDestCurrency + '.';
             if (rateLabel) rateLabel.textContent = 'Selling rate (1 ' + currentSourceCurrency + ' = ? ' + currentDestCurrency + ')';
-            if (rateExplanation) rateExplanation.textContent = 'Amount you send × rate = amount received in ' + currentDestCurrency + '.';
+            if (rateExplanation) rateExplanation.textContent = 'Amount sent × rate = amount received in ' + currentDestCurrency + '.';
         }
     }
 
@@ -1195,44 +400,21 @@ document.addEventListener('DOMContentLoaded', function() {
         const previewText = document.getElementById('conversionText');
         const rate = parseFloat(exchangeRateInput ? exchangeRateInput.value : 0);
         const amount = parseFloat(amountInput ? amountInput.value : 0);
-
         if (!preview || !previewText) return;
-
         if (!rate || rate <= 0 || !amount || amount <= 0 || !currentSourceCurrency || !currentDestCurrency) {
             preview.classList.add('hidden');
             return;
         }
-
-        let destAmount;
-        if (currentRateType === 'buying') {
-            // Buying foreign: you pay source amount, receive source_amount / rate in dest currency
-            destAmount = amount / rate;
-        } else {
-            // Selling local: you pay source amount, receive source_amount * rate in dest currency
-            destAmount = amount * rate;
-        }
-
-        previewText.textContent = amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + currentSourceCurrency + '  →  ' + destAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + currentDestCurrency;
+        const destAmount = currentRateType === 'buying' ? (amount / rate) : (amount * rate);
+        previewText.textContent = amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + currentSourceCurrency + ' → ' + destAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + currentDestCurrency;
         preview.classList.remove('hidden');
     };
 
     function updateTransferState() {
-        if (!sourceSelect || !destSelect) {
-            return;
-        }
-
+        if (!sourceSelect || !destSelect) return;
         const sourceId = sourceSelect.value;
-        Array.from(destSelect.options).forEach(function(option) {
-            if (!option.value) {
-                return;
-            }
-            option.disabled = option.value === sourceId;
-        });
-
-        if (destSelect.value && destSelect.value === sourceId) {
-            destSelect.value = '';
-        }
-
+        Array.from(destSelect.options).forEach(option => { if (option.value) option.disabled = option.value === sourceId; });
+        if (destSelect.value && destSelect.value === sourceId) destSelect.value = '';
         updateSourceWalletHint();
 
         const sourceOption = sourceSelect.options[sourceSelect.selectedIndex];
@@ -1249,185 +431,82 @@ document.addEventListener('DOMContentLoaded', function() {
                 updateConversionPreview();
             } else {
                 exchangeRateGroup.classList.add('hidden');
-                exchangeRateHelp.textContent = 'Exchange rate is only needed when the source and destination currencies differ.';
+                exchangeRateHelp.textContent = 'Exchange rate is only needed when currencies differ.';
                 exchangeRateInput.value = '1.0';
-                const preview = document.getElementById('conversionPreview');
-                if (preview) preview.classList.add('hidden');
+                document.getElementById('conversionPreview')?.classList.add('hidden');
             }
         }
     }
 
     function primeTransferForm() {
-        if (!sourceSelect || !destSelect) {
-            return;
-        }
-
-        const availableOptions = Array.from(sourceSelect.options).filter(function(option) {
-            return option.value;
-        });
-
-        if (!sourceSelect.value && availableOptions.length) {
-            sourceSelect.value = availableOptions[0].value;
-        }
-
+        if (!sourceSelect || !destSelect) return;
+        const availableOptions = Array.from(sourceSelect.options).filter(o => o.value);
+        if (!sourceSelect.value && availableOptions.length) sourceSelect.value = availableOptions[0].value;
         if (!destSelect.value || destSelect.value === sourceSelect.value) {
-            const destinationOption = Array.from(destSelect.options).find(function(option) {
-                return option.value && option.value !== sourceSelect.value;
-            });
-            destSelect.value = destinationOption ? destinationOption.value : '';
+            const destOpt = Array.from(destSelect.options).find(o => o.value && o.value !== sourceSelect.value);
+            destSelect.value = destOpt ? destOpt.value : '';
         }
-
-        if (transferDateInput && !transferDateInput.value) {
-            transferDateInput.value = defaultDate;
-        }
-
+        if (transferDateInput && !transferDateInput.value) transferDateInput.value = defaultDate;
         updateTransferState();
     }
 
     window.showTransferModal = function() {
         const trigger = document.getElementById('openTransferModal');
-        if (trigger && trigger.disabled) {
-            return;
-        }
-
+        if (trigger && trigger.disabled) return;
         primeTransferForm();
-        showModal(transferModal, transferPanel);
+        showModal(transferModal);
     };
-
     window.hideTransferModal = function() {
-        hideModal(transferModal, transferPanel);
-        window.setTimeout(function() {
-            if (!transferForm) {
-                return;
-            }
-
+        hideModal(transferModal);
+        if (transferForm) {
             transferForm.reset();
-            if (transferDateInput) {
-                transferDateInput.value = defaultDate;
-            }
-            if (exchangeRateInput) {
-                exchangeRateInput.value = '1.0';
-            }
+            if (transferDateInput) transferDateInput.value = defaultDate;
+            if (exchangeRateInput) exchangeRateInput.value = '1.0';
             setRateType('buying');
             primeTransferForm();
-        }, 200);
+        }
     };
+    window.hideDeleteWalletDialog = function() { hideModal(deleteModal); };
+    window.hideShareModal = function() { hideModal(shareModal); };
 
-    window.hideDeleteWalletDialog = function() {
-        hideModal(deleteModal, deletePanel);
-    };
+    if (sourceSelect) sourceSelect.addEventListener('change', updateTransferState);
+    if (destSelect) destSelect.addEventListener('change', updateTransferState);
 
-    window.hideShareModal = function() {
-        hideModal(shareModal, sharePanel);
-    };
+    document.getElementById('swapWalletsButton')?.addEventListener('click', function() {
+        const sourceValue = sourceSelect.value;
+        sourceSelect.value = destSelect.value;
+        destSelect.value = sourceValue;
+        updateTransferState();
+    });
 
-    if (sourceSelect) {
-        sourceSelect.addEventListener('change', updateTransferState);
-    }
-    if (destSelect) {
-        destSelect.addEventListener('change', updateTransferState);
-    }
-
-    const swapWalletsButton = document.getElementById('swapWalletsButton');
-    if (swapWalletsButton && sourceSelect && destSelect) {
-        swapWalletsButton.addEventListener('click', function() {
-            const sourceValue = sourceSelect.value;
-            sourceSelect.value = destSelect.value;
-            destSelect.value = sourceValue;
-            updateTransferState();
-        });
-    }
-
-    document.querySelectorAll('.delete-wallet-btn').forEach(function(button) {
-        button.addEventListener('click', function() {
-            const walletId = button.dataset.id;
-            const walletName = button.dataset.name || 'this wallet';
-
-            if (deleteForm) {
-                deleteForm.action = deleteActionTemplate.replace(/0$/, String(walletId));
-            }
-            if (deleteWalletName) {
-                deleteWalletName.textContent = walletName;
-            }
-
-            showModal(deleteModal, deletePanel);
+    document.querySelectorAll('.delete-wallet-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (deleteForm) deleteForm.action = deleteActionTemplate.replace(/0$/, String(btn.dataset.id));
+            const nameEl = document.getElementById('deleteWalletName');
+            if (nameEl) nameEl.textContent = btn.dataset.name || 'this wallet';
+            showModal(deleteModal);
         });
     });
 
-    document.querySelectorAll('.share-wallet-btn').forEach(function(button) {
-        button.addEventListener('click', function() {
-            const walletId = button.dataset.id;
-            const walletName = button.dataset.name || 'this wallet';
-
+    document.querySelectorAll('.share-wallet-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
             if (shareForm) {
                 shareForm.reset();
-                shareForm.action = shareActionTemplate.replace(/0\/share$/, String(walletId) + '/share');
+                shareForm.action = shareActionTemplate.replace(/0\/share$/, String(btn.dataset.id) + '/share');
             }
-            if (shareWalletName) {
-                shareWalletName.textContent = walletName;
-            }
-
-            showModal(shareModal, sharePanel);
-            window.setTimeout(function() {
-                if (shareEmailInput) {
-                    shareEmailInput.focus();
-                }
-            }, 120);
+            const nameEl = document.getElementById('shareWalletName');
+            if (nameEl) nameEl.textContent = btn.dataset.name || 'this wallet';
+            showModal(shareModal);
         });
     });
 
-    document.querySelectorAll('[data-close-transfer]').forEach(function(button) {
-        button.addEventListener('click', window.hideTransferModal);
+    document.querySelectorAll('[data-close-transfer]').forEach(b => b.addEventListener('click', window.hideTransferModal));
+    document.querySelectorAll('[data-close-delete]').forEach(b => b.addEventListener('click', window.hideDeleteWalletDialog));
+    document.querySelectorAll('[data-close-share]').forEach(b => b.addEventListener('click', window.hideShareModal));
+
+    [transferModal, deleteModal, shareModal].forEach(modal => {
+        modal?.addEventListener('click', function(e) { if (e.target === modal) hideModal(modal); });
     });
-
-    document.querySelectorAll('[data-close-delete]').forEach(function(button) {
-        button.addEventListener('click', window.hideDeleteWalletDialog);
-    });
-
-    document.querySelectorAll('[data-close-share]').forEach(function(button) {
-        button.addEventListener('click', window.hideShareModal);
-    });
-
-    [transferModal, deleteModal, shareModal].forEach(function(modal) {
-        if (!modal) {
-            return;
-        }
-
-        modal.addEventListener('click', function(event) {
-            if (event.target !== modal) {
-                return;
-            }
-
-            if (modal === transferModal) {
-                window.hideTransferModal();
-            } else if (modal === deleteModal) {
-                window.hideDeleteWalletDialog();
-            } else {
-                window.hideShareModal();
-            }
-        });
-    });
-
-    document.addEventListener('keydown', function(event) {
-        if (event.key !== 'Escape') {
-            return;
-        }
-
-        if (shareModal && !shareModal.classList.contains('hidden')) {
-            window.hideShareModal();
-            return;
-        }
-
-        if (deleteModal && !deleteModal.classList.contains('hidden')) {
-            window.hideDeleteWalletDialog();
-            return;
-        }
-
-        if (transferModal && !transferModal.classList.contains('hidden')) {
-            window.hideTransferModal();
-        }
-    });
-
     primeTransferForm();
 });
 </script>

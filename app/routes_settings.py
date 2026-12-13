@@ -99,12 +99,27 @@ def settings():
                 flash('Please type DELETE to confirm account deletion.', 'error')
             else:
                 uid = current_user.id
-                # Delete all user data in order
-                for model in [SecurityEvent, AuditLog, Budget, Goal, Investment,
-                              Creditor, Expense, Category, Wallet]:
-                    model.query.filter_by(user_id=uid).delete()
-                User.query.filter_by(id=uid).delete()
-                db.session.commit()
+                from .routes_backup import _delete_all_user_data
+                from .models import BackupHistory,PasswordResetToken,EmailVerificationToken,TradeDocument
+                from pathlib import Path
+                from flask import current_app
+                from sqlalchemy.exc import SQLAlchemyError
+                attachment_names=[row.attachment_path for row in TradeDocument.query.filter_by(user_id=uid) if row.attachment_path]
+                try:
+                    _delete_all_user_data(uid)
+                    for model in (BackupHistory,PasswordResetToken,EmailVerificationToken):
+                        model.query.filter_by(user_id=uid).delete(synchronize_session=False)
+                    User.query.filter_by(id=uid).delete(synchronize_session=False)
+                    db.session.commit()
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    flash('Account deletion could not complete because another account has linked records. Resolve shared-wallet links before deleting the account.', 'error')
+                    return redirect(url_for('settings.settings'))
+                root=(Path(current_app.instance_path)/'financial_documents').resolve()
+                for name in attachment_names:
+                    target=(root/name).resolve()
+                    if target.parent==root:
+                        target.unlink(missing_ok=True)
                 logout_user()
                 flash('Your account and all data have been permanently deleted.', 'success')
                 return redirect(url_for('auth.login'))
@@ -157,7 +172,7 @@ def export_data():
         } for b in budgets],
         'goals': [{
             'name': g.name, 'target_amount': g.target_amount,
-            'current_amount': g.current_amount, 'status': g.status,
+            'current_amount': g.current_amount, 'status': 'completed' if g.is_completed else 'active',
         } for g in goals],
         'creditors': [{
             'name': c.name, 'amount': c.amount,
@@ -169,6 +184,8 @@ def export_data():
         } for i in investments],
     }
 
+    from .finance_archive import financial_archive
+    data['financial_evidence']=financial_archive(uid)
     output = json.dumps(data, indent=2, default=str)
     return Response(
         output,

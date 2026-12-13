@@ -7,9 +7,9 @@
 <div class="max-w-4xl mx-auto space-y-8">
 
     <!-- Profile Section -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                 <i data-lucide="user" class="w-5 h-5"></i>
             </div>
             <div>
@@ -25,13 +25,13 @@
                     <div class="space-y-2">
                         <label for="name" class="block text-sm font-semibold text-text">Full Name</label>
                         <input type="text" id="name" name="name" value="{{ current_user.name }}" required
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                     </div>
                     <div class="space-y-2">
                         <label for="email" class="block text-sm font-semibold text-text">Email Address</label>
                         <div class="relative">
                             <input type="email" id="email" name="email" value="{{ current_user.email }}" required
-                                class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                                class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                             {% if current_user.email_verified %}
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-success flex items-center gap-1">
                                 <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Verified
@@ -45,7 +45,7 @@
                     <div class="space-y-2">
                         <label for="default_currency" class="block text-sm font-semibold text-text">Default Currency</label>
                         <select id="default_currency" name="default_currency"
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                             {% for code, label in currencies %}
                             <option value="{{ code }}" {% if current_user.default_currency == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
                             {% endfor %}
@@ -54,7 +54,7 @@
                     <div class="space-y-2">
                         <label for="theme_preference" class="block text-sm font-semibold text-text">Theme Preference</label>
                         <select id="theme_preference" name="theme_preference"
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                             <option value="system" {% if current_user.theme_preference == 'system' %}selected{% endif %}>System Default</option>
                             <option value="light" {% if current_user.theme_preference == 'light' %}selected{% endif %}>Light</option>
                             <option value="dark" {% if current_user.theme_preference == 'dark' %}selected{% endif %}>Dark</option>
@@ -63,7 +63,7 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors text-sm">
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Profile
                     </button>
                 </div>
@@ -72,9 +72,9 @@
     </div>
 
     <!-- Notification Preferences -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center text-warning">
+            <div class="w-10 h-10 rounded-md bg-warning/10 flex items-center justify-center text-warning">
                 <i data-lucide="bell" class="w-5 h-5"></i>
             </div>
             <div>
@@ -90,15 +90,15 @@
                     <h3 class="text-sm font-bold text-text uppercase tracking-wider">Delivery Channels</h3>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="flex items-center gap-3 p-4 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                        <input type="checkbox" name="email_notifications" {{ 'checked' if notification_prefs.email_notifications }} class="w-4 h-4 accent-primary">
+                    <label class="flex items-center gap-3 p-4 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                        <input aria-label="Email Receive alerts to {{ current_user.email }}" type="checkbox" name="email_notifications" {{ 'checked' if notification_prefs.email_notifications }} class="w-4 h-4 accent-primary">
                         <div>
                             <div class="font-semibold text-text text-sm flex items-center gap-1.5"><i data-lucide="mail" class="w-4 h-4 text-primary"></i> Email</div>
                             <div class="text-xs text-text-muted">Receive alerts to {{ current_user.email }}</div>
                         </div>
                     </label>
-                    <label class="flex items-center gap-3 p-4 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                        <input type="checkbox" name="push_notifications" {{ 'checked' if notification_prefs.push_notifications }} class="w-4 h-4 accent-primary">
+                    <label class="flex items-center gap-3 p-4 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                        <input aria-label="Push Browser push notifications" type="checkbox" name="push_notifications" {{ 'checked' if notification_prefs.push_notifications }} class="w-4 h-4 accent-primary">
                         <div>
                             <div class="font-semibold text-text text-sm flex items-center gap-1.5"><i data-lucide="smartphone" class="w-4 h-4 text-primary"></i> Push</div>
                             <div class="text-xs text-text-muted">Browser push notifications</div>
@@ -118,8 +118,8 @@
                 ] %}
                 <div class="space-y-3">
                     {% for key, label, desc, icon in notif_events %}
-                    <label class="flex items-center gap-3 p-4 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                        <input type="checkbox" name="{{ key }}" {{ 'checked' if notification_prefs[key] }} class="w-4 h-4 accent-primary">
+                    <label class="flex items-center gap-3 p-4 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                        <input aria-label="{{ label }}" type="checkbox" name="{{ key }}" {{ 'checked' if notification_prefs[key] }} class="w-4 h-4 accent-primary">
                         <div class="flex-1 min-w-0">
                             <div class="font-semibold text-text text-sm flex items-center gap-1.5">
                                 <i data-lucide="{{ icon }}" class="w-4 h-4 text-text-muted"></i> {{ label }}
@@ -131,7 +131,7 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-warning text-white font-bold rounded-xl hover:bg-warning/90 transition-colors text-sm">
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-warning text-white font-bold rounded-md hover:bg-warning/90 transition-colors text-sm">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Preferences
                     </button>
                 </div>
@@ -140,9 +140,9 @@
     </div>
 
     <!-- Data Export -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center text-success">
+            <div class="w-10 h-10 rounded-md bg-success/10 flex items-center justify-center text-success">
                 <i data-lucide="download" class="w-5 h-5"></i>
             </div>
             <div>
@@ -152,8 +152,8 @@
         </div>
         <div class="p-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <a href="{{ url_for('settings.export_data') }}" class="flex items-center gap-4 p-5 border border-border rounded-xl hover:border-primary/50 hover:shadow-md transition-all group no-underline">
-                    <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                <a href="{{ url_for('settings.export_data') }}" class="flex items-center gap-4 p-5 border border-border rounded-md hover:border-primary/50 hover:shadow-md transition-all group no-underline">
+                    <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
                         <i data-lucide="file-json" class="w-6 h-6 text-primary"></i>
                     </div>
                     <div>
@@ -161,8 +161,8 @@
                         <div class="text-xs text-text-muted mt-0.5">All data: transactions, wallets, budgets, goals, creditors, investments.</div>
                     </div>
                 </a>
-                <a href="{{ url_for('settings.export_data_csv') }}" class="flex items-center gap-4 p-5 border border-border rounded-xl hover:border-success/50 hover:shadow-md transition-all group no-underline">
-                    <div class="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center shrink-0 group-hover:bg-success/20 transition-colors">
+                <a href="{{ url_for('settings.export_data_csv') }}" class="flex items-center gap-4 p-5 border border-border rounded-md hover:border-success/50 hover:shadow-md transition-all group no-underline">
+                    <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center shrink-0 group-hover:bg-success/20 transition-colors">
                         <i data-lucide="file-spreadsheet" class="w-6 h-6 text-success"></i>
                     </div>
                     <div>
@@ -175,9 +175,9 @@
     </div>
 
     <!-- Exchange Rates -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                 <i data-lucide="exchange" class="w-5 h-5"></i>
             </div>
             <h2 class="text-lg font-bold">Exchange Rates</h2>
@@ -191,9 +191,9 @@
     </div>
 
     <!-- Connected Accounts -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                 <i data-lucide="link" class="w-5 h-5"></i>
             </div>
             <div>
@@ -203,8 +203,8 @@
         </div>
         <div class="p-6">
             {% if current_user.oauth_provider %}
-            <div class="flex items-center gap-4 p-4 border border-border rounded-xl bg-surface-active/20">
-                <div class="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center shrink-0">
+            <div class="flex items-center gap-4 p-4 border border-border rounded-md bg-surface-active/20">
+                <div class="w-10 h-10 rounded-md bg-success/10 flex items-center justify-center shrink-0">
                     <i data-lucide="{% if 'google' in current_user.oauth_provider|lower %}chrome{% elif 'github' in current_user.oauth_provider|lower %}github{% else %}globe{% endif %}" class="w-5 h-5 text-success"></i>
                 </div>
                 <div class="flex-1">
@@ -226,9 +226,9 @@
     </div>
 
     <!-- Change Password Section -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-danger/10 flex items-center justify-center text-danger">
+            <div class="w-10 h-10 rounded-md bg-danger/10 flex items-center justify-center text-danger">
                 <i data-lucide="lock" class="w-5 h-5"></i>
             </div>
             <h2 class="text-xl font-bold font-heading m-0">Change Password</h2>
@@ -240,24 +240,24 @@
                 <div class="space-y-2">
                     <label for="current_password" class="block text-sm font-semibold text-text">Current Password</label>
                     <input type="password" id="current_password" name="current_password" required
-                        class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
+                        class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div class="space-y-2">
                         <label for="new_password" class="block text-sm font-semibold text-text">New Password</label>
                         <input type="password" id="new_password" name="new_password" required minlength="6"
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
                     </div>
                     <div class="space-y-2">
                         <label for="confirm_password" class="block text-sm font-semibold text-text">Confirm Password</label>
                         <input type="password" id="confirm_password" name="confirm_password" required minlength="6"
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors">
                     </div>
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-xl hover:bg-danger/90 transition-colors text-sm">
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-md hover:bg-danger/90 transition-colors text-sm">
                         <i data-lucide="key" class="w-4 h-4"></i> Update Password
                     </button>
                 </div>
@@ -266,9 +266,9 @@
     </div>
 
     <!-- Account Deletion -->
-    <div class="bg-danger/5 border border-danger/20 rounded-2xl overflow-hidden">
+    <div class="bg-danger/5 border border-danger/20 rounded-md overflow-hidden">
         <div class="p-6 border-b border-danger/20 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-danger/10 flex items-center justify-center text-danger">
+            <div class="w-10 h-10 rounded-md bg-danger/10 flex items-center justify-center text-danger">
                 <i data-lucide="trash-2" class="w-5 h-5"></i>
             </div>
             <div>
@@ -281,7 +281,7 @@
                 onsubmit="return document.getElementById('deleteConfirmField').value === 'DELETE' && confirm('FINAL WARNING: This will permanently delete your account and ALL data. Continue?');">
                 <input type="hidden" name="action" value="delete_account">
 
-                <div class="p-4 bg-danger/10 border border-danger/20 rounded-xl text-sm text-danger">
+                <div class="p-4 bg-danger/10 border border-danger/20 rounded-md text-sm text-danger">
                     <strong>Warning:</strong> This will permanently delete:
                     <ul class="mt-2 mb-0 pl-4 space-y-1">
                         <li>All transactions and categories</li>
@@ -296,19 +296,19 @@
                 <div class="space-y-2">
                     <label for="delete_password" class="block text-sm font-semibold text-danger">Your Password</label>
                     <input type="password" id="delete_password" name="delete_password" required
-                        class="w-full h-11 px-4 bg-surface border border-danger/30 rounded-xl text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors"
+                        class="w-full h-11 px-4 bg-surface border border-danger/30 rounded-md text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors"
                         placeholder="Enter your current password">
                 </div>
 
                 <div class="space-y-2">
                     <label for="deleteConfirmField" class="block text-sm font-semibold text-danger">Type DELETE to confirm</label>
                     <input type="text" id="deleteConfirmField" name="delete_confirm" required
-                        class="w-full h-11 px-4 bg-surface border border-danger/30 rounded-xl text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors font-mono"
+                        class="w-full h-11 px-4 bg-surface border border-danger/30 rounded-md text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger transition-colors font-mono"
                         placeholder="DELETE" autocomplete="off">
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-xl hover:bg-danger/80 transition-colors text-sm">
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-md hover:bg-danger/80 transition-colors text-sm">
                         <i data-lucide="trash-2" class="w-4 h-4"></i> Permanently Delete Account
                     </button>
                 </div>

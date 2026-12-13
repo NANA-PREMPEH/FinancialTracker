@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card %}
+
+{% block title %}{{ document.number }}{% endblock %}
+{% block header_context %}Controls &middot; Document Detail{% endblock %}
+
+{% block page_header %}
+{% call page_header(document.number, subtitle=document.kind|title ~ ' · ' ~ document.counterparty ~ ' · ' ~ (document.project.name if document.project else 'Personal') ~ ' · Issued ' ~ document.issue_date ~ ' · Due ' ~ document.due_date, badge=document.status|title, breadcrumbs=[('Invoices & Bills', url_for('trade.documents', kind=document.kind)), (document.number, '')]) %}
+    <button type="button" onclick="window.print()" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / Save PDF
+    </button>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Line items') %}
+        <div tabindex="0" class="cds-table-wrap mb-4">
+            <table class="cds-table">
+                <thead><tr><th>Description</th><th class="text-right">Quantity</th><th class="text-right">Unit price</th><th class="text-right">Line total</th></tr></thead>
+                <tbody>
+                    {% for line in document.lines %}
+                    <tr>
+                        <td>{{ line.description }}</td>
+                        <td class="text-right tabular-nums">{{ line.quantity }}</td>
+                        <td class="text-right tabular-nums">{{ line.unit_price }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ line.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+            <span class="tabular-nums font-semibold">Total {{ document.currency }} {{ document.total }} &middot; Paid {{ document.paid }} &middot; Outstanding {{ document.outstanding }}</span>
+            {% if document.notes %}<span class="text-[var(--cds-text-secondary)]">{{ document.notes }}</span>{% endif %}
+        </div>
+    {% endcall %}
+
+    {% call card(title='Private document attachment') %}
+        {% if document.attachment_path %}
+            <p class="text-xs mb-3"><a class="underline font-medium" href="{{ url_for('trade.download_attachment',document_id=document.id) }}">Download {{ document.attachment_name }}</a></p>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('trade.attach',document_id=document.id) }}" class="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div><label class="cds-label">PDF / PNG / JPEG, up to 10 MB <input aria-label="PDF / PNG / JPEG, up to 10 MB" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg" required class="cds-input"></label></div>
+            <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Save attachment</button>
+        </form>
+    {% endcall %}
+
+    {% call card(title='Payments & adjustments') %}
+        <div class="divide-y divide-[var(--cds-border-subtle)] mb-4 text-xs">
+            {% for payment in document.payments %}
+            <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span>{{ payment.date }} &middot; <strong class="tabular-nums">{{ document.currency }} {{ payment.amount }}</strong> &middot; <a class="underline" href="{{ url_for('main.edit_expense',id=payment.expense_id) }}">Transaction #{{ payment.expense_id }}</a></span>
+            </div>
+            {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] py-2 m-0">No payments recorded.</p>
+            {% endfor %}
+        </div>
+
+        {% for payment in document.payments if payment.amount>0 %}
+        <details class="mb-3 text-xs">
+            <summary class="cursor-pointer font-medium text-[var(--cds-support-error-text)]">Correct payment #{{ payment.id }} with a reversal</summary>
+            <form method="post" action="{{ url_for('trade.reverse',payment_id=payment.id) }}" class="flex flex-wrap items-end gap-2 mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div><label class="cds-label">Reversal date <input aria-label="Reversal date" name="date" type="date" value="{{ today }}" required class="cds-input"></label></div>
+                <div><label class="cds-label">Reason <input aria-label="Reason" name="reason" required class="cds-input"></label></div>
+                <button type="submit" class="cds-btn cds-btn-danger cds-btn-sm">Record reversal</button>
+            </form>
+        </details>
+        {% endfor %}
+
+        {% if document.status=='issued' and document.outstanding>0 %}
+        <details class="mb-4 text-xs">
+            <summary class="cursor-pointer font-medium text-[var(--cds-interactive-text)]">Credit adjustment to unpaid balance</summary>
+            <form method="post" action="{{ url_for('trade.credit',document_id=document.id) }}" class="flex flex-wrap items-end gap-2 mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div><label class="cds-label">Credit ({{ document.currency }}) <input aria-label="Credit ({{ document.currency }})" name="amount" type="number" min="0.01" max="{{ document.outstanding }}" step="0.01" required class="cds-input tabular-nums"></label></div>
+                <div><label class="cds-label">Reason <input aria-label="Reason" name="reason" required class="cds-input"></label></div>
+                <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Apply credit</button>
+            </form>
+        </details>
+
+        <form method="post" action="{{ url_for('trade.payment',document_id=document.id) }}" class="grid sm:grid-cols-2 gap-3 pt-4 border-t border-[var(--cds-border-subtle)]">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="payment_key" value="{{ payment_key }}">
+            <div><label class="cds-label">Payment amount ({{ document.currency }}) <input aria-label="Payment amount ({{ document.currency }})" name="amount" type="number" min="0.01" max="{{ document.outstanding }}" step="0.01" required class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Payment date <input aria-label="Payment date" name="date" type="date" value="{{ today }}" required class="cds-input"></label></div>
+            <div><label class="cds-label">Wallet <select aria-label="Wallet" name="wallet_id" class="cds-input">{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Or match an existing transaction ID <input aria-label="Or match an existing transaction ID" name="existing_expense_id" type="number" min="1" class="cds-input"></label></div>
+            <p class="sm:col-span-2 text-xs text-[var(--cds-text-helper)] m-0">Matching uses the existing transaction. Otherwise a wallet transaction is created for this payment.</p>
+            <div><button type="submit" class="cds-btn cds-btn-primary">Record payment</button></div>
+        </form>
+        {% endif %}
+
+        {% if not document.payments and document.status=='issued' %}
+        <form method="post" action="{{ url_for('trade.cancel',document_id=document.id) }}" class="flex flex-wrap items-end gap-2 pt-4 mt-4 border-t border-[var(--cds-border-subtle)]">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div><label class="cds-label">Cancellation reason <input aria-label="Cancellation reason" name="reason" required class="cds-input"></label></div>
+            <button type="submit" class="cds-btn cds-btn-danger cds-btn-sm">Cancel unpaid document</button>
+        </form>
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% block title %}Automation suggestions{% endblock %}
+{% block header_context %}Automation &middot; Rule Review{% endblock %}
+
+{% block page_header %}
+{% call page_header('Automation suggestions', subtitle='Review proposed category, tag, and project changes before applying them.') %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Pending suggestions') %}
+        {% if suggestions %}
+            <form id="apply-suggestions" method="post" action="{{ url_for('rule_review.bulk_review') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="cds-btn cds-btn-primary cds-btn-sm" disabled>Apply selected</button>
+            </form>
+            <div class="divide-y divide-[var(--cds-border-subtle)]">
+                {% for suggestion in suggestions %}
+                <article class="py-4 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <input form="apply-suggestions" type="checkbox" name="suggestion_id" value="{{ suggestion.id }}" aria-label="Select suggestion {{ suggestion.id }} for {{ suggestion.expense.description }}">
+                        <h2 class="text-sm font-semibold m-0">#{{ suggestion.expense.id }} &middot; {{ suggestion.expense.description }}</h2>
+                        {% if suggestion.conflict %}<span class="cds-tag cds-tag-amber">Conflicting rule</span>{% endif %}
+                    </div>
+                    <p class="m-0 text-[var(--cds-text-secondary)]">Current category: {{ suggestion.expense.category.name }} &middot; Project: {{ suggestion.expense.project.name if suggestion.expense.project else 'Personal / unclassified' }} &middot; Tags: {{ suggestion.expense.tags or 'None' }}</p>
+                    <p class="m-0 font-medium text-[var(--cds-interactive-text)]">Proposed changes: {{ suggestion.changes }}</p>
+                    <form method="post" action="{{ url_for('rule_review.review',suggestion_id=suggestion.id) }}" class="flex gap-2 pt-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button name="action" value="apply" class="cds-btn cds-btn-primary cds-btn-sm">Apply</button>
+                        <button name="action" value="dismiss" class="cds-btn cds-btn-ghost cds-btn-sm">Dismiss</button>
+                    </form>
+                </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty_state('No pending suggestions', 'All automation suggestions have been reviewed.', 'check-circle-2') }}
+        {% endif %}
+    {% endcall %}
+
+    {% call card(title='Recent review history') %}
+        {% if applied %}
+            <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+                {% for log in applied %}
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span><span class="font-mono text-[var(--cds-text-helper)]">#{{ log.id }} &middot; {{ log.created_at }}</span> &middot; {{ log.details }}</span>
+                    <form method="post" action="{{ url_for('rule_review.undo',review_id=log.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Undo if unchanged</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] m-0">No recent review actions.</p>
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const bulkForm = document.getElementById('apply-suggestions');
+    if (bulkForm) {
+        document.addEventListener('change', event => {
+            if (event.target.form === bulkForm) {
+                bulkForm.querySelector('button').disabled = !document.querySelector('[form="apply-suggestions"]:checked');
+            }
+        });
+    }
+</script>
+{% endblock %}

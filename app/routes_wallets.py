@@ -128,9 +128,16 @@ def register_routes(main):
         wallet = Wallet.query.filter_by(id=id, user_id=current_user.id).first_or_404()
 
         if request.method == 'POST':
+            new_currency=request.form.get('currency','GHS').upper()
+            if new_currency not in CURRENCIES:
+                flash('Choose a supported currency.','error')
+                return redirect(url_for('main.edit_wallet',id=id))
+            if new_currency!=wallet.currency and Expense.query.filter_by(wallet_id=wallet.id,user_id=current_user.id).first():
+                flash('A wallet with transactions must retain its currency. Create another wallet and transfer funds to convert currency.','error')
+                return redirect(url_for('main.edit_wallet',id=id))
             wallet.name = request.form.get('name')
             wallet.balance = float(request.form.get('balance', 0))
-            wallet.currency = request.form.get('currency', 'GHS')
+            wallet.currency = new_currency
             wallet.icon = request.form.get('icon', '\U0001f4b0')
             wallet.wallet_type = request.form.get('wallet_type', 'cash')
             wallet.account_number = request.form.get('account_number')

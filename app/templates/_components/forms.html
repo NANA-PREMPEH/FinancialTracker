@@ -1,0 +1,62 @@
+{% macro input_field(name, label, value='', type='text', id='', placeholder='', required=false, step='', min='', max='', maxlength='', autocomplete='', helper='', extra_attrs='', error='') %}
+{% set field_id = id or name %}
+<div>
+    <label for="{{ field_id }}" class="cds-label">{{ label }}{% if required %} <span class="text-[var(--cds-support-error-text)]">*</span>{% endif %}</label>
+    <input
+        type="{{ type }}"
+        id="{{ field_id }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+        {% if required %}required{% endif %}
+        {% if step %}step="{{ step }}"{% endif %}
+        {% if min != '' %}min="{{ min }}"{% endif %}
+        {% if max != '' %}max="{{ max }}"{% endif %}
+        {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+        {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+        {{ extra_attrs|safe }}
+        {% if error %}aria-invalid="true"{% endif %}
+        {% if error or helper %}aria-describedby="{{ field_id }}-hint"{% endif %}
+        class="cds-input">
+    {% if error or helper %}<p id="{{ field_id }}-hint" class="text-[11px] text-[var(--cds-text-helper)] mt-1">{{ error or helper }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(name, label, id='', required=false, helper='', extra_attrs='', error='') %}
+{% set field_id = id or name %}
+<div>
+    <label for="{{ field_id }}" class="cds-label">{{ label }}{% if required %} <span class="text-[var(--cds-support-error-text)]">*</span>{% endif %}</label>
+    <select id="{{ field_id }}" name="{{ name }}" {% if required %}required{% endif %} {{ extra_attrs|safe }} {% if error %}aria-invalid="true"{% endif %} {% if error or helper %}aria-describedby="{{ field_id }}-hint"{% endif %} class="cds-input">
+        {{ caller() }}
+    </select>
+    {% if error or helper %}<p id="{{ field_id }}-hint" class="text-[11px] text-[var(--cds-text-helper)] mt-1">{{ error or helper }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro modal_shell(id, title, drawer=false) %}
+<dialog id="{{ id }}" class="cds-dialog{% if drawer %} cds-drawer{% endif %}" aria-labelledby="{{ id }}-title" closedby="any">
+    <div class="modal-header">
+        <h2 id="{{ id }}-title">{{ title }}</h2>
+        <button type="button" onclick="this.closest('dialog').close()" class="modal-close" aria-label="Close">&times;</button>
+    </div>
+    {{ caller() }}
+</dialog>
+{% endmacro %}
+
+{% macro textarea_field(name, label, value='', rows=2, placeholder='', required=false, helper='', error='') %}
+<div>
+    <label for="{{ name }}" class="cds-label">{{ label }}</label>
+    <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" placeholder="{{ placeholder }}" class="cds-input resize-y"
+              {% if required %}required{% endif %} {% if error %}aria-invalid="true"{% endif %}
+              {% if error or helper %}aria-describedby="{{ name }}-hint"{% endif %}>{{ value }}</textarea>
+    {% if error or helper %}<p id="{{ name }}-hint">{{ error or helper }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro checkbox_field(name, label, value='yes', checked=false, required=false, switch=false) %}
+<label for="{{ name }}" class="cds-choice">
+    <input type="checkbox" id="{{ name }}" name="{{ name }}" value="{{ value }}"
+           {% if checked %}checked{% endif %} {% if required %}required{% endif %} {% if switch %}role="switch"{% endif %}>
+    {{ label }}
+</label>
+{% endmacro %}

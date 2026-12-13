@@ -44,26 +44,27 @@ def _overview_totals(records):
     }
 
 
-def _record_journal_entry(transaction, category_name):
+def _record_journal_entry(transaction, category_name, user_id=None):
     """Post an external equity movement using existing accounts or safe defaults."""
-    cash = (ChartOfAccount.query.filter_by(user_id=current_user.id, code='1000', account_type='Asset').first()
-            or ChartOfAccount.query.filter_by(user_id=current_user.id, name='Equity Cash', account_type='Asset').first()
-            or ChartOfAccount.query.filter_by(user_id=current_user.id, account_type='Asset').first())
-    equity = (ChartOfAccount.query.filter_by(user_id=current_user.id, code='3000', account_type='Equity').first()
-              or ChartOfAccount.query.filter_by(user_id=current_user.id, name='Owner Equity', account_type='Equity').first()
-              or ChartOfAccount.query.filter_by(user_id=current_user.id, account_type='Equity').first())
+    user_id = user_id or current_user.id
+    cash = (ChartOfAccount.query.filter_by(user_id=user_id, code='1000', account_type='Asset').first()
+            or ChartOfAccount.query.filter_by(user_id=user_id, name='Equity Cash', account_type='Asset').first()
+            or ChartOfAccount.query.filter_by(user_id=user_id, account_type='Asset').first())
+    equity = (ChartOfAccount.query.filter_by(user_id=user_id, code='3000', account_type='Equity').first()
+              or ChartOfAccount.query.filter_by(user_id=user_id, name='Owner Equity', account_type='Equity').first()
+              or ChartOfAccount.query.filter_by(user_id=user_id, account_type='Equity').first())
     if not cash:
-        cash = ChartOfAccount(user_id=current_user.id, code='1000', name='Equity Cash', account_type='Asset')
+        cash = ChartOfAccount(user_id=user_id, code='1000', name='Equity Cash', account_type='Asset')
         db.session.add(cash)
     if not equity:
-        equity = ChartOfAccount(user_id=current_user.id, code='3000', name='Owner Equity', account_type='Equity')
+        equity = ChartOfAccount(user_id=user_id, code='3000', name='Owner Equity', account_type='Equity')
         db.session.add(equity)
     db.session.flush()
     if transaction.is_inflow:
         debit, credit = cash, equity
     else:
         debit, credit = equity, cash
-    entry = JournalEntry(user_id=current_user.id, date=transaction.date,
+    entry = JournalEntry(user_id=user_id, date=transaction.date,
         description=f'Equity {transaction.transaction_type}: {transaction.description or category_name}',
         debit_account_id=debit.id, credit_account_id=credit.id, amount=transaction.amount,
         reference=f'EQ-{transaction.id}')

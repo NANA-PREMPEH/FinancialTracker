@@ -3,6 +3,8 @@
 {% block title %}Historical Data - Financial Tracker{% endblock %}
 {% block header_title %}Historical Data{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <!-- Helper to convert month number to name -->
 {% macro get_month_name(n) %}
@@ -10,21 +12,21 @@
     {{ months[n-1] }}
 {% endmacro %}
 
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0 flex items-center gap-2">
+        <h1 class="cds-page-title">
             <i data-lucide="library" class="w-6 h-6 text-primary"></i> Historical Data
         </h1>
         <p class="text-text-muted mt-1 text-sm">Review your past financial summaries by year and month.</p>
     </div>
-    <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-semibold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+    <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-semibold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
         <i data-lucide="plus" class="w-5 h-5"></i> Add Record
     </button>
 </div>
 
 <!-- Add/Edit Record Modal -->
-<div id="addModal" class="hidden fixed inset-0 bg-surface-active/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-surface w-full max-w-lg rounded-2xl border border-border flex flex-col max-h-[90vh] shadow-2xl overflow-hidden relative" onclick="event.stopPropagation()">
+<div id="addModal" class="hidden fixed inset-0 bg-surface-active/80 z-50 flex items-center justify-center p-4">
+    <div class="cds-panel w-full max-w-lg flex flex-col max-h-[90vh] shadow-2xl overflow-hidden relative" onclick="event.stopPropagation()">
         <!-- Modal Header -->
         <div class="p-6 border-b border-border flex items-center justify-between bg-surface-active/30">
             <h2 id="modalTitle" class="text-xl font-bold font-heading text-text m-0">Add Historical Record</h2>
@@ -39,12 +41,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div class="space-y-2">
                         <label class="block text-sm font-semibold text-text">Year</label>
-                        <input type="number" id="yearInput" name="year" required min="2000" max="2100" value="2024" 
-                            class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                        <input aria-label="Year" type="number" id="yearInput" name="year" required min="2000" max="2100" value="2024"
+                            class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                     </div>
                     <div class="space-y-2">
                         <label class="block text-sm font-semibold text-text">Month (Optional)</label>
-                        <select id="monthInput" name="month" class="w-full h-11 px-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors appearance-none pr-10 bg-no-repeat bg-[right_1rem_center]" style="background-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2364748b\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'/%3E%3C/svg%3E'); background-size: 1.25rem;">
+                        <select aria-label="Month (Optional)" id="monthInput" name="month" class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors appearance-none pr-10 bg-no-repeat bg-[right_1rem_center]" style="background-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2364748b\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'/%3E%3C/svg%3E'); background-size: 1.25rem;">
                             <option value="">-- Yearly Summary --</option>
                             <option value="1">January</option>
                             <option value="2">February</option>
@@ -67,31 +69,31 @@
                         <label class="block text-sm font-semibold text-text">Total Income</label>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted font-medium">GHS</span>
-                            <input type="number" id="incomeInput" name="total_income" step="0.01" value="0" required
-                                class="w-full h-11 pl-14 pr-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            <input aria-label="Total income" type="number" id="incomeInput" name="total_income" step="0.01" value="0" required
+                                class="w-full h-11 pl-14 pr-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                         </div>
                     </div>
                     <div class="space-y-2">
                         <label class="block text-sm font-semibold text-text">Total Expenses</label>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted font-medium">GHS</span>
-                            <input type="number" id="expenseInput" name="total_expense" step="0.01" value="0" required
-                                class="w-full h-11 pl-14 pr-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            <input aria-label="Total expense" type="number" id="expenseInput" name="total_expense" step="0.01" value="0" required
+                                class="w-full h-11 pl-14 pr-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-2">
                     <label class="block text-sm font-semibold text-text">Notes</label>
-                    <textarea id="notesInput" name="notes" rows="3" placeholder="Add any descriptive notes or context..." class="w-full p-4 bg-surface border border-border rounded-xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors resize-none"></textarea>
+                    <textarea aria-label="Notes" id="notesInput" name="notes" rows="3" placeholder="Add any descriptive notes or context..." class="w-full p-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors resize-none"></textarea>
                 </div>
 
                 <!-- Modal Footer -->
                 <div class="pt-4 border-t border-border flex justify-end gap-3 mt-2">
-                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="px-5 py-2.5 font-semibold text-text bg-surface border border-border rounded-xl hover:bg-surface-hover transition-colors">
+                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="px-5 py-2.5 font-semibold text-text bg-surface border border-border rounded-md hover:bg-surface-hover transition-colors">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 font-bold text-primary-content bg-primary rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <button type="submit" class="px-5 py-2.5 font-bold text-primary-content bg-primary rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
                         Save Record
                     </button>
                 </div>
@@ -103,7 +105,7 @@
 <div class="space-y-8">
     {% if data_by_year %}
         {% for year in data_by_year|sort(reverse=True) %}
-            <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col" {% if data_by_year[year].yearly %}id="historical-{{ data_by_year[year].yearly.id }}"{% endif %}>
+            <div class="cds-panel overflow-hidden flex flex-col" {% if data_by_year[year].yearly %}id="historical-{{ data_by_year[year].yearly.id }}"{% endif %}>
                 
                 <!-- Year Header -->
                 <div class="p-6 border-b border-border bg-surface-active/30 flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-l-4 border-l-primary">
@@ -112,7 +114,7 @@
                     </h2>
                     
                     {% if data_by_year[year].yearly %}
-                        <div class="flex flex-wrap items-center gap-4 sm:gap-6 bg-surface px-4 py-2 rounded-xl border border-border shadow-sm">
+                        <div class="cds-panel flex flex-wrap items-center gap-4 sm:gap-6 px-4 py-2">
                             <span class="text-sm font-semibold text-text-muted">Yearly Summary</span>
                             <div class="flex items-center gap-4">
                                 <span class="font-bold text-success flex items-center gap-1">
@@ -144,7 +146,7 @@
                 </div>
 
                 <!-- Monthly Data Table -->
-                <div class="p-0 overflow-x-auto flex-1">
+                <div tabindex="0" class="p-0 overflow-x-auto flex-1">
                     {% if data_by_year[year].monthly %}
                         <table class="w-full text-left border-collapse min-w-[700px]">
                             <thead>
@@ -206,13 +208,13 @@
             </div>
         {% endfor %}
     {% else %}
-        <div class="bg-surface rounded-2xl border border-border border-dashed shadow-sm flex flex-col items-center justify-center py-20 px-4 text-center">
+        <div class="cds-panel border-dashed flex flex-col items-center justify-center py-20 px-4 text-center">
             <div class="w-20 h-20 bg-surface-active rounded-full flex items-center justify-center mb-6">
                 <i data-lucide="database" class="w-10 h-10 text-text-muted/60"></i>
             </div>
             <h2 class="text-xl font-bold text-text mb-2">No Historical Data</h2>
             <p class="text-text-muted max-w-md mx-auto mb-6">You haven't added any historical financial records yet. Add past years' data to get a comprehensive view of your financial journey.</p>
-            <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
+            <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm">
                 <i data-lucide="plus" class="w-5 h-5"></i> Add First Record
             </button>
         </div>

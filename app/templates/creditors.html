@@ -3,14 +3,16 @@
 {% block title %}Debts - Financial Tracker{% endblock %}
 {% block header_title %}Creditors{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0">My Debts</h1>
+        <h1 class="cds-page-title">My Debts</h1>
         <p class="text-text-muted mt-1 text-sm">Track amounts you owe to others</p>
     </div>
     <div class="flex flex-wrap gap-3">
-        <button id="toggleCreditorFigures" type="button" class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-xl text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95" aria-pressed="false">
+        <button id="toggleCreditorFigures" type="button" class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-md text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95" aria-pressed="false">
             <i data-lucide="eye-off" style="width: 18px; height: 18px;"></i> <span>Hide Amounts</span>
         </button>
         <button onclick="showAddCreditorModal()" class="btn-primary shadow-sm hover:shadow-md transition-all" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
@@ -21,7 +23,7 @@
 
 <!-- Dashboard Summary -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    <div class="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+    <div class="cds-panel p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-sm font-medium text-text-muted m-0">Total Debt</h3>
             <div class="bg-danger/10 p-2.5 rounded-full text-danger group-hover:scale-110 transition-transform">
@@ -31,7 +33,7 @@
         <p class="text-3xl font-bold font-heading text-danger m-0" data-creditor-figure>GHS {{ "%.2f"|format(total_debt or 0) }}</p>
     </div>
     
-    <div class="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+    <div class="cds-panel p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-sm font-medium text-text-muted m-0">Paid This Month</h3>
             <div class="bg-success/10 p-2.5 rounded-full text-success group-hover:scale-110 transition-transform">
@@ -41,7 +43,7 @@
         <p class="text-3xl font-bold font-heading text-success m-0" data-creditor-figure>GHS {{ "%.2f"|format(paid_this_month or 0) }}</p>
     </div>
 
-    <div class="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+    <div class="cds-panel p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-sm font-medium text-text-muted m-0">Monthly Due</h3>
             <div class="bg-primary/10 p-2.5 rounded-full text-primary group-hover:scale-110 transition-transform">
@@ -51,7 +53,7 @@
         <p class="text-3xl font-bold font-heading text-text m-0" data-creditor-figure>GHS {{ "%.2f"|format(monthly_due or 0) }}</p>
     </div>
 
-    <div class="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+    <div class="cds-panel p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-sm font-medium text-text-muted m-0">Debts Profile</h3>
             <div class="bg-surface-active p-2.5 rounded-full text-text-muted group-hover:scale-110 transition-transform">
@@ -81,13 +83,13 @@
         <i data-lucide="list" class="w-5 h-5 text-text-muted"></i> Creditor Accounts
     </h2>
     <form method="GET" class="flex flex-wrap gap-3 w-full sm:w-auto">
-        <select name="status" class="form-control text-sm py-2 px-3 border border-border rounded-lg bg-surface focus:ring-2 focus:ring-primary/20 w-full sm:w-auto" onchange="this.form.submit()">
+        <select aria-label="Status" name="status" class="form-control text-sm py-2 px-3 border border-border rounded-lg bg-surface focus:ring-2 focus:ring-primary/20 w-full sm:w-auto" onchange="this.form.submit()">
             <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
             <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
             <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
             <option value="paid_off" {% if status_filter == 'paid_off' %}selected{% endif %}>Paid Off</option>
         </select>
-        <select name="sort" class="form-control text-sm py-2 px-3 border border-border rounded-lg bg-surface focus:ring-2 focus:ring-primary/20 w-full sm:w-auto" onchange="this.form.submit()">
+        <select aria-label="Sort" name="sort" class="form-control text-sm py-2 px-3 border border-border rounded-lg bg-surface focus:ring-2 focus:ring-primary/20 w-full sm:w-auto" onchange="this.form.submit()">
             <option value="amount_desc" {% if sort_by == 'amount_desc' %}selected{% endif %}>Highest Amount</option>
             <option value="amount_asc" {% if sort_by == 'amount_asc' %}selected{% endif %}>Lowest Amount</option>
             <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
@@ -99,7 +101,7 @@
 
 <!-- Totals by Creditor -->
 {% if creditor_totals %}
-<section class="bg-surface rounded-2xl border border-border shadow-sm p-5 mb-8">
+<section class="bg-surface rounded-md border border-border shadow-sm p-5 mb-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
         <div>
             <h2 class="text-lg font-bold font-heading text-text m-0 flex items-center gap-2">
@@ -113,7 +115,7 @@
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {% for summary in creditor_totals %}
-        <article class="bg-surface-active/45 border border-border/60 rounded-2xl p-4 shadow-sm">
+        <article class="bg-surface-active/45 border border-border/60 rounded-md p-4 shadow-sm">
             <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="min-w-0">
                     <h3 class="font-bold text-text m-0 truncate" title="{{ summary.name }}">{{ summary.name }}</h3>
@@ -152,7 +154,7 @@
                     <span class="font-bold {% if summary.progress_percent == 100 %}text-success{% else %}text-primary{% endif %}">{{ summary.progress_percent }}%</span>
                 </div>
                 <div class="h-2 bg-surface rounded-full overflow-hidden border border-border/50">
-                    <div class="h-full rounded-full transition-all duration-1000 ease-out {% if summary.progress_percent == 100 %}bg-success{% else %}bg-gradient-to-r from-primary to-primary-light{% endif %}" style="width: {{ summary.progress_percent }}%;"></div>
+                    <div class="h-full rounded-full transition-all duration-1000 ease-out {% if summary.progress_percent == 100 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ summary.progress_percent }}%;"></div>
                 </div>
             </div>
         </article>
@@ -165,7 +167,7 @@
 {% if creditors %}
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     {% for creditor in creditors %}
-    <div id="creditor-{{ creditor.id }}" class="bg-surface border border-border rounded-2xl overflow-hidden relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group flex flex-col">
+    <div id="creditor-{{ creditor.id }}" class="bg-surface border border-border rounded-md overflow-hidden relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group flex flex-col">
         
         <!-- Status Badge -->
         {% if creditor.computed_status == 'overdue' %}
@@ -206,7 +208,7 @@
                     <span class="font-bold {% if creditor.progress_percent == 100 %}text-success{% else %}text-primary{% endif %}">{{ creditor.progress_percent }}%</span>
                 </div>
                 <div class="h-2 bg-surface-active rounded-full overflow-hidden border border-border/50">
-                    <div class="h-full rounded-full transition-all duration-1000 ease-out {% if creditor.progress_percent == 100 %}bg-success{% else %}bg-gradient-to-r from-primary to-primary-light{% endif %}" style="width: {{ creditor.progress_percent }}%;"></div>
+                    <div class="h-full rounded-full transition-all duration-1000 ease-out {% if creditor.progress_percent == 100 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ creditor.progress_percent }}%;"></div>
                 </div>
             </div>
             {% else %}
@@ -214,7 +216,7 @@
             {% endif %}
 
             <!-- Details Grid -->
-            <div class="grid grid-cols-3 gap-2 mb-5 text-[10px] font-medium text-text-muted bg-surface-active/50 rounded-xl p-3 border border-border/30">
+            <div class="grid grid-cols-3 gap-2 mb-5 text-[10px] font-medium text-text-muted bg-surface-active/50 rounded-md p-3 border border-border/30">
                 <div class="flex flex-col gap-1">
                     <span class="text-[9px] uppercase tracking-wider opacity-60">Received Date</span>
                     <div class="flex items-center gap-1">
@@ -263,7 +265,7 @@
                     <i data-lucide="pencil" class="w-4 h-4"></i> Edit
                 </button>
                 <form action="{{ url_for('main.delete_creditor', id=creditor.id) }}" method="POST" class="flex-shrink-0" onsubmit="return confirm('Delete this creditor record?');">
-                    <button type="submit" class="btn-delete flex items-center justify-center p-2.5 h-full rounded-xl shadow-sm hover:shadow" title="Delete">
+                    <button type="submit" class="btn-delete flex items-center justify-center p-2.5 h-full rounded-md shadow-sm hover:shadow" title="Delete">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -273,7 +275,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="text-center py-16 px-6 bg-surface border border-dashed border-border rounded-2xl shadow-sm">
+<div class="cds-panel text-center py-16 px-6 border-dashed">
     <div class="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
         <i data-lucide="shield-check" class="w-10 h-10 text-success"></i>
     </div>
@@ -287,14 +289,14 @@
 
 <!-- Payment History Section -->
 {% if payment_history %}
-<div class="bg-surface rounded-2xl border border-border shadow-sm p-6 overflow-hidden mt-8">
+<div class="cds-panel p-6 overflow-hidden mt-8">
     <div class="flex items-center gap-3 mb-6">
         <div class="p-2 bg-surface-active rounded-lg text-text">
             <i data-lucide="history" class="w-5 h-5"></i>
         </div>
         <h2 class="text-xl font-bold font-heading m-0">Payment History</h2>
     </div>
-    <div class="overflow-x-auto">
+    <div tabindex="0" class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="border-b border-border/60">
@@ -342,7 +344,7 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <span class="text-text-muted font-medium font-heading">GHS</span>
                     </div>
-                    <input type="number" name="amount" id="pay_amount" step="0.01" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-success/50 transition-all font-heading font-bold text-lg" style="padding-left: 3.5rem !important;" required>
+                    <input aria-label="Amount" type="number" name="amount" id="pay_amount" step="0.01" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-success/50 transition-all font-heading font-bold text-lg" style="padding-left: 3.5rem !important;" required>
                 </div>
             </div>
             
@@ -352,7 +354,7 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="wallet" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <select name="wallet_id" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
+                    <select aria-label="Wallet" name="wallet_id" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
                         {% for wallet in wallets %}
                             <option value="{{ wallet.id }}" data-creditor-wallet-option data-wallet-name="{{ wallet.name }}">{{ wallet.name }} ({{ wallet.currency }} {{ "%.2f"|format(wallet.balance or 0) }})</option>
                         {% endfor %}
@@ -366,13 +368,13 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="calendar" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <input type="date" name="date" value="{{ now_date }}" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
+                    <input aria-label="Date" type="date" name="date" value="{{ now_date }}" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
                 </div>
             </div>
             
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hidePayCreditorModal()" class="btn-secondary rounded-xl py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-success rounded-xl py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hidePayCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
+                <button type="submit" class="btn-success rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Record Payment
                 </button>
             </div>
@@ -397,16 +399,18 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="user" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <input type="text" name="name" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required placeholder="e.g. John Doe">
+                    <input aria-label="Name" type="text" name="name" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required placeholder="e.g. John Doe">
                 </div>
             </div>
             <div class="form-group mb-0">
-                <label class="text-sm font-semibold text-text mb-1 block">Amount Owed</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span class="text-text-muted font-medium font-heading">GHS</span>
-                    </div>
-                    <input type="number" name="amount" step="0.01" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" style="padding-left: 3.5rem !important;" required placeholder="0.00">
+                <label for="new-debt-amount" class="text-sm font-semibold text-text mb-1 block">Amount Owed</label>
+                <div class="flex items-center gap-2">
+                    <select name="currency" aria-label="Debt currency" class="rounded-md border border-border bg-surface text-text px-2 py-3">
+                        {% for code in currencies|sort %}
+                        <option value="{{ code }}"{% if code == 'GHS' %} selected{% endif %}>{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                    <input id="new-debt-amount" type="number" name="amount" step="0.01" class="form-control min-w-0 rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" required placeholder="0.00">
                 </div>
             </div>
             <div class="form-group mb-0">
@@ -415,7 +419,7 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="wallet" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <select name="wallet_id" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;">
+                    <select aria-label="Wallet" name="wallet_id" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;">
                         <option value="">-- Don't add to wallet --</option>
                         {% for wallet in wallets %}
                             <option value="{{ wallet.id }}" data-creditor-wallet-option data-wallet-name="{{ wallet.name }}">{{ wallet.name }} ({{ wallet.currency }} {{ "%.2f"|format(wallet.balance or 0) }})</option>
@@ -430,16 +434,16 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="calendar" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <input type="date" name="date" value="{{ now_date }}" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
+                    <input aria-label="Date" type="date" name="date" value="{{ now_date }}" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
                 </div>
             </div>
             <div class="form-group mb-0">
                 <label class="text-sm font-semibold text-text mb-1 block">Description (Optional)</label>
-                <textarea name="description" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all resize-none" rows="3" placeholder="Additional details"></textarea>
+                <textarea aria-label="Description (Optional)" name="description" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all resize-none" rows="3" placeholder="Additional details"></textarea>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideAddCreditorModal()" class="btn-secondary rounded-xl py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-xl py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideAddCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
+                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Add Debt
                 </button>
             </div>
@@ -464,7 +468,7 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="user" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <input type="text" name="name" id="edit_name" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
+                    <input aria-label="Name" type="text" name="name" id="edit_name" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
                 </div>
             </div>
             <div class="form-group mb-0">
@@ -473,12 +477,12 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <span class="text-text-muted font-medium font-heading">GHS</span>
                     </div>
-                    <input type="number" name="amount" id="edit_amount" step="0.01" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" style="padding-left: 3.5rem !important;" required>
+                    <input aria-label="Amount" type="number" name="amount" id="edit_amount" step="0.01" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" style="padding-left: 3.5rem !important;" required>
                 </div>
             </div>
             <div class="form-group mb-0">
                 <label class="text-sm font-semibold text-text mb-1 block">Description</label>
-                <textarea name="description" id="edit_description" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all resize-none" rows="2"></textarea>
+                <textarea aria-label="Description" name="description" id="edit_description" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all resize-none" rows="2"></textarea>
             </div>
             <div class="form-group mb-0">
                 <label class="text-sm font-semibold text-text mb-1 block">Date Incurred</label>
@@ -486,7 +490,7 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i data-lucide="calendar" class="w-4 h-4 text-text-muted"></i>
                     </div>
-                    <input type="date" name="date" id="edit_date" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
+                    <input aria-label="Date" type="date" name="date" id="edit_date" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all" style="padding-left: 2.5rem !important;" required>
                 </div>
             </div>
             <div class="form-group mb-0">
@@ -501,12 +505,12 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <span class="text-text-muted font-medium font-heading">GHS</span>
                     </div>
-                    <input type="number" name="original_amount" id="edit_original_amount" step="0.01" class="form-control rounded-xl border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading" style="padding-left: 3.5rem !important;">
+                    <input aria-label="Original amount" type="number" name="original_amount" id="edit_original_amount" step="0.01" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading" style="padding-left: 3.5rem !important;">
                 </div>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideEditCreditorModal()" class="btn-secondary rounded-xl py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-xl py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideEditCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
+                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Update Debt
                 </button>
             </div>

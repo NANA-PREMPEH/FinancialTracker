@@ -1,55 +1,55 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
 
 {% block title %}Insurance - Financial Tracker{% endblock %}
-{% block header_title %}Insurance{% endblock %}
+{% block header_context %}Finance &middot; Insurance{% endblock %}
+
+{% block page_header %}
+{% call page_header('Insurance Policies', subtitle='Track policy cover, premiums, renewals, and providers.') %}{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-    <div>
-        <h1 class="text-3xl font-bold text-text m-0">Insurance Policies</h1>
-        <p class="text-text-muted mt-2">Track policy cover, premiums, and providers.</p>
-    </div>
-</div>
-
-<div class="bg-surface border border-border rounded-2xl p-6 mb-8">
-    <h2 class="text-lg font-bold text-text mb-4">Add Policy</h2>
-    <form method="POST" action="{{ url_for('investments.add_insurance_policy') }}" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <input name="policy_type" required placeholder="Policy Type (Life, Health...)" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input name="provider" required placeholder="Provider" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input name="policy_number" placeholder="Policy Number" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input type="number" step="0.01" name="premium" required placeholder="Premium" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input type="number" step="0.01" name="coverage" placeholder="Coverage" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input type="date" name="start_date" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input type="date" name="end_date" class="px-4 py-2.5 bg-background border border-border rounded-xl">
-        <input name="notes" placeholder="Notes" class="px-4 py-2.5 bg-background border border-border rounded-xl md:col-span-2 xl:col-span-1">
-        <button type="submit" class="px-4 py-2.5 bg-primary text-white rounded-xl font-semibold">Save Policy</button>
+<div class="space-y-5">
+    {% call card(title='Add Policy') %}
+    <form method="POST" action="{{ url_for('investments.add_insurance_policy') }}" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+        <div><label class="cds-label">Policy Type * <input aria-label="Policy Type *" name="policy_type" required placeholder="Life, Health..." class="cds-input"></label></div>
+        <div><label class="cds-label">Provider * <input aria-label="Provider *" name="provider" required placeholder="Provider" class="cds-input"></label></div>
+        <div><label class="cds-label">Policy Number <input aria-label="Policy Number" name="policy_number" placeholder="Policy Number" class="cds-input font-mono"></label></div>
+        <div><label class="cds-label">Premium (GHS) * <input aria-label="Premium (GHS) *" type="number" step="0.01" name="premium" required placeholder="0.00" class="cds-input tabular-nums"></label></div>
+        <div><label class="cds-label">Coverage (GHS) <input aria-label="Coverage (GHS)" type="number" step="0.01" name="coverage" placeholder="0.00" class="cds-input tabular-nums"></label></div>
+        <div><label class="cds-label">Start Date <input aria-label="Start Date" type="date" name="start_date" class="cds-input"></label></div>
+        <div><label class="cds-label">End Date <input aria-label="End Date" type="date" name="end_date" class="cds-input"></label></div>
+        <div><label class="cds-label">Notes <input aria-label="Notes" name="notes" placeholder="Notes" class="cds-input"></label></div>
+        <div class="md:col-span-2 xl:col-span-4 flex justify-end">
+            <button type="submit" class="cds-btn cds-btn-primary">Save Policy</button>
+        </div>
     </form>
-</div>
+    {% endcall %}
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    {% for p in policies %}
-    <div class="bg-surface border border-border rounded-2xl p-6">
-        <div class="flex items-start justify-between gap-3 mb-3">
-            <div>
-                <h3 class="text-lg font-bold text-text m-0">{{ p.policy_type }}</h3>
-                <p class="text-sm text-text-muted">{{ p.provider }}</p>
+    {% if policies %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for p in policies %}
+        <div class="cds-tile space-y-3">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-semibold m-0">{{ p.policy_type }}</h2>
+                    <p class="text-xs text-[var(--cds-text-helper)] m-0">{{ p.provider }}</p>
+                </div>
+                <form method="POST" action="{{ url_for('investments.delete_insurance_policy', id=p.id) }}">
+                    <button type="submit" class="cds-btn cds-btn-ghost cds-btn-sm text-[var(--cds-support-error-text)]">Delete</button>
+                </form>
             </div>
-            <form method="POST" action="{{ url_for('investments.delete_insurance_policy', id=p.id) }}">
-                <button class="text-danger text-sm">Delete</button>
-            </form>
+            <div class="grid grid-cols-2 gap-2 p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm text-xs">
+                <div><span class="text-[var(--cds-text-helper)]">Policy #</span><div class="font-mono">{{ p.policy_number or "N/A" }}</div></div>
+                <div><span class="text-[var(--cds-text-helper)]">Premium</span><div class="font-semibold tabular-nums">GHS {{ "{:,.2f}".format(p.premium or 0) }}</div></div>
+                <div><span class="text-[var(--cds-text-helper)]">Coverage</span><div class="font-semibold tabular-nums">GHS {{ "{:,.2f}".format(p.coverage or 0) }}</div></div>
+                <div><span class="text-[var(--cds-text-helper)]">Term</span><div class="font-mono">{{ p.start_date.strftime('%Y-%m-%d') if p.start_date else "N/A" }} &rarr; {{ p.end_date.strftime('%Y-%m-%d') if p.end_date else "N/A" }}</div></div>
+            </div>
         </div>
-        <div class="space-y-1 text-sm">
-            <div class="text-text-muted">Policy #: {{ p.policy_number or "N/A" }}</div>
-            <div class="text-text-muted">Premium: <span class="text-text font-semibold">GHS {{ "{:,.2f}".format(p.premium or 0) }}</span></div>
-            <div class="text-text-muted">Coverage: <span class="text-text font-semibold">GHS {{ "{:,.2f}".format(p.coverage or 0) }}</span></div>
-            <div class="text-text-muted">Start: {{ p.start_date.strftime('%Y-%m-%d') if p.start_date else "N/A" }}</div>
-            <div class="text-text-muted">End: {{ p.end_date.strftime('%Y-%m-%d') if p.end_date else "N/A" }}</div>
-        </div>
+        {% endfor %}
     </div>
     {% else %}
-    <div class="col-span-full bg-surface border border-dashed border-border rounded-2xl p-10 text-center text-text-muted">
-        No insurance policies yet.
-    </div>
-    {% endfor %}
+        {{ empty_state('No insurance policies yet', 'Add your active policies above to track premiums and coverage.', 'shield-plus') }}
+    {% endif %}
 </div>
 {% endblock %}

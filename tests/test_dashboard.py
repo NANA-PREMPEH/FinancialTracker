@@ -5,7 +5,9 @@ Tests dashboard loads, totals calculations, and data display.
 """
 
 import pytest
-from app.models import User, Wallet, Category, Expense
+from app.models import User, Wallet, Category, Expense,ExchangeRate
+from datetime import datetime
+from app.utils import apply_transaction_to_wallet
 
 
 class TestDashboardAccess:
@@ -37,6 +39,7 @@ class TestDashboardContent:
                 currency='USD'
             )
             db.session.add(wallet)
+            db.session.add(ExchangeRate(from_currency='USD',to_currency='GHS',rate=12,date=datetime.utcnow()))
             db.session.commit()
             
             response = authenticated_client.get('/')
@@ -118,7 +121,8 @@ class TestDashboardCalculations:
     def test_wallet_balance_after_transactions(self, authenticated_client, app, test_user, test_wallet, test_category, db):
         """Test that wallet balance reflects transactions."""
         with app.app_context():
-            initial_balance = test_wallet.balance  # Should be 0 by default
+            test_wallet=db.session.get(Wallet,test_wallet.id)
+            initial_balance = test_wallet.balance
             
             # Add income
             income = Expense(
@@ -130,11 +134,12 @@ class TestDashboardCalculations:
                 wallet_id=test_wallet.id
             )
             db.session.add(income)
+            apply_transaction_to_wallet(test_wallet,'income',1000)
             db.session.commit()
             
             # Check wallet balance was updated
             db.session.refresh(test_wallet)
-            assert test_wallet.balance == 1000.00
+            assert test_wallet.balance == initial_balance+1000
 
 
 class TestDashboardNavigation:

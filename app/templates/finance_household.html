@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Household wallet reporting{% endblock %}
+{% block header_context %}Reports &middot; Household{% endblock %}
+
+{% block page_header %}
+{% call page_header('Household wallet reporting', subtitle='Read-only combined view of your owned wallets and accepted shared wallets.') %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Filter household view') %}
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end mb-4">
+            <div><label class="cds-label">Scope <select aria-label="Scope" name="scope" class="cds-input">{% for s in ['personal','projects','combined','unclassified'] %}<option {% if s==report.scope %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">From <input aria-label="From" name="start" type="date" value="{{ request.args.get('start','') }}" class="cds-input"></label></div>
+            <div><label class="cds-label">Until (excluded) <input aria-label="Until (excluded)" name="end" type="date" value="{{ request.args.get('end','') }}" class="cds-input"></label></div>
+            <div><button type="submit" class="cds-btn cds-btn-primary w-full">Run report</button></div>
+        </form>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            {{ kpi_tile(label=report.scope|title ~ ' income', value='GHS ' ~ '%.2f'|format(report.income), tone='success') }}
+            {{ kpi_tile(label='Expenses', value='GHS ' ~ '%.2f'|format(report.expenses), tone='danger') }}
+            {{ kpi_tile(label='Operating result', value='GHS ' ~ '%.2f'|format(report.result), tone='primary') }}
+            {{ kpi_tile(label='Permitted wallet balance', value='GHS ' ~ '%.2f'|format(report.total_wallet_balance), sublabel=report.unclassified ~ ' awaiting classification') }}
+        </div>
+    {% endcall %}
+
+    {% call card(title='Permitted wallets') %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs mb-4">
+            {% for w in report.wallets %}
+            <div class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center justify-between">
+                <span>{{ w.name }}{% if w.shared %} <span class="cds-tag cds-tag-blue ml-1">shared</span>{% endif %}</span>
+                <strong class="tabular-nums">{{ w.currency }} {{ '%.2f'|format(w.balance) }}</strong>
+            </div>
+            {% endfor %}
+        </div>
+        {% call data_table('Permitted wallets') %}
+                <thead><tr><th>Date</th><th>Wallet</th><th>Description</th><th>Scope</th><th>Kind</th><th class="text-right">GHS</th></tr></thead>
+                <tbody>
+                    {% for row in report.transactions %}
+                    <tr>
+                        <td class="font-mono text-xs whitespace-nowrap">{{ row.date[:10] }}</td>
+                        <td>{{ row.wallet }}</td>
+                        <td>{{ row.description }}</td>
+                        <td><span class="cds-tag">{{ row.scope }}</span></td>
+                        <td>{{ row.kind }}</td>
+                        <td class="text-right tabular-nums font-medium">{{ '%.2f'|format(row.amount) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+</div>
+{% endblock %}

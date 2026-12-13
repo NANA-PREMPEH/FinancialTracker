@@ -6,6 +6,14 @@ Tests creating, reading, updating wallets and transfers.
 
 import pytest
 from app.models import Wallet, Expense
+from app.models import ExchangeRate
+from datetime import datetime
+
+
+@pytest.fixture(autouse=True)
+def deterministic_wallet_reporting_rate(db):
+    db.session.add(ExchangeRate(from_currency='USD',to_currency='GHS',rate=12,date=datetime.utcnow()))
+    db.session.commit()
 
 
 class TestWalletCreation:
@@ -13,13 +21,13 @@ class TestWalletCreation:
     
     def test_add_wallet_page_loads(self, authenticated_client):
         """Test add wallet page loads."""
-        response = authenticated_client.get('/add_wallet')
+        response = authenticated_client.get('/wallets/add')
         assert response.status_code == 200
     
     def test_create_wallet_valid_data(self, authenticated_client, app, test_user, db):
         """Test creating a wallet with valid data."""
         with app.app_context():
-            response = authenticated_client.post('/add_wallet', data={
+            response = authenticated_client.post('/wallets/add', data={
                 'name': 'Test Wallet',
                 'balance': '1000.00',
                 'currency': 'USD'
@@ -30,7 +38,7 @@ class TestWalletCreation:
     def test_create_wallet_default_balance(self, authenticated_client, app, test_user, db):
         """Test creating wallet with default balance."""
         with app.app_context():
-            response = authenticated_client.post('/add_wallet', data={
+            response = authenticated_client.post('/wallets/add', data={
                 'name': 'Empty Wallet',
                 'currency': 'USD'
             }, follow_redirects=True)
@@ -76,7 +84,7 @@ class TestWalletUpdate:
             db.session.add(wallet)
             db.session.commit()
             
-            response = authenticated_client.get(f'/edit_wallet/{wallet.id}')
+            response = authenticated_client.get(f'/wallets/edit/{wallet.id}')
             assert response.status_code == 200
     
     def test_update_wallet(self, authenticated_client, app, test_user, db):
@@ -90,7 +98,7 @@ class TestWalletUpdate:
             db.session.add(wallet)
             db.session.commit()
             
-            response = authenticated_client.post(f'/edit_wallet/{wallet.id}', data={
+            response = authenticated_client.post(f'/wallets/edit/{wallet.id}', data={
                 'name': 'Updated',
                 'balance': '200.00',
                 'currency': 'USD'
@@ -114,7 +122,7 @@ class TestWalletDelete:
             db.session.commit()
             wallet_id = wallet.id
             
-            response = authenticated_client.post(f'/delete_wallet/{wallet_id}', follow_redirects=True)
+            response = authenticated_client.post(f'/wallets/delete/{wallet_id}', follow_redirects=True)
             assert response.status_code == 200
             
             deleted = Wallet.query.get(wallet_id)
@@ -133,9 +141,9 @@ class TestWalletTransfers:
             db.session.commit()
             
             # Transfer 100 from wallet1 to wallet2
-            response = authenticated_client.post('/transfer', data={
-                'from_wallet': str(wallet1.id),
-                'to_wallet': str(wallet2.id),
+            response = authenticated_client.post('/wallets/transfer', data={
+                'source_wallet_id': str(wallet1.id),
+                'dest_wallet_id': str(wallet2.id),
                 'amount': '100.00'
             }, follow_redirects=True)
             

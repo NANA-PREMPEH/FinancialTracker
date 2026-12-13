@@ -3,13 +3,15 @@
 {% block title %}Global Finance - Financial Tracker{% endblock %}
 {% block header_title %}Global Finance{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0">Global Finance Entities</h1>
+        <h1 class="cds-page-title">Global Finance Entities</h1>
         <p class="text-text-muted mt-1 text-sm">Monitor international investments and foreign currency accounts.</p>
     </div>
-    <button onclick="document.getElementById('addEntityModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+    <button onclick="document.getElementById('addEntityModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> Add Entity
     </button>
 </div>
@@ -17,9 +19,9 @@
 {% if entities %}
 <!-- Summary Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
                 <i data-lucide="Globe" class="w-6 h-6 text-primary"></i>
             </div>
             <div>
@@ -28,9 +30,9 @@
             </div>
         </div>
     </div>
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center">
                 <i data-lucide="Building2" class="w-6 h-6 text-success"></i>
             </div>
             <div>
@@ -52,7 +54,7 @@
 
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     {% for etype, evalue in entity_types.items() %}
-    <div class="bg-surface rounded-xl border border-border p-4 shadow-sm">
+    <div class="cds-panel p-4">
         <p class="text-sm text-text-muted">{{ etype }}</p>
         <p class="text-lg font-bold text-text">{{ evalue | round(2) }}</p>
     </div>
@@ -60,8 +62,8 @@
 </div>
 
 <!-- Entities Table -->
-<div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
-    <div class="overflow-x-auto">
+<div class="cds-panel overflow-hidden">
+    <div tabindex="0" class="overflow-x-auto">
         <table class="w-full">
             <thead>
                 <tr class="border-b border-border bg-surface-active/50">
@@ -101,7 +103,7 @@
     </div>
 </div>
 {% else %}
-<div class="bg-surface rounded-2xl border border-border shadow-sm p-8 text-center">
+<div class="cds-panel p-8 text-center">
     <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
         <i data-lucide="globe" class="w-8 h-8 text-text-muted"></i>
     </div>
@@ -118,11 +120,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="form-control col-span-2">
                     <label class="label"><span class="label-text text-text">Entity Name</span></label>
-                    <input type="text" name="name" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Name" type="text" name="name" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Entity Type</span></label>
-                    <select name="entity_type" class="select select-bordered bg-surface border-border text-text">
+                    <select aria-label="Entity type" name="entity_type" class="select select-bordered bg-surface border-border text-text">
                         <option value="Business">Business</option>
                         <option value="Partnership">Partnership</option>
                         <option value="Shareholding">Shareholding</option>
@@ -133,15 +135,15 @@
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Ownership %</span></label>
-                    <input type="number" name="ownership_percent" step="0.1" value="100" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Ownership percent" type="number" name="ownership_percent" step="0.1" value="100" class="input input-bordered bg-surface border-border text-text">
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Value</span></label>
-                    <input type="number" name="value" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Value" type="number" name="value" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Currency</span></label>
-                    <select name="currency" class="select select-bordered bg-surface border-border text-text">
+                    <select aria-label="Currency" name="currency" class="select select-bordered bg-surface border-border text-text">
                         <option value="USD">USD - US Dollar</option>
                         <option value="EUR">EUR - Euro</option>
                         <option value="GBP">GBP - British Pound</option>
@@ -153,7 +155,7 @@
             </div>
             <div class="form-control mt-4">
                 <label class="label"><span class="label-text text-text">Notes</span></label>
-                <textarea name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
+                <textarea aria-label="Notes" name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
                 <button type="button" class="btn btn-ghost" onclick="document.getElementById('addEntityModal').close()">Cancel</button>

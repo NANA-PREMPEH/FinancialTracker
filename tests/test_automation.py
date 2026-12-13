@@ -33,7 +33,7 @@ class TestAutomationRules:
                 name='Test Rule',
                 trigger_type='budget_threshold',
                 action_type='notify',
-                conditions={'threshold': 80},
+                condition='amount >= 80',
                 is_active=True
             )
             db.session.add(rule)
@@ -178,22 +178,24 @@ class TestRuleExecution:
     def test_rule_conditions_evaluation(self, app, test_user, db):
         """Test rule conditions are evaluated correctly."""
         with app.app_context():
-            from app.automation_engine import evaluate_conditions
+            from app.automation_engine import _evaluate_condition
             
             # Test budget threshold
-            conditions = {'threshold': 80}
-            context = {'spent': 80, 'budget': 100}
-            result = evaluate_conditions(conditions, context)
+            conditions = 'amount >= 80'
+            context = {'amount': 80}
+            result = _evaluate_condition(conditions, context)
             assert result is True
+            assert not _evaluate_condition(conditions, {'amount':79})
     
     def test_rule_execution_context(self, app, test_user, test_wallet, db):
         """Test rule execution provides correct context."""
         with app.app_context():
-            from app.automation_engine import prepare_rule_context
+            from app.automation_engine import transaction_rule_context
+            from app.models import Expense
             
-            context = prepare_rule_context(test_user.id)
-            assert 'wallets' in context
-            assert 'budgets' in context
+            context = transaction_rule_context(Expense(user_id=test_user.id,wallet_id=test_wallet.id,amount=25,description='Example',transaction_type='expense'))
+            assert context['wallet_id']==test_wallet.id
+            assert context['amount']==25
 
 
 class TestRecurringTransactions:
@@ -211,8 +213,8 @@ class TestRecurringTransactions:
                 'description': 'Monthly Rent',
                 'amount': '1000.00',
                 'frequency': 'monthly',
-                'category_id': str(test_category.id),
-                'wallet_id': str(test_wallet.id),
+                'category': str(test_category.id),
+                'wallet': str(test_wallet.id),
                 'start_date': '2025-01-01'
             }, follow_redirects=True)
             

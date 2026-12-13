@@ -12,23 +12,25 @@
 </style>
 {% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-8">
     
     <!-- Project Header -->
-    <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl p-8 sm:p-10 relative overflow-hidden group">
-        <div class="absolute inset-0 bg-gradient-to-br from-primary/15 via-transparent to-purple-500/10 pointer-events-none"></div>
+    <div class="bg-surface rounded-md border border-border shadow-sm p-8 sm:p-10 relative overflow-hidden group">
+
         <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
             <div class="flex-1">
                 <div class="flex items-center gap-3 mb-4">
-                    <h1 class="text-4xl font-black font-heading text-text m-0 tracking-tight transition-all duration-300 group-hover:bg-clip-text group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary group-hover:to-purple-500">{{ project.name }}</h1>
+                    <h1 class="cds-page-title">{{ project.name }}</h1>
                 </div>
                 {% if project.description %}
                 <p class="text-lg text-text-muted mt-2 mb-6 max-w-3xl leading-relaxed font-medium">
                     {{ project.description }}
                 </p>
                 {% endif %}
-                <div class="inline-flex items-center gap-3 px-4 py-2 rounded-xl bg-surface/50 border border-white/5 mt-2 shadow-sm backdrop-blur-md">
+                <div class="inline-flex items-center gap-3 px-4 py-2 rounded-md bg-surface border border-border mt-2 shadow-sm ">
                     <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                         <i data-lucide="piggy-bank" class="w-4 h-4"></i>
                     </div>
@@ -48,13 +50,13 @@
             </div>
             
             <div class="flex flex-wrap items-center gap-4 shrink-0">
-                <a href="{{ url_for('main.projects') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-xl hover:bg-surface hover:border-primary/50 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm">
+                <a href="{{ url_for('main.projects') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-md hover:bg-surface hover:border-primary/50 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm">
                     <i data-lucide="arrow-left" class="w-5 h-5"></i> Back to Projects
                 </a>
-                <a href="{{ url_for('main.edit_project', id=project.id) }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-xl hover:bg-primary hover:text-white hover:border-primary transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm">
+                <a href="{{ url_for('main.edit_project', id=project.id) }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-md hover:bg-primary hover:text-white hover:border-primary transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm">
                     <i data-lucide="edit-3" class="w-5 h-5"></i> Edit Area
                 </a>
-                <button type="button" onclick="showDeleteProjectDialog()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger/10 border border-danger/20 text-danger font-black rounded-xl hover:bg-danger hover:text-white transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-danger/50 shadow-sm">
+                <button type="button" onclick="showDeleteProjectDialog()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger/10 border border-danger/20 text-danger font-black rounded-md hover:bg-danger hover:text-white transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-danger/50 shadow-sm">
                     <i data-lucide="trash-2" class="w-5 h-5"></i> Delete
                 </button>
             </div>
@@ -63,48 +65,48 @@
 
     <!-- Quick Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
+        <div class="bg-surface rounded-md border border-border p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
             <p class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-2">Total Items</p>
             <p class="text-3xl font-black font-heading text-text">{{ project.items|length }}</p>
         </div>
-        <div class="bg-success/10 border border-success/20 backdrop-blur-xl rounded-2xl p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-75">
+        <div class="bg-success/10 border border-success/20 rounded-md p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-75">
             <p class="text-[10px] font-black text-success/80 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed</p>
             <p class="text-2xl font-black font-heading text-success truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(completed_cost) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(completed_cost) }}</p>
         </div>
-        <div class="bg-warning/10 border border-warning/20 backdrop-blur-xl rounded-2xl p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-150">
+        <div class="bg-warning/10 border border-warning/20 rounded-md p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-150">
             <p class="text-[10px] font-black text-warning/80 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i data-lucide="hourglass" class="w-3 h-3"></i> Pending</p>
             <p class="text-2xl font-black font-heading text-warning truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(not_completed_cost) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(not_completed_cost) }}</p>
         </div>
-        <div class="bg-primary/10 border border-primary/20 backdrop-blur-xl rounded-2xl p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-200">
+        <div class="bg-primary/10 border border-primary/20 rounded-md p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300 delay-200">
             <p class="text-[10px] font-black text-primary/80 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i data-lucide="trending-up" class="w-3 h-3"></i> Income</p>
             <p class="text-2xl font-black font-heading text-primary truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(total_income) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(total_income) }}</p>
         </div>
-        <div class="{% if current_gross_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} backdrop-blur-xl rounded-2xl border p-5 shadow-xl flex flex-col justify-center relative overflow-hidden group transition-all hover:translate-y-[-4px] duration-300 delay-300">
+        <div class="{% if current_gross_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} rounded-md border p-5 shadow-sm flex flex-col justify-center relative overflow-hidden group transition-all hover:translate-y-[-4px] duration-300 delay-300">
             <div class="absolute right-[-10px] bottom-[-10px] opacity-10 pointer-events-none group-hover:scale-125 transition-transform duration-500 {% if current_gross_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
                 <i data-lucide="banknote" class="w-20 h-20"></i>
             </div>
             <p class="text-[10px] font-black {% if current_gross_profit >= 0 %}text-success/80{% else %}text-danger/80{% endif %} uppercase tracking-widest mb-2">Current Gross {{ 'Profit' if current_gross_profit >= 0 else 'Loss' }}</p>
             <p class="text-2xl font-black font-heading {% if current_gross_profit >= 0 %}text-success{% else %}text-danger{% endif %} truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(current_gross_profit|abs) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(current_gross_profit|abs) }}</p>
         </div>
-        <div class="{% if projected_gross_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} backdrop-blur-xl rounded-2xl border p-5 shadow-xl flex flex-col justify-center relative overflow-hidden group transition-all hover:translate-y-[-4px] duration-300 delay-300">
+        <div class="{% if projected_gross_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} rounded-md border p-5 shadow-sm flex flex-col justify-center relative overflow-hidden group transition-all hover:translate-y-[-4px] duration-300 delay-300">
             <div class="absolute right-[-10px] bottom-[-10px] opacity-10 pointer-events-none group-hover:scale-125 transition-transform duration-500 {% if projected_gross_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
                 <i data-lucide="circle-dollar-sign" class="w-20 h-20"></i>
             </div>
             <p class="text-[10px] font-black {% if projected_gross_profit >= 0 %}text-success/80{% else %}text-danger/80{% endif %} uppercase tracking-widest mb-2">Projected Gross {{ 'Profit' if projected_gross_profit >= 0 else 'Loss' }}</p>
             <p class="text-2xl font-black font-heading {% if projected_gross_profit >= 0 %}text-success{% else %}text-danger{% endif %} truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(projected_gross_profit|abs) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(projected_gross_profit|abs) }}</p>
         </div>
-        <div class="{% if current_net_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} backdrop-blur-xl rounded-2xl border p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
+        <div class="{% if current_net_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} rounded-md border p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
             <p class="text-[10px] font-black {% if current_net_profit >= 0 %}text-success/80{% else %}text-danger/80{% endif %} uppercase tracking-widest mb-2">Current Net {{ 'Profit' if current_net_profit >= 0 else 'Loss' }}</p>
             <p class="text-2xl font-black font-heading {% if current_net_profit >= 0 %}text-success{% else %}text-danger{% endif %} truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(current_net_profit|abs) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(current_net_profit|abs) }}</p>
         </div>
-        <div class="{% if projected_net_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} backdrop-blur-xl rounded-2xl border p-5 shadow-xl flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
+        <div class="{% if projected_net_profit >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} rounded-md border p-5 shadow-sm flex flex-col justify-center transition-all hover:translate-y-[-4px] duration-300">
             <p class="text-[10px] font-black {% if projected_net_profit >= 0 %}text-success/80{% else %}text-danger/80{% endif %} uppercase tracking-widest mb-2">Projected Net {{ 'Profit' if projected_net_profit >= 0 else 'Loss' }}</p>
             <p class="text-2xl font-black font-heading {% if projected_net_profit >= 0 %}text-success{% else %}text-danger{% endif %} truncate" title="{{ current_user.default_currency }} {{ '{:,.2f}'.format(projected_net_profit|abs) }}">{{ current_user.default_currency }} {{ "{:,.2f}".format(projected_net_profit|abs) }}</p>
         </div>
     </div>
 
     {% if project.capital_allocations %}
-    <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5">
+    <div class="bg-surface rounded-md border border-border p-5">
         <h3 class="text-sm font-black uppercase text-text-muted mb-3"><i data-lucide="landmark" class="w-4 h-4 inline"></i> Capital Funding</h3>
         <div class="grid grid-cols-3 gap-3 text-sm">
             <div><span class="text-text-muted block">Allocated</span><b>{{ current_user.default_currency }} {{ '{:,.2f}'.format(project.total_capital_allocated) }}</b></div>
@@ -131,9 +133,9 @@
         
         <!-- Left Sidebar: Add Item Form -->
         <div class="lg:col-span-1 lg:sticky lg:top-8">
-            <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col">
+            <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden flex flex-col">
                 <div class="p-6 border-b border-white/5 bg-surface/50 flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                         <i data-lucide="plus-square" class="w-6 h-6"></i>
                     </div>
                     <h3 class="text-xl font-black font-heading m-0 text-text">Add New Item</h3>
@@ -145,22 +147,22 @@
                         <label class="block text-sm font-black text-text uppercase tracking-widest">Item Type</label>
                         <div class="grid grid-cols-3 gap-3">
                             <label class="flex-1 relative group cursor-pointer">
-                                <input type="radio" name="item_type" value="expense" checked class="peer sr-only">
-                                <div class="w-full py-4 px-4 rounded-2xl border border-white/10 bg-surface/30 peer-checked:border-danger peer-checked:bg-danger/10 peer-checked:shadow-[0_0_15px_rgba(239,68,68,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
+                                <input aria-label="Expense" type="radio" name="item_type" value="expense" checked class="peer sr-only">
+                                <div class="w-full py-4 px-4 rounded-md border border-white/10 bg-surface/30 peer-checked:border-danger peer-checked:bg-danger/10 peer-checked:shadow-[0_0_15px_rgba(239,68,68,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
                                     <i data-lucide="arrow-down-right" class="w-5 h-5 text-danger transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"></i>
                                     <span class="font-black text-xs text-text-muted peer-checked:text-danger uppercase tracking-widest">Expense</span>
                                 </div>
                             </label>
                             <label class="flex-1 relative group cursor-pointer">
-                                <input type="radio" name="item_type" value="income" class="peer sr-only">
-                                <div class="w-full py-4 px-4 rounded-2xl border border-white/10 bg-surface/30 peer-checked:border-success peer-checked:bg-success/10 peer-checked:shadow-[0_0_15px_rgba(34,197,94,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
+                                <input aria-label="Income" type="radio" name="item_type" value="income" class="peer sr-only">
+                                <div class="w-full py-4 px-4 rounded-md border border-white/10 bg-surface/30 peer-checked:border-success peer-checked:bg-success/10 peer-checked:shadow-[0_0_15px_rgba(34,197,94,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
                                     <i data-lucide="arrow-up-right" class="w-5 h-5 text-success transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
                                     <span class="font-black text-xs text-text-muted peer-checked:text-success uppercase tracking-widest">Income</span>
                                 </div>
                             </label>
                             <label class="flex-1 relative group cursor-pointer">
-                                <input type="radio" name="item_type" value="overhead" class="peer sr-only">
-                                <div class="w-full py-4 px-3 rounded-2xl border border-white/10 bg-surface/30 peer-checked:border-warning peer-checked:bg-warning/10 peer-checked:shadow-[0_0_15px_rgba(245,158,11,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
+                                <input aria-label="Overhead" type="radio" name="item_type" value="overhead" class="peer sr-only">
+                                <div class="w-full py-4 px-3 rounded-md border border-white/10 bg-surface/30 peer-checked:border-warning peer-checked:bg-warning/10 peer-checked:shadow-[0_0_15px_rgba(245,158,11,0.2)] flex flex-col items-center justify-center gap-2 transition-all hover:bg-surface/50">
                                     <i data-lucide="building-2" class="w-5 h-5 text-warning"></i>
                                     <span class="font-black text-xs text-text-muted peer-checked:text-warning uppercase tracking-widest">Overhead</span>
                                 </div>
@@ -171,12 +173,12 @@
                     <div class="space-y-2">
                         <label for="item_name" class="block text-sm font-black text-text uppercase tracking-widest">Item Name</label>
                         <input type="text" id="item_name" name="item_name" placeholder="e.g., Venue Booking" required
-                            class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-2xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-semibold shadow-sm">
+                            class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-semibold shadow-sm">
                     </div>
 
                     <div class="space-y-2">
                         <label for="cost" class="block text-sm font-black text-text uppercase tracking-widest">Amount</label>
-                        <div class="flex items-center w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-2xl focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all shadow-sm">
+                        <div class="flex items-center w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all shadow-sm">
                             <span class="text-primary font-black text-sm mr-2 shrink-0">{{ current_user.default_currency }}</span>
                             <input type="number" id="cost" name="cost" step="0.01" min="0" value="0.00" required
                                 class="flex-1 w-full bg-transparent text-text font-black focus:outline-none text-base appearance-none min-w-0">
@@ -186,10 +188,10 @@
                     <div class="space-y-2">
                         <label for="description" class="block text-sm font-black text-text uppercase tracking-widest">Description (Optional)</label>
                         <textarea id="description" name="description" rows="3" placeholder="Add extra details..."
-                            class="w-full p-4 bg-surface/30 border border-white/10 rounded-2xl text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none text-sm font-medium shadow-sm"></textarea>
+                            class="w-full p-4 bg-surface/30 border border-white/10 rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none text-sm font-medium shadow-sm"></textarea>
                     </div>
 
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-primary via-indigo-600 to-purple-600 text-white font-black rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-xl hover:shadow-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/50 mt-2">
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-primary text-primary-content font-black rounded-md hover:scale-105 active:scale-95 transition-all shadow-xl hover:shadow-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/50 mt-2">
                         <i data-lucide="plus" class="w-5 h-5"></i> Add Item to Project
                     </button>
                 </form>
@@ -198,15 +200,15 @@
 
         <!-- Right Side: Items List -->
         <div class="lg:col-span-2">
-            <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col">
+            <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden flex flex-col">
                 <div class="p-6 border-b border-white/5 bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-6">
                     <h3 class="text-xl font-black font-heading m-0 text-text flex items-center gap-3">
                         <i data-lucide="list" class="w-6 h-6 text-primary"></i> Project Items
                     </h3>
                     <div class="relative w-full sm:w-72">
                         <i data-lucide="search" class="w-5 h-5 text-text-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="searchProjectItems" onkeyup="filterProjectItems()" placeholder="Search project items..."
-                            class="w-full h-12 pl-12 pr-4 bg-surface/30 border border-white/10 rounded-2xl text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
+                        <input type="text" id="searchProjectItems" aria-label="Search project items" onkeyup="filterProjectItems()" placeholder="Search project items..."
+                            class="w-full h-12 pl-12 pr-4 bg-surface/30 border border-white/10 rounded-md text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
                     </div>
                 </div>
 
@@ -216,7 +218,7 @@
                         {% for item in project.items %}
                         {% set is_income = item.item_type == 'income' %}
                         {% set is_overhead = item.item_type == 'overhead' %}
-                        <div class="project-item-card bg-surface backdrop-blur-xl rounded-[2.5rem] border border-white/10 shadow-2xl overflow-hidden flex flex-col group/item hover:shadow-primary/10 transition-all duration-500 relative mb-8" id="item-{{ item.id }}">
+                        <div class="project-item-card bg-surface rounded-[2.5rem] border border-border shadow-sm overflow-hidden flex flex-col group/item hover:shadow-primary/10 transition-all duration-500 relative mb-8" id="item-{{ item.id }}">
                             <!-- Side accent bar -->
                             <div class="absolute left-0 top-6 bottom-6 w-1.5 {% if is_income %}bg-success{% elif is_overhead %}bg-warning{% else %}bg-danger{% endif %} rounded-r-full shadow-[2px_0_10px_rgba(0,0,0,0.1)] opacity-80"></div>
                             
@@ -253,12 +255,12 @@
                                             </p>
                                         </div>
                                         <div class="flex items-center gap-3 mt-1">
-                                            <a href="{{ url_for('main.edit_project_item', project_id=project.id, item_id=item.id) }}" 
-                                                class="w-10 h-10 flex items-center justify-center rounded-xl bg-surface-active/50 border border-white/10 text-text-muted hover:text-primary transition-all shadow-sm">
+                                            <a aria-label="Edit project item" href="{{ url_for('main.edit_project_item', project_id=project.id, item_id=item.id) }}" 
+                                                class="w-10 h-10 flex items-center justify-center rounded-md bg-surface-active/50 border border-white/10 text-text-muted hover:text-primary transition-all shadow-sm">
                                                 <i data-lucide="edit-3" class="w-5 h-5"></i>
                                             </a>
                                             <form method="POST" action="{{ url_for('main.delete_project_item', project_id=project.id, item_id=item.id) }}" class="m-0" onsubmit="return confirm('Delete this item?');">
-                                                <button type="submit" class="w-10 h-10 flex items-center justify-center rounded-xl bg-surface-active/50 border border-white/10 text-text-muted hover:text-danger transition-all shadow-sm">
+                                                <button aria-label="Delete project item" type="submit" class="w-10 h-10 flex items-center justify-center rounded-md bg-surface-active/50 border border-white/10 text-text-muted hover:text-danger transition-all shadow-sm">
                                                     <i data-lucide="trash-2" class="w-5 h-5"></i>
                                                 </button>
                                             </form>
@@ -278,12 +280,12 @@
                                     </div>
                                     {% set item_progress = (item.total_paid / item.cost * 100) if item.cost > 0 else 0 %}
                                     <div class="w-full bg-surface-active/30 rounded-full h-3 overflow-hidden border border-black/5 p-0.5 shadow-inner">
-                                        <div class="bg-gradient-to-r from-primary via-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(99,102,241,0.3)]" style="width: {{ item_progress }}%"></div>
+                                        <div class="bg-primary h-2 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(99,102,241,0.3)]" style="width: {{ item_progress }}%"></div>
                                     </div>
                                 </div>
                 
                                 <!-- Item Payments History -->
-                                <div class="bg-surface-active/10 rounded-3xl border border-black/5 overflow-hidden">
+                                <div class="bg-surface-active/10 rounded-md border border-black/5 overflow-hidden">
                                     <div class="px-6 py-4 border-b border-black/5 flex items-center justify-between">
                                         <h4 class="text-xs font-black text-text-muted uppercase tracking-[0.2em] m-0">Payments Handled</h4>
                                     </div>
@@ -293,12 +295,12 @@
                                             <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 hover:bg-white/40 transition-all group/pay">
                                                 <div class="flex items-center gap-5 flex-1 min-w-0">
                                                     <label class="relative flex items-center group cursor-pointer shrink-0">
-                                                        <input type="checkbox" onchange="handleTogglePayment(this)"
+                                                        <input aria-label="Mark payment {{ payment.id }} as paid" type="checkbox" onchange="handleTogglePayment(this)"
                                                             data-project-id="{{ project.id }}" 
                                                             data-item-id="{{ item.id }}" 
                                                             data-payment-id="{{ payment.id }}"
                                                             {% if payment.is_paid %}checked{% endif %} class="peer sr-only">
-                                                        <div class="w-8 h-8 rounded-xl border-2 border-primary/20 bg-surface peer-checked:bg-primary peer-checked:border-primary flex items-center justify-center transition-all group-hover:scale-105 shadow-sm">
+                                                        <div class="w-8 h-8 rounded-md border-2 border-primary/20 bg-surface peer-checked:bg-primary peer-checked:border-primary flex items-center justify-center transition-all group-hover:scale-105 shadow-sm">
                                                             <i data-lucide="check" class="w-5 h-5 text-white opacity-0 peer-checked:opacity-100 transition-all"></i>
                                                         </div>
                                                     </label>
@@ -323,9 +325,9 @@
                                                             data-amount="{{ payment.amount }}"
                                                             data-date="{{ payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else '' }}"
                                                             data-description="{{ (payment.description or '')|replace("'", "\\'") }}"
-                                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-primary transition-all"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                                                            aria-label="Edit entry" class="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-primary transition-all"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
                                                         <form method="POST" action="{{ url_for('main.delete_project_item_payment', project_id=project.id, item_id=item.id, payment_id=payment.id) }}" class="m-0" onsubmit="return confirm('Delete this payment record?');">
-                                                            <button type="submit" class="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-danger transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                                            <button aria-label="Delete entry" type="submit" class="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-danger transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                                         </form>
                                                     </div>
                                                 </div>
@@ -340,7 +342,7 @@
                                 </div>
                 
                                 <!-- Add Payment Toggle -->
-                                <details class="group mt-6 bg-surface/40 border border-primary/10 rounded-2xl overflow-hidden shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/20">
+                                <details class="group mt-6 bg-surface/40 border border-primary/10 rounded-md overflow-hidden shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/20">
                                     <summary class="flex justify-between items-center px-6 py-4 cursor-pointer font-black text-sm text-primary uppercase tracking-widest hover:bg-primary/5 transition-all list-none">
                                         <div class="flex items-center gap-3">
                                             <i data-lucide="plus-circle" class="w-5 h-5"></i>
@@ -353,9 +355,9 @@
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                                 <div class="space-y-2">
                                                     <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Amount</label>
-                                                    <div class="flex items-center w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-2xl focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all shadow-sm">
+                                                    <div class="flex items-center w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all shadow-sm">
                                                         <span class="text-primary font-black text-base mr-3">{{ current_user.default_currency }}</span>
-                                                        <input type="number" name="payment_amount" step="0.01" min="0" required placeholder="0.00"
+                                                        <input aria-label="Payment amount" type="number" name="payment_amount" step="0.01" min="0" required placeholder="0.00"
                                                             class="flex-1 w-full bg-transparent text-lg text-text focus:outline-none font-black appearance-none">
                                                     </div>
                                                 </div>
@@ -363,18 +365,18 @@
                                                     <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Date</label>
                                                     <div class="relative h-14">
                                                         <i data-lucide="calendar" class="w-5 h-5 text-text-muted absolute left-5 top-1/2 -translate-y-1/2"></i>
-                                                        <input type="date" name="payment_date" required
-                                                            class="w-full h-full pl-14 pr-5 bg-surface/50 border border-white/10 rounded-2xl text-sm text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 font-black uppercase tracking-widest"
+                                                        <input aria-label="Payment date" type="date" name="payment_date" required
+                                                            class="w-full h-full pl-14 pr-5 bg-surface/50 border border-white/10 rounded-md text-sm text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 font-black uppercase tracking-widest"
                                                             style="padding-left: 3.5rem !important;">
                                                     </div>
                                                 </div>
                                             </div>
                                             <div class="space-y-2">
                                                 <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Description</label>
-                                                <input type="text" name="payment_description" placeholder="Description (e.g., Deposit, Final Installment)"
-                                                    class="w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-2xl text-base font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm">
+                                                <input aria-label="Description" type="text" name="payment_description" placeholder="Description (e.g., Deposit, Final Installment)"
+                                                    class="w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-md text-base font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm">
                                             </div>
-                                            <button type="submit" class="w-full sm:w-auto self-end px-12 py-4 bg-primary text-white text-sm font-black uppercase tracking-widest rounded-2xl hover:bg-primary-hover hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
+                                            <button type="submit" class="w-full sm:w-auto self-end px-12 py-4 bg-primary text-primary-content text-sm font-black uppercase tracking-widest rounded-md hover:bg-primary-hover hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
                                                 Save Payment Record
                                             </button>
                                         </form>
@@ -386,7 +388,7 @@
                     </div>
                     {% else %}
                     <div class="p-20 flex flex-col items-center justify-center text-center">
-                        <div class="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mb-6 relative z-10">
+                        <div class="w-20 h-20 bg-primary/10 rounded-md flex items-center justify-center mb-6 relative z-10">
                             <i data-lucide="layout-list" class="w-10 h-10 text-primary/50"></i>
                         </div>
                         <h4 class="text-xl font-black text-text m-0 mb-2">No Items Tracked</h4>
@@ -400,8 +402,8 @@
 </div>
 
 <!-- Edit Payment Modal -->
-<div id="editPaymentModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xl z-[100] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-    <div class="bg-surface/90 backdrop-blur-2xl w-full max-w-md rounded-3xl border border-white/20 flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
+<div id="editPaymentModal" class="hidden fixed inset-0 bg-slate-900/40 z-[100] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-surface w-full max-w-md rounded-md border border-border flex flex-col shadow-sm overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         <div class="p-6 border-b border-white/10 bg-surface/50 flex items-center justify-between">
             <h3 class="text-xl font-black font-heading m-0 text-text tracking-tight">Edit Payment Record</h3>
             <button onclick="hideEditPaymentModal()" class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text hover:bg-white/10 transition-all">
@@ -413,9 +415,9 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
                     <label class="block text-sm font-black text-text uppercase tracking-widest">Amount</label>
-                    <div class="flex items-center w-full h-12 px-4 bg-surface/50 border border-white/10 rounded-2xl focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all shadow-sm">
+                    <div class="flex items-center w-full h-12 px-4 bg-surface/50 border border-white/10 rounded-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all shadow-sm">
                         <span class="text-primary font-black text-sm mr-2 shrink-0">{{ current_user.default_currency }}</span>
-                        <input type="number" id="edit_payment_amount" name="payment_amount" step="0.01" min="0" required
+                        <input aria-label="Payment amount" type="number" id="edit_payment_amount" name="payment_amount" step="0.01" min="0" required
                             class="flex-1 w-full bg-transparent text-text font-black focus:outline-none text-base appearance-none min-w-0">
                     </div>
                 </div>
@@ -423,23 +425,23 @@
                     <label class="block text-sm font-black text-text uppercase tracking-widest">Date</label>
                     <div class="relative">
                         <i data-lucide="calendar" class="w-5 h-5 text-text-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
-                        <input type="date" id="edit_payment_date" name="payment_date" required
-                            class="w-full h-12 pl-12 pr-4 bg-surface/50 border border-white/10 rounded-2xl text-sm font-black text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary uppercase tracking-wider"
+                        <input aria-label="Payment date" type="date" id="edit_payment_date" name="payment_date" required
+                            class="w-full h-12 pl-12 pr-4 bg-surface/50 border border-white/10 rounded-md text-sm font-black text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary uppercase tracking-wider"
                             style="padding-left: 3rem !important;">
                     </div>
                 </div>
             </div>
             <div class="space-y-2">
                 <label class="block text-sm font-black text-text uppercase tracking-widest">Description</label>
-                <input type="text" id="edit_payment_description" name="payment_description" placeholder="Payment description"
-                    class="w-full h-12 px-4 bg-surface/50 border border-white/10 rounded-2xl text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
+                <input aria-label="Description" type="text" id="edit_payment_description" name="payment_description" placeholder="Payment description"
+                    class="w-full h-12 px-4 bg-surface/50 border border-white/10 rounded-md text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
             </div>
             
             <div class="flex gap-4 mt-4">
-                <button type="button" onclick="hideEditPaymentModal()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-text bg-surface/50 border border-white/10 rounded-2xl hover:bg-surface transition-all active:scale-95 shadow-lg">
+                <button type="button" onclick="hideEditPaymentModal()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-text bg-surface/50 border border-white/10 rounded-md hover:bg-surface transition-all active:scale-95 shadow-lg">
                     Cancel
                 </button>
-                <button type="submit" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-white bg-gradient-to-r from-primary to-indigo-600 rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-xl shadow-primary/20">
+                <button type="submit" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:scale-105 active:scale-95 transition-all shadow-xl shadow-primary/20">
                     Save Changes
                 </button>
             </div>
@@ -448,8 +450,8 @@
 </div>
 
 <!-- Delete Project Dialog -->
-<div id="deleteProjectModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xl z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-    <div class="bg-surface/90 backdrop-blur-2xl w-full max-w-md rounded-3xl border border-white/20 flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
+<div id="deleteProjectModal" class="hidden fixed inset-0 bg-slate-900/60 z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-surface w-full max-w-md rounded-md border border-border flex flex-col shadow-sm overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         <div class="p-8 text-center">
             <div class="w-20 h-20 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-6">
                 <i data-lucide="alert-triangle" class="w-10 h-10 text-danger"></i>
@@ -461,10 +463,10 @@
         </div>
         
         <div class="p-8 bg-surface/50 border-t border-white/10 flex flex-col sm:flex-row gap-4">
-            <button onclick="hideDeleteProjectDialog()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-2xl hover:bg-surface-active transition-all active:scale-95">
+            <button onclick="hideDeleteProjectDialog()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
                 Cancel
             </button>
-            <button onclick="confirmDeleteProject()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-white bg-danger rounded-2xl hover:bg-danger/80 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-danger/20">
+            <button onclick="confirmDeleteProject()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-white bg-danger rounded-md hover:bg-danger/80 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-danger/20">
                 Delete Project
             </button>
         </div>

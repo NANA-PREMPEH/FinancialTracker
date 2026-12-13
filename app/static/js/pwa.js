@@ -21,7 +21,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   // Show install banner
   const banner = document.getElementById('pwaInstallBanner');
   if (banner) {
-    banner.style.display = 'flex';
+    banner.hidden = localStorage.getItem('pwaInstallDismissed') === 'true';
   }
 });
 
@@ -35,7 +35,7 @@ function installApp() {
       deferredPrompt = null;
       const banner = document.getElementById('pwaInstallBanner');
       if (banner) {
-        banner.style.display = 'none';
+        banner.hidden = true;
       }
     });
   }
@@ -44,7 +44,7 @@ function installApp() {
 function dismissInstallBanner() {
   const banner = document.getElementById('pwaInstallBanner');
   if (banner) {
-    banner.style.display = 'none';
+    banner.hidden = true;
   }
   localStorage.setItem('pwaInstallDismissed', 'true');
 }
@@ -54,7 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (localStorage.getItem('pwaInstallDismissed') === 'true') {
     const banner = document.getElementById('pwaInstallBanner');
     if (banner) {
-      banner.style.display = 'none';
+      banner.hidden = true;
     }
   }
 });
@@ -65,6 +65,6 @@ window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
   const banner = document.getElementById('pwaInstallBanner');
   if (banner) {
-    banner.style.display = 'none';
+    banner.hidden = true;
   }
 });

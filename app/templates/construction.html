@@ -3,13 +3,15 @@
 {% block title %}Construction Works - Financial Tracker{% endblock %}
 {% block header_title %}Construction Works{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0">Construction Works</h1>
+        <h1 class="cds-page-title">Construction Works</h1>
         <p class="text-text-muted mt-1 text-sm">Manage construction projects, budgets, and vendors.</p>
     </div>
-    <button onclick="document.getElementById('addProjectModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+    <button onclick="document.getElementById('addProjectModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> New Project
     </button>
 </div>
@@ -17,9 +19,9 @@
 {% if works %}
 <!-- Summary Cards -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
                 <i data-lucide="DollarSign" class="w-6 h-6 text-primary"></i>
             </div>
             <div>
@@ -28,9 +30,9 @@
             </div>
         </div>
     </div>
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-warning/10 flex items-center justify-center">
                 <i data-lucide="CreditCard" class="w-6 h-6 text-warning"></i>
             </div>
             <div>
@@ -39,9 +41,9 @@
             </div>
         </div>
     </div>
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center">
                 <i data-lucide="PiggyBank" class="w-6 h-6 text-success"></i>
             </div>
             <div>
@@ -56,7 +58,7 @@
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     {% for work in works %}
     {% set progress = (work.spent / work.budget * 100) if work.budget > 0 else 0 %}
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+    <div class="cds-panel overflow-hidden hover:shadow-md transition-shadow">
         <div class="p-5 border-b border-border">
             <div class="flex items-start justify-between">
                 <div>
@@ -111,7 +113,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="bg-surface rounded-2xl border border-border shadow-sm p-8 text-center">
+<div class="cds-panel p-8 text-center">
     <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
         <i data-lucide="hard-hat" class="w-8 h-8 text-text-muted"></i>
     </div>
@@ -128,19 +130,19 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="form-control col-span-2">
                     <label class="label"><span class="label-text text-text">Project Name</span></label>
-                    <input type="text" name="project_name" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Project name" type="text" name="project_name" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Budget</span></label>
-                    <input type="number" name="budget" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Budget" type="number" name="budget" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Spent</span></label>
-                    <input type="number" name="spent" step="0.01" value="0" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Spent" type="number" name="spent" step="0.01" value="0" class="input input-bordered bg-surface border-border text-text">
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Status</span></label>
-                    <select name="status" class="select select-bordered bg-surface border-border text-text">
+                    <select aria-label="Status" name="status" class="select select-bordered bg-surface border-border text-text">
                         <option value="planning">Planning</option>
                         <option value="in_progress">In Progress</option>
                         <option value="on_hold">On Hold</option>
@@ -149,12 +151,12 @@
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Location</span></label>
-                    <input type="text" name="location" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Location" type="text" name="location" class="input input-bordered bg-surface border-border text-text">
                 </div>
             </div>
             <div class="form-control mt-4">
                 <label class="label"><span class="label-text text-text">Description</span></label>
-                <textarea name="description" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
+                <textarea aria-label="Description" name="description" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
                 <button type="button" class="btn btn-ghost" onclick="document.getElementById('addProjectModal').close()">Cancel</button>

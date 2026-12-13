@@ -1,8 +1,35 @@
 // Debounced live search for the expenses/transactions page
 (function() {
   var debounceTimer;
+  var latestRequest = 0;
+
+  function renderFilters() {
+    const chips = document.getElementById('filterChips');
+    const form = document.getElementById('filterForm');
+    if (!chips || !form) return;
+    chips.replaceChildren();
+    for (const field of form.querySelectorAll('input:not([type=hidden]),select')) {
+      if (!field.value || !field.labels.length) continue;
+      const value = field.selectedOptions ? field.selectedOptions[0].textContent : field.value;
+      const label = field.labels[0].textContent + ': ' + value;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'cds-tag cds-tag-blue';
+      chip.textContent = label + ' \u00d7';
+      chip.setAttribute('aria-label', 'Remove filter ' + label);
+      chip.onclick = () => {
+        field.value = '';
+        field.focus();
+        liveSearch();
+      };
+      chips.append(chip);
+    }
+  }
+  renderFilters();
 
   function liveSearch() {
+    renderFilters();
+    var request = ++latestRequest;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function() {
       var form = document.getElementById('filterForm');
@@ -14,16 +41,23 @@
       var tbody = document.getElementById('expenseTableBody');
       var countEl = document.getElementById('resultCount');
       var totalEl = document.getElementById('filteredTotal');
+      const loading = document.getElementById("transactionLoading");
+      if (loading) loading.hidden = false;
       if (tbody) {
-        tbody.style.opacity = '0.5';
+        tbody.setAttribute('aria-busy', 'true');
       }
 
       fetch(form.action + '?' + params.toString())
         .then(function(r) { return r.json(); })
         .then(function(data) {
+          if (request !== latestRequest) return;
           if (tbody && data.html !== undefined) {
-            tbody.innerHTML = data.html || '<tr><td colspan="5" class="p-6 text-center text-text-muted">No transactions found matching your filters.</td></tr>';
-            tbody.style.opacity = '1';
+            tbody.innerHTML = data.html.trim();
+            if (!tbody.rows.length) {
+              const cell = tbody.insertRow().insertCell();
+              cell.colSpan = tbody.closest('table').tHead.rows[0].cells.length;
+              cell.append(document.getElementById('emptyTransactions').content.cloneNode(true));
+            }
           }
           if (countEl && data.count !== undefined) {
             countEl.textContent = data.count + ' transaction(s)';
@@ -36,8 +70,13 @@
           }
         })
         .catch(function(err) {
+          if (request !== latestRequest) return;
           console.error('Live search error:', err);
-          if (tbody) tbody.style.opacity = '1';
+        })
+        .finally(function() {
+          if (request !== latestRequest) return;
+          if (loading) loading.hidden = true;
+          if (tbody) tbody.removeAttribute('aria-busy');
         });
     }, 300);
   }

@@ -3,12 +3,14 @@
 {% block title %}Financial Newsletter - Financial Tracker{% endblock %}
 {% block header_title %}Financial Newsletter{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface p-6 rounded-2xl border border-border">
+    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
         <div>
-            <h1 class="text-2xl font-bold text-text m-0 flex items-center gap-2">
+            <h1 class="cds-page-title">
                 <i data-lucide="newspaper" class="w-6 h-6 text-primary"></i> Financial Newsletter
             </h1>
             <p class="text-sm text-text-muted m-0 mt-1">Generate, download, or email your personalized financial report.</p>
@@ -17,7 +19,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Preferences -->
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="settings" class="w-5 h-5 text-text-muted"></i> Preferences
             </h2>
@@ -25,16 +27,16 @@
                 <div>
                     <label class="text-sm font-bold text-text block mb-2">Frequency</label>
                     <div class="space-y-2">
-                        <label class="flex items-center gap-3 p-3 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                            <input type="radio" name="frequency" value="weekly" {{ 'checked' if prefs.frequency == 'weekly' }}
+                        <label class="flex items-center gap-3 p-3 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                            <input aria-label="Weekly 7-day summary" type="radio" name="frequency" value="weekly" {{ 'checked' if prefs.frequency == 'weekly' }}
                                 class="w-4 h-4 accent-primary">
                             <div>
                                 <div class="font-semibold text-text text-sm">Weekly</div>
                                 <div class="text-xs text-text-muted">7-day summary</div>
                             </div>
                         </label>
-                        <label class="flex items-center gap-3 p-3 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                            <input type="radio" name="frequency" value="monthly" {{ 'checked' if prefs.frequency == 'monthly' }}
+                        <label class="flex items-center gap-3 p-3 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                            <input aria-label="Monthly 30-day summary" type="radio" name="frequency" value="monthly" {{ 'checked' if prefs.frequency == 'monthly' }}
                                 class="w-4 h-4 accent-primary">
                             <div>
                                 <div class="font-semibold text-text text-sm">Monthly</div>
@@ -57,8 +59,8 @@
                             ('trends', 'Spending Trends', 'Weekly spending patterns'),
                         ] %}
                         {% for key, label, desc in sections %}
-                        <label class="flex items-start gap-3 p-2.5 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                            <input type="checkbox" name="sections" value="{{ key }}"
+                        <label class="flex items-start gap-3 p-2.5 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                            <input aria-label="{{ label }}" type="checkbox" name="sections" value="{{ key }}"
                                 {{ 'checked' if key in prefs.sections }}
                                 class="w-4 h-4 accent-primary mt-0.5">
                             <div>
@@ -70,7 +72,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-xl hover:bg-surface-hover transition-colors text-sm">
+                <button type="submit" class="w-full px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm">
                     Save Preferences
                 </button>
             </form>
@@ -79,14 +81,14 @@
         <!-- Actions -->
         <div class="lg:col-span-2 space-y-6">
             <!-- Quick Actions -->
-            <div class="bg-surface border border-border rounded-2xl p-6">
+            <div class="cds-panel p-6">
                 <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                     <i data-lucide="zap" class="w-5 h-5 text-warning"></i> Generate Report
                 </h2>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <!-- Preview -->
                     <form method="POST" action="{{ url_for('newsletter.generate_newsletter') }}">
-                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-xl hover:border-primary/50 hover:shadow-md transition-all text-left group">
+                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-md hover:border-primary/50 hover:shadow-md transition-all text-left group">
                             <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
                                 <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
                             </div>
@@ -96,7 +98,7 @@
                     </form>
 
                     <!-- Download PDF -->
-                    <a href="{{ url_for('newsletter.newsletter_download') }}" class="block p-5 bg-background border border-border rounded-xl hover:border-danger/50 hover:shadow-md transition-all text-left group no-underline">
+                    <a href="{{ url_for('newsletter.newsletter_download') }}" class="block p-5 bg-background border border-border rounded-md hover:border-danger/50 hover:shadow-md transition-all text-left group no-underline">
                         <div class="w-10 h-10 rounded-lg bg-danger/10 flex items-center justify-center mb-3 group-hover:bg-danger/20 transition-colors">
                             <i data-lucide="file-down" class="w-5 h-5 text-danger"></i>
                         </div>
@@ -106,7 +108,7 @@
 
                     <!-- Email -->
                     <form method="POST" action="{{ url_for('newsletter.newsletter_email') }}">
-                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-xl hover:border-success/50 hover:shadow-md transition-all text-left group">
+                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-md hover:border-success/50 hover:shadow-md transition-all text-left group">
                             <div class="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center mb-3 group-hover:bg-success/20 transition-colors">
                                 <i data-lucide="mail" class="w-5 h-5 text-success"></i>
                             </div>
@@ -118,7 +120,7 @@
             </div>
 
             <!-- What's Included -->
-            <div class="bg-surface border border-border rounded-2xl p-6">
+            <div class="cds-panel p-6">
                 <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                     <i data-lucide="list-checks" class="w-5 h-5 text-success"></i> Report Contents
                 </h2>
@@ -134,7 +136,7 @@
                         'debts': 'Debt Status', 'investments': 'Investment Portfolio', 'trends': 'Spending Trends'
                     } %}
                     {% for s in prefs.sections %}
-                    <div class="flex items-center gap-3 p-3 bg-background border border-border rounded-xl">
+                    <div class="flex items-center gap-3 p-3 bg-background border border-border rounded-md">
                         <i data-lucide="{{ section_icons.get(s, 'check') }}" class="w-4 h-4 text-primary shrink-0"></i>
                         <span class="text-sm font-semibold text-text">{{ section_labels.get(s, s) }}</span>
                     </div>
@@ -143,7 +145,7 @@
             </div>
 
             <!-- Report Info -->
-            <div class="bg-surface border border-border rounded-2xl p-6">
+            <div class="cds-panel p-6">
                 <h2 class="text-lg font-bold text-text mb-3 flex items-center gap-2">
                     <i data-lucide="info" class="w-5 h-5 text-primary"></i> About Reports
                 </h2>

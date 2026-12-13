@@ -3,16 +3,18 @@
 {% block title %}{{ category.name }} Projects & Profit - Financial Tracker{% endblock %}
 {% block header_title %}{{ category.name }} Category{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-8">
     
     <!-- Category Header Banner -->
-    <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl p-8 sm:p-10 relative overflow-hidden group">
-        <div class="absolute inset-0 bg-gradient-to-br from-primary/15 via-transparent to-purple-500/10 pointer-events-none"></div>
+    <div class="bg-surface rounded-md border border-border shadow-sm p-8 sm:p-10 relative overflow-hidden group">
+
         <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
             <div>
                 <div class="flex items-center gap-3 mb-2">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary to-purple-600 flex items-center justify-center text-white shadow-lg">
+                    <div class="w-12 h-12 rounded-md bg-primary flex items-center justify-center text-white shadow-lg">
                         {% if category.name == 'Coconut' %}
                         <i data-lucide="palmtree" class="w-6 h-6"></i>
                         {% elif category.name == 'Electric Lunch Box' %}
@@ -25,7 +27,7 @@
                     </div>
                     <div>
                         <span class="text-[10px] font-black uppercase tracking-widest text-primary block">Project Category Portfolio</span>
-                        <h1 class="text-3xl sm:text-4xl font-black font-heading text-text m-0 tracking-tight">{{ category.name }}</h1>
+                        <h1 class="cds-page-title">{{ category.name }}</h1>
                     </div>
                 </div>
                 {% if category.description %}
@@ -34,13 +36,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <a href="{{ url_for('main.projects') }}" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-xl hover:bg-surface transition-all active:scale-95 shadow-sm text-sm">
+                <a href="{{ url_for('main.projects') }}" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-md hover:bg-surface transition-all active:scale-95 shadow-sm text-sm">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> All Projects
                 </a>
-                <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary/10 border border-primary/30 text-primary font-black rounded-xl hover:bg-primary hover:text-white transition-all active:scale-95 shadow-sm text-sm">
+                <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary/10 border border-primary/30 text-primary font-black rounded-md hover:bg-primary hover:text-white transition-all active:scale-95 shadow-sm text-sm">
                     <i data-lucide="receipt" class="w-4 h-4"></i> + Add Expense
                 </button>
-                <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-black text-sm shadow-lg shadow-primary/20">
+                <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md font-black text-sm shadow-lg shadow-primary/20">
                     <i data-lucide="plus" class="w-4 h-4"></i> Add Project
                 </a>
             </div>
@@ -50,7 +52,7 @@
     <!-- Quick Stats Grid -->
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <!-- Realized Profit As At Today -->
-        <div class="col-span-2 sm:col-span-1 lg:col-span-1 {% if profit_as_of_today >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} backdrop-blur-xl rounded-2xl border p-5 shadow-xl flex flex-col justify-between">
+        <div class="col-span-2 sm:col-span-1 lg:col-span-1 {% if profit_as_of_today >= 0 %}bg-success/10 border-success/20{% else %}bg-danger/10 border-danger/20{% endif %} rounded-md border p-5 shadow-sm flex flex-col justify-between">
             <span class="text-[10px] font-black {% if profit_as_of_today >= 0 %}text-success/80{% else %}text-danger/80{% endif %} uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <i data-lucide="{% if profit_as_of_today >= 0 %}trending-up{% else %}trending-down{% endif %}" class="w-3.5 h-3.5"></i> Total {{ 'Profit' if profit_as_of_today >= 0 else 'Loss' }} as at Today
             </span>
@@ -63,7 +65,7 @@
         </div>
 
         <!-- Total Income Received -->
-        <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col justify-between">
+        <div class="bg-surface rounded-md border border-border p-5 shadow-sm flex flex-col justify-between">
             <span class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <i data-lucide="arrow-down-left" class="w-3.5 h-3.5 text-success"></i> Received Income
             </span>
@@ -76,7 +78,7 @@
         </div>
 
         <!-- Total Project Items Paid -->
-        <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col justify-between">
+        <div class="bg-surface rounded-md border border-border p-5 shadow-sm flex flex-col justify-between">
             <span class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-danger"></i> Project Items Paid
             </span>
@@ -89,7 +91,7 @@
         </div>
 
         <!-- Operational Expenses -->
-        <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col justify-between">
+        <div class="bg-surface rounded-md border border-border p-5 shadow-sm flex flex-col justify-between">
             <span class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <i data-lucide="receipt" class="w-3.5 h-3.5 text-warning"></i> Operational Expenses
             </span>
@@ -102,7 +104,7 @@
         </div>
 
         <!-- Total Projects Count -->
-        <div class="bg-surface/40 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col justify-between">
+        <div class="bg-surface rounded-md border border-border p-5 shadow-sm flex flex-col justify-between">
             <span class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-primary"></i> Total Projects
             </span>
@@ -123,8 +125,8 @@
         </div>
 
         {% if monthly_profits %}
-        <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden">
-            <div class="overflow-x-auto">
+        <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+            <div tabindex="0" class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-white/10 bg-surface/50 text-[10px] font-black uppercase tracking-widest text-text-muted">
@@ -143,7 +145,7 @@
                             <td class="py-4 px-6 text-right font-black text-danger">{{ current_user.default_currency }} {{ "{:,.2f}".format(month.project_expenses) }}</td>
                             <td class="py-4 px-6 text-right font-black text-warning">{{ current_user.default_currency }} {{ "{:,.2f}".format(month.operational_expenses) }}</td>
                             <td class="py-4 px-6 text-right">
-                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-black font-heading {% if month.profit >= 0 %}bg-success/10 text-success border border-success/20{% else %}bg-danger/10 text-danger border border-danger/20{% endif %}">
+                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-black font-heading {% if month.profit >= 0 %}bg-success/10 text-success border border-success/20{% else %}bg-danger/10 text-danger border border-danger/20{% endif %}">
                                     <i data-lucide="{% if month.profit >= 0 %}trending-up{% else %}trending-down{% endif %}" class="w-3.5 h-3.5"></i>
                                     {{ current_user.default_currency }} {{ "{:,.2f}".format(month.profit|abs) }}
                                 </span>
@@ -155,7 +157,7 @@
             </div>
         </div>
         {% else %}
-        <div class="text-center py-8 px-6 bg-surface/20 border border-dashed border-white/10 rounded-2xl text-text-muted text-xs">
+        <div class="text-center py-8 px-6 bg-surface/20 border border-dashed border-white/10 rounded-md text-text-muted text-xs">
             No paid project payments or operational expenses have been recorded for this category yet.
         </div>
         {% endif %}
@@ -175,8 +177,8 @@
         </div>
 
         {% if projects %}
-        <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden">
-            <div class="overflow-x-auto">
+        <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+            <div tabindex="0" class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-white/10 bg-surface/50 text-[10px] font-black uppercase tracking-widest text-text-muted">
@@ -227,7 +229,7 @@
 
                             <!-- Current Profit -->
                             <td class="py-4 px-6 text-right">
-                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-black font-heading {% if p_profit >= 0 %}bg-success/10 text-success border border-success/20{% else %}bg-danger/10 text-danger border border-danger/20{% endif %}">
+                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-black font-heading {% if p_profit >= 0 %}bg-success/10 text-success border border-success/20{% else %}bg-danger/10 text-danger border border-danger/20{% endif %}">
                                     <i data-lucide="{% if p_profit >= 0 %}trending-up{% else %}trending-down{% endif %}" class="w-3.5 h-3.5"></i>
                                     {{ current_user.default_currency }} {{ "{:,.2f}".format(p_profit|abs) }}
                                 </span>
@@ -258,11 +260,11 @@
             </div>
         </div>
         {% else %}
-        <div class="text-center py-12 px-6 bg-surface/30 border border-dashed border-white/10 rounded-3xl">
+        <div class="text-center py-12 px-6 bg-surface/30 border border-dashed border-white/10 rounded-md">
             <i data-lucide="folder-plus" class="w-12 h-12 text-text-muted mx-auto mb-3 opacity-40"></i>
             <h3 class="text-base font-black text-text mb-1">No Projects in {{ category.name }}</h3>
             <p class="text-xs text-text-muted mb-4 max-w-sm mx-auto">Create a new project assigned to this category to start tracking individual profits.</p>
-            <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black">
+            <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-black">
                 <i data-lucide="plus" class="w-4 h-4"></i> Create Project in {{ category.name }}
             </a>
         </div>
@@ -280,18 +282,18 @@
                 </h2>
                 <p class="text-xs text-text-muted mt-0.5 font-medium">Log and manage category-wide expenses (shipping, storage, packaging, supplies, etc.).</p>
             </div>
-            <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary/10 border border-primary/30 text-xs font-black text-primary rounded-xl hover:bg-primary hover:text-white transition-all shadow-sm">
+            <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary/10 border border-primary/30 text-xs font-black text-primary rounded-md hover:bg-primary hover:text-white transition-all shadow-sm">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> + Add Category Expense
             </button>
         </div>
 
         {% if category_expenses %}
-        <div class="bg-surface/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-xl overflow-hidden divide-y divide-white/5">
+        <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden divide-y divide-white/5">
             {% for exp in category_expenses %}
             <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-surface/30 transition-colors">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-warning/10 text-warning flex items-center justify-center">
+                        <span class="w-8 h-8 rounded-md bg-warning/10 text-warning flex items-center justify-center">
                             <i data-lucide="package" class="w-4 h-4"></i>
                         </span>
                         <div>
@@ -328,7 +330,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <div class="text-center py-8 px-6 bg-surface/20 border border-dashed border-white/10 rounded-2xl text-text-muted text-xs">
+        <div class="text-center py-8 px-6 bg-surface/20 border border-dashed border-white/10 rounded-md text-text-muted text-xs">
             No operational expenses logged for this category yet.
         </div>
         {% endif %}
@@ -338,11 +340,11 @@
 <!-- ========================================================================= -->
 <!-- MODAL: ADD CATEGORY OPERATIONAL EXPENSE -->
 <!-- ========================================================================= -->
-<div id="categoryExpenseModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xl z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-    <div class="bg-surface/95 backdrop-blur-2xl w-full max-w-lg rounded-3xl border border-white/20 flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
+<div id="categoryExpenseModal" class="hidden fixed inset-0 bg-slate-900/60 z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-surface w-full max-w-lg rounded-md border border-border flex flex-col shadow-sm overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         <div class="p-6 border-b border-white/10 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                     <i data-lucide="receipt" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -362,7 +364,7 @@
             <div class="space-y-2">
                 <label for="expense_name" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Expense Title / Item Name</label>
                 <input type="text" id="expense_name" name="expense_name" required placeholder="e.g., Cargo Transport, Packaging Material"
-                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
             </div>
 
             <!-- Amount & Date -->
@@ -370,13 +372,13 @@
                 <div class="space-y-2">
                     <label for="modal_amount" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Amount ({{ current_user.default_currency }})</label>
                     <input type="number" step="0.01" min="0.01" id="modal_amount" name="amount" required placeholder="0.00"
-                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
 
                 <div class="space-y-2">
                     <label for="modal_date" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Date</label>
                     <input type="date" id="modal_date" name="date"
-                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
             </div>
 
@@ -384,7 +386,7 @@
             <div class="space-y-2">
                 <label for="modal_wallet_id" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Funding Wallet (Optional)</label>
                 <select id="modal_wallet_id" name="wallet_id"
-                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                     <option value="">-- None / External Fund --</option>
                     {% for wallet in wallets %}
                     <option value="{{ wallet.id }}">{{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})</option>
@@ -396,15 +398,15 @@
             <div class="space-y-2">
                 <label for="modal_notes" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Notes (Optional)</label>
                 <textarea id="modal_notes" name="notes" rows="2" placeholder="Receipt notes..."
-                    class="w-full p-3 bg-surface/30 border border-white/10 rounded-xl text-text text-sm font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"></textarea>
+                    class="w-full p-3 bg-surface/30 border border-white/10 rounded-md text-text text-sm font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"></textarea>
             </div>
 
             <!-- Submit -->
             <div class="flex gap-3 pt-4 border-t border-white/10">
-                <button type="button" onclick="closeCategoryExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-xl hover:bg-surface-active transition-all active:scale-95">
+                <button type="button" onclick="closeCategoryExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
                     Cancel
                 </button>
-                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-gradient-to-r from-primary to-purple-600 rounded-xl hover:opacity-95 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:opacity-95 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Save Expense
                 </button>
             </div>
@@ -415,11 +417,11 @@
 <!-- ========================================================================= -->
 <!-- MODAL: EDIT CATEGORY OPERATIONAL EXPENSE -->
 <!-- ========================================================================= -->
-<div id="editExpenseModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xl z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-    <div class="bg-surface/95 backdrop-blur-2xl w-full max-w-lg rounded-3xl border border-white/20 flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
+<div id="editExpenseModal" class="hidden fixed inset-0 bg-slate-900/60 z-[110] flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-surface w-full max-w-lg rounded-md border border-border flex flex-col shadow-sm overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         <div class="p-6 border-b border-white/10 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                     <i data-lucide="edit-3" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -439,7 +441,7 @@
             <div class="space-y-2">
                 <label for="edit_expense_name" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Expense Title / Item Name</label>
                 <input type="text" id="edit_expense_name" name="expense_name" required
-                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
             </div>
 
             <!-- Amount & Date -->
@@ -447,13 +449,13 @@
                 <div class="space-y-2">
                     <label for="edit_amount" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Amount ({{ current_user.default_currency }})</label>
                     <input type="number" step="0.01" min="0.01" id="edit_amount" name="amount" required
-                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
 
                 <div class="space-y-2">
                     <label for="edit_date" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Date</label>
                     <input type="date" id="edit_date" name="date"
-                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                        class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
             </div>
 
@@ -461,7 +463,7 @@
             <div class="space-y-2">
                 <label for="edit_wallet_id" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Funding Wallet</label>
                 <select id="edit_wallet_id" name="wallet_id"
-                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-xl text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                    class="w-full h-12 px-4 bg-surface/30 border border-white/10 rounded-md text-text font-bold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                     <option value="">-- None / External Fund --</option>
                     {% for wallet in wallets %}
                     <option value="{{ wallet.id }}">{{ wallet.name }} ({{ wallet.currency }} {{ "{:,.2f}".format(wallet.balance) }})</option>
@@ -473,15 +475,15 @@
             <div class="space-y-2">
                 <label for="edit_notes" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Notes</label>
                 <textarea id="edit_notes" name="notes" rows="2"
-                    class="w-full p-3 bg-surface/30 border border-white/10 rounded-xl text-text text-sm font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"></textarea>
+                    class="w-full p-3 bg-surface/30 border border-white/10 rounded-md text-text text-sm font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"></textarea>
             </div>
 
             <!-- Submit -->
             <div class="flex gap-3 pt-4 border-t border-white/10">
-                <button type="button" onclick="closeEditExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-xl hover:bg-surface-active transition-all active:scale-95">
+                <button type="button" onclick="closeEditExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
                     Cancel
                 </button>
-                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-xl hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Update Expense
                 </button>
             </div>
@@ -492,7 +494,7 @@
 <script>
 // Add Modal
 const categoryExpenseModal = document.getElementById('categoryExpenseModal');
-const categoryExpenseModalContent = categoryExpenseModal ? categoryExpenseModal.querySelector('.bg-surface\\/95') : null;
+const categoryExpenseModalContent = categoryExpenseModal ? categoryExpenseModal.firstElementChild : null;
 
 function openCategoryExpenseModal(categoryId = null, categoryName = '') {
     if (!categoryExpenseModal) return;
@@ -523,7 +525,7 @@ function closeCategoryExpenseModal() {
 
 // Edit Modal
 const editExpenseModal = document.getElementById('editExpenseModal');
-const editExpenseModalContent = editExpenseModal ? editExpenseModal.querySelector('.bg-surface\\/95') : null;
+const editExpenseModalContent = editExpenseModal ? editExpenseModal.firstElementChild : null;
 
 function openEditExpenseModal(id, name, amount, date, categoryId, walletId, notes) {
     if (!editExpenseModal) return;

@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import math
 from datetime import datetime, timedelta
 
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
@@ -267,6 +268,11 @@ def import_transactions():
     default_cat = next((c for c in user_categories if c.name.lower() == 'other'), None) or (
         user_categories[0] if user_categories else None
     )
+    if not default_cat:
+        default_cat=Category(user_id=current_user.id,name='Other',is_custom=True)
+        db.session.add(default_cat)
+        db.session.flush()
+        user_categories.append(default_cat)
 
     try:
         # Parse file
@@ -287,6 +293,8 @@ def import_transactions():
         categorized = 0
 
         for i, txn in enumerate(transactions):
+            if not math.isfinite(txn['amount']) or not txn['amount']:
+                raise ValueError('Imported transaction amounts must be finite and nonzero.')
             if i in duplicate_indices:
                 skipped += 1
                 continue

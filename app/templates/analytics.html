@@ -1,455 +1,309 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, notification %}
 
 {% block title %}Analytics - Financial Tracker{% endblock %}
-{% block header_title %}Analytics & Insights{% endblock %}
+{% block header_context %}Insights &middot; Analytics{% endblock %}
+
+{% block page_header %}
+{% call page_header('Analytics & Insights', subtitle='Visual breakdown of your financial health and spending patterns. All live analytics amounts on this page are shown in GHS equivalent after conversion.', badge=active_scope|title) %}
+    <div class="inline-flex border border-[var(--cds-border-subtle)] rounded-sm overflow-hidden bg-[var(--cds-layer-01)]">
+        <a href="{{ url_for('main.export_csv', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)]">CSV</a>
+        <a href="{{ url_for('main.export_excel', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)]">Excel</a>
+        <a href="{{ url_for('main.export_pdf', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)]">PDF</a>
+    </div>
+    <a href="{{ url_for('finance_controls.review') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Classifications &amp; Periods</a>
+    <a href="{{ url_for('planning.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Cash Planning</a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+<form method="get" class="cds-tile mb-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0">Analytics & Insights</h1>
-        <p class="text-text-muted mt-1 text-sm">Visual breakdown of your financial health and spending patterns.</p>
-        <p class="text-text-muted mt-2 text-xs">All live analytics amounts on this page are shown in GHS equivalent after currency conversion.</p>
+        <label for="scope" class="cds-label">Financial view</label>
+        <select id="scope" name="scope" onchange="this.form.submit()" class="cds-input">
+            <option value="personal" {% if active_scope == 'personal' %}selected{% endif %}>Personal</option>
+            <option value="projects" {% if active_scope == 'projects' %}selected{% endif %}>Projects</option>
+            <option value="combined" {% if active_scope == 'combined' %}selected{% endif %}>Combined</option>
+            <option value="unclassified" {% if active_scope == 'unclassified' %}selected{% endif %}>Unclassified</option>
+        </select>
     </div>
-</div>
+    <div {% if active_scope != 'projects' %}style="display:none"{% endif %}>
+        <label for="project_id" class="cds-label">Project</label>
+        <select id="project_id" name="project_id" onchange="this.form.submit()" class="cds-input">
+            <option value="">All projects</option>
+            {% for project in projects %}<option value="{{ project.id }}" {% if selected_project_id == project.id %}selected{% endif %}>{{ project.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="flex justify-end md:col-start-3">
+        <a href="{{ url_for('main.analytics_drilldown', scope=active_scope, project_id=selected_project_id, format='html') }}" class="cds-btn cds-btn-primary w-full md:w-auto">
+            <i data-lucide="search" class="w-4 h-4"></i> View calculation details
+        </a>
+    </div>
+</form>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <!-- Category Breakdown -->
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm flex flex-col">
-        <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-            <i data-lucide="pie-chart" class="w-5 h-5 text-primary"></i> Spending by Category
-        </h3>
-        <div class="relative flex-1 min-h-[300px]">
-            <canvas id="categoryChart"></canvas>
+{% if unclassified_count %}
+    {% call notification('', tone='warning', title='Unclassified transactions') %}
+        <a href="{{ url_for('finance_controls.review') }}" class="font-semibold underline">{{ unclassified_count }} transactions need classification</a>. Review them to include their amounts in Personal or Projects totals.
+    {% endcall %}
+{% endif %}
+<p class="text-xs text-[var(--cds-text-helper)] mb-5">Scoped reports use detailed transaction records. Historical summary-only periods cannot be split by scope until their underlying transactions are available.</p>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+    {% call card(title='Spending by Category', subtitle='Click a segment to drill down') %}
+        <div class="relative min-h-[290px]">
+            <canvas id="categoryChart" role="img" aria-label="Spending by category; transaction values are available in the category table below"></canvas>
         </div>
-    </div>
+    {% endcall %}
 
-    <!-- Monthly Trend -->
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm flex flex-col">
-        <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-            <i data-lucide="trending-up" class="w-5 h-5 text-primary"></i> Monthly Trend
-        </h3>
-        <div class="relative flex-1 min-h-[300px]">
-            <canvas id="trendChart"></canvas>
+    {% call card(title='Monthly Trend', subtitle=(active_scope|title if scoped_trends else 'Account-wide') ~ ' ? Last 6 months',
+                 action_label=('Show account-wide trends' if scoped_trends else 'Show scoped trends'),
+                 action_href=url_for('main.analytics', scope=active_scope, project_id=selected_project_id, trends=('account' if scoped_trends else 'scoped'))) %}
+        <div class="relative min-h-[290px]">
+            <canvas id="trendChart" role="img" aria-label="Monthly income and spending trend; values are available in the monthly table below"></canvas>
         </div>
-    </div>
+    {% endcall %}
 </div>
 
-<!-- Yearly Trend (12 months) -->
-<div class="bg-surface rounded-2xl p-6 border border-border shadow-sm mb-8">
-    <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-        <i data-lucide="bar-chart-2" class="w-5 h-5 text-primary"></i> Yearly Trend (Last 12 Months)
-    </h3>
-    <div class="relative min-h-[300px]">
-        <canvas id="yearlyTrendChart"></canvas>
-    </div>
+<div class="mb-5">
+    {% call card(title='Yearly Trend (Last 12 Months)', subtitle=(active_scope|title if scoped_trends else 'Account-wide') ~ ' income and expenses') %}
+        <div class="relative min-h-[290px]">
+            <canvas id="yearlyTrendChart" role="img" aria-label="Yearly cash-flow trend; values are available in the annual table below"></canvas>
+        </div>
+    {% endcall %}
 </div>
 
-<!-- Monthly Breakdown Table -->
-<div class="bg-surface rounded-2xl p-6 border border-border shadow-sm mb-8">
-    <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-        <i data-lucide="list-ordered" class="w-5 h-5 text-primary"></i> Monthly Breakdown (Last 12 Months)
-    </h3>
-    <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-            <thead>
-                <tr class="bg-surface-active/50 border-b border-border">
-                    <th class="p-4 text-sm font-semibold text-text-muted">Month</th>
-                    <th class="p-4 text-sm font-semibold text-text-muted text-right">Income (Total / Actual)</th>
-                    <th class="p-4 text-sm font-semibold text-text-muted text-right">Expenses</th>
-                    <th class="p-4 text-sm font-semibold text-text-muted text-right">Project Profit</th>
-                    <th class="p-4 text-sm font-semibold text-text-muted text-right">Overall Net Flow</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-border">
-                {% for item in yearly_data %}
-                <tr class="hover:bg-surface-hover/50 transition-colors">
-                    <td class="p-4 font-bold text-text">{{ item.month }}</td>
-                    <td class="p-4 font-medium text-success text-right whitespace-nowrap">
-                        <div class="flex flex-col items-end">
-                            <span>GHS {{ "{:,.2f}".format(item.income) }}</span>
-                            <span class="text-[10px] text-text-muted italic">Act: {{ "{:,.2f}".format(item.actual_income) }}</span>
-                        </div>
-                    </td>
-                    <td class="p-4 font-medium text-danger text-right whitespace-nowrap">
-                        <div class="flex flex-col items-end">
-                            <span>GHS {{ "{:,.2f}".format(item.actual_expense) }}</span>
-                            <span class="text-[10px] text-text-muted italic">Gross: {{ "{:,.2f}".format(item.expense) }}</span>
-                        </div>
-                    </td>
-                    <td class="p-4 text-right whitespace-nowrap">
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-sm font-bold {{ 'bg-success/10 text-success' if item.project_profit >= 0 else 'bg-danger/10 text-danger' }}">
-                            {{ "{:,.2f}".format(item.project_profit) }}
-                        </span>
-                    </td>
-                    <td class="p-4 text-right whitespace-nowrap">
-                        {% set actual_diff = item.actual_income - item.actual_expense %}
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-sm font-bold {{ 'bg-success/10 text-success' if actual_diff >= 0 else 'bg-danger/10 text-danger' }}">
-                            {{ "{:,.2f}".format(actual_diff) }}
-                        </span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <!-- Annual Overview (All Years) -->
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm flex flex-col">
-        <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-            <i data-lucide="calendar" class="w-5 h-5 text-primary"></i> Annual Overview
-        </h3>
-        <div class="overflow-x-auto flex-1">
-            <table class="w-full text-left border-collapse">
+<div class="mb-5">
+    {% call card(title='Monthly Breakdown (Account-wide, Last 12 Months)') %}
+        {% if historical_report_rates %}
+            <p class="text-xs text-[var(--cds-text-helper)] mb-3">Foreign-currency figures for selected 2026 months use rates inferred from your historical report.</p>
+        {% endif %}
+        <div tabindex="0" class="cds-table-wrap">
+            <table class="cds-table">
                 <thead>
-                    <tr class="bg-surface-active/50 border-b border-border">
-                        <th class="p-4 text-sm font-semibold text-text-muted">Year</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right">Income</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right">Expenses</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right">Net Flow</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right">Actual Net</th>
+                    <tr>
+                        <th>Month</th>
+                        <th class="text-right">Income (Total / Actual)</th>
+                        <th class="text-right">Expenses</th>
+                        <th class="text-right">Project Profit</th>
+                        <th class="text-right">Personal Profit</th>
+                        <th class="text-right">Overall Net Flow</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-border">
-                    {% for year_data in annual_data %}
-                    <tr class="hover:bg-surface-hover/50 transition-colors">
-                        <td class="p-4 font-bold text-text">{{ year_data.year }}</td>
-                        <td class="p-4 font-medium text-success text-right whitespace-nowrap">
-                            <div class="flex flex-col items-end">
-                                <span>GHS {{ "{:,.2f}".format(year_data.income) }}</span>
-                                <span class="text-[10px] text-text-muted italic">Act: {{ "{:,.2f}".format(year_data.actual_income) }}</span>
-                            </div>
+                <tbody>
+                    {% for item in monthly_breakdown %}
+                    <tr id="month-{{ item.start }}">
+                        <td class="font-semibold">{{ item.month }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums text-[var(--cds-support-success-text)]">
+                            <div class="font-medium">GHS {{ "{:,.2f}".format(item.income) }}</div>
+                            <div class="text-[11px] text-[var(--cds-text-helper)]">Act: {{ "{:,.2f}".format(item.actual_income) }}</div>
                         </td>
-                        <td class="p-4 font-medium text-danger text-right whitespace-nowrap">
-                            <div class="flex flex-col items-end">
-                                <span>GHS {{ "{:,.2f}".format(year_data.actual_expense) }}</span>
-                                <span class="text-[10px] text-text-muted italic">Gross: {{ "{:,.2f}".format(year_data.expense) }}</span>
-                            </div>
+                        <td class="text-right whitespace-nowrap tabular-nums text-[var(--cds-support-error-text)]">
+                            <div class="font-medium">GHS {{ "{:,.2f}".format(item.actual_expense) }}</div>
+                            <div class="text-[11px] text-[var(--cds-text-helper)]">Gross: {{ "{:,.2f}".format(item.expense) }}</div>
                         </td>
-                        <td class="p-4 text-right whitespace-nowrap">
-                            {% set diff = year_data.income - year_data.expense %}
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ 'bg-success/10 text-success' if diff >= 0 else 'bg-danger/10 text-danger' }}">
-                                {{ "{:,.2f}".format(diff) }}
-                            </span>
+                        <td class="text-right whitespace-nowrap tabular-nums">
+                            <a href="{{ url_for('main.analytics_drilldown',scope='projects',metric='project_profit',start=item.start,end=item.end,format='html') }}" class="cds-tag {{ 'cds-tag-green' if item.project_profit >= 0 else 'cds-tag-red' }} font-semibold underline">
+                                {{ "{:,.2f}".format(item.project_profit) }}
+                            </a>
                         </td>
-                        <td class="p-4 text-right whitespace-nowrap">
-                            {% set actual_diff = year_data.actual_income - year_data.actual_expense %}
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-sm font-bold {{ 'bg-success/10 text-success' if actual_diff >= 0 else 'bg-danger/10 text-danger' }}">
-                                {{ "{:,.2f}".format(actual_diff) }}
-                            </span>
+                        {% set actual_diff = item.actual_income - item.actual_expense %}
+                        {% set personal_profit = actual_diff|round(2) - item.project_profit|round(2) %}
+                        <td class="text-right whitespace-nowrap tabular-nums">
+                            <span class="cds-tag {{ 'cds-tag-green' if personal_profit >= 0 else 'cds-tag-red' }} font-semibold">{{ "{:,.2f}".format(personal_profit) }}</span>
+                        </td>
+                        <td class="text-right whitespace-nowrap tabular-nums">
+                            <span class="cds-tag {{ 'cds-tag-green' if actual_diff >= 0 else 'cds-tag-red' }} font-semibold">{{ "{:,.2f}".format(actual_diff) }}</span>
                         </td>
                     </tr>
                     {% endfor %}
-                    {% if not annual_data %}
-                    <tr>
-                        <td colspan="4" class="p-8 text-center text-text-muted">No historical data available.</td>
-                    </tr>
-                    {% endif %}
                 </tbody>
             </table>
         </div>
+    {% endcall %}
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div id="annual-overview">
+        {% call card(title='Annual Overview', subtitle='Account-wide totals including saved historical summaries') %}
+            <div tabindex="0" class="cds-table-wrap">
+                <table class="cds-table">
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th class="text-right">Income</th>
+                            <th class="text-right">Expenses</th>
+                            <th class="text-right">Net Flow</th>
+                            <th class="text-right">Actual Net</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for year_data in annual_data %}
+                        <tr>
+                            <td class="font-semibold">{{ year_data.year }}{% if year_data.historical %}<small class="block text-[11px] font-normal text-[var(--cds-text-helper)]">Includes saved history</small>{% endif %}</td>
+                            <td class="text-right whitespace-nowrap tabular-nums text-[var(--cds-support-success-text)]">GHS {{ "{:,.2f}".format(year_data.income) }}
+                                <small class="block italic">Act: {{ "{:,.2f}".format(year_data.actual_income) }}</small>
+                            </td>
+                            <td class="text-right whitespace-nowrap tabular-nums text-[var(--cds-support-error-text)]">GHS {{ "{:,.2f}".format(year_data.actual_expense) }}
+                                <small class="block italic">Gross: {{ "{:,.2f}".format(year_data.expense) }}</small>
+                            </td>
+                            {% set net = year_data.income - year_data.expense %}
+                            {% set actual_net = year_data.actual_income - year_data.actual_expense %}
+                            {% for value in (net, actual_net) %}
+                            <td class="text-right whitespace-nowrap tabular-nums {{ 'font-semibold' if loop.last }} {{ 'text-[var(--cds-support-success-text)]' if value >= 0 else 'text-[var(--cds-support-error-text)]' }}">{{ "{:,.2f}".format(value) }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="p-6 text-center text-xs text-[var(--cds-text-helper)]">No historical data available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endcall %}
     </div>
 
-    <!-- Category Details Table -->
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm flex flex-col">
-        <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
-            <i data-lucide="list" class="w-5 h-5 text-primary"></i> Category Breakdown
-        </h3>
-        <div class="overflow-x-auto flex-1">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-surface-active/50 border-b border-border">
-                        <th class="p-4 text-sm font-semibold text-text-muted">Category</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right">Total Spent</th>
-                        <th class="p-4 text-sm font-semibold text-text-muted text-right w-1/3">% of Total</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    {% set total = category_data|sum(attribute=2) %}
-                    {% for cat_name, cat_icon, amount in category_data %}
-                    <tr class="hover:bg-surface-hover/50 transition-colors">
-                        <td class="p-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-surface-active flex items-center justify-center text-xl shrink-0 border border-border">
-                                    {{ cat_icon }}
+    <div>
+        {% call card(title='Category Breakdown', subtitle='Click any category to inspect underlying transactions') %}
+            <div tabindex="0" class="cds-table-wrap">
+                <table class="cds-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-right">Total Spent</th>
+                            <th class="text-right w-1/3">% of Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set total = category_data|sum(attribute=2) %}
+                        {% for cat_name, cat_icon, amount in category_data %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <span>{{ cat_icon }}</span>
+                                    <a class="font-medium hover:underline" href="{{ url_for('main.analytics_drilldown',scope=active_scope,project_id=selected_project_id,category_id=category_ids[loop.index0],format='html') }}">{{ cat_name }}</a>
                                 </div>
-                                <span class="font-medium text-text">{{ cat_name }}</span>
-                            </div>
-                        </td>
-                        <td class="p-4 font-bold text-text text-right whitespace-nowrap">GHS {{ "%.2f"|format(amount) }}</td>
-                        <td class="p-4">
-                            <div class="flex items-center justify-end gap-3">
-                                <span class="text-sm font-medium text-text-muted w-12 text-right">{{ "%.1f"|format((amount / total * 100) if total > 0 else 0) }}%</span>
-                                <div class="w-24 h-2 bg-surface-active rounded-full overflow-hidden shrink-0 border border-border/50">
-                                    {% set percentage = (amount / total * 100) if total > 0 else 0 %}
-                                    <div class="h-full rounded-full transition-all duration-500" 
-                                         style="width: {{ percentage }}%; background-color: {% if loop.index0 % 5 == 0 %}#6366f1{% elif loop.index0 % 5 == 1 %}#10b981{% elif loop.index0 % 5 == 2 %}#f59e0b{% elif loop.index0 % 5 == 3 %}#ef4444{% else %}#8b5cf6{% endif %};">
+                            </td>
+                            <td class="font-semibold text-right whitespace-nowrap tabular-nums">GHS {{ "%.2f"|format(amount) }}</td>
+                            <td>
+                                {% set percentage = (amount / total * 100) if total > 0 else 0 %}
+                                <div class="flex items-center justify-end gap-2">
+                                    <span class="text-xs tabular-nums text-[var(--cds-text-secondary)] w-11 text-right">{{ "%.1f"|format(percentage) }}%</span>
+                                    <div class="w-20 h-1.5 bg-[var(--cds-layer-02)] rounded-full overflow-hidden shrink-0">
+                                        <div class="h-full" style="width: {{ percentage }}%; background-color: {% if loop.index0 % 5 == 0 %}#2f54eb{% elif loop.index0 % 5 == 1 %}#198038{% elif loop.index0 % 5 == 2 %}#8a3ffc{% elif loop.index0 % 5 == 3 %}#007d79{% else %}#da1e28{% endif %};"></div>
                                     </div>
                                 </div>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% if not category_data %}
-                    <tr>
-                        <td colspan="3" class="p-8 text-center text-text-muted">No category data available.</td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="p-6 text-center text-xs text-[var(--cds-text-helper)]">No category data available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endcall %}
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        lucide.createIcons();
-        
-        // Dynamic Chart Colors based on CSS variables (helps with theme toggling)
-        const rootStyles = getComputedStyle(document.documentElement);
-        const chartFontColor = rootStyles.getPropertyValue('--color-text-muted').trim() || '#64748b';
-        const chartGridColor = rootStyles.getPropertyValue('--color-border').trim() || '#e2e8f0';
-        
-        Chart.defaults.color = chartFontColor;
-        Chart.defaults.borderColor = chartGridColor;
-        Chart.defaults.font.family = "'Plus Jakarta Sans', 'Inter', sans-serif";
-        Chart.defaults.font.size = 12;
+CarbonCharts.mount(t => {
 
-        // Category Pie Chart
-        const categoryCanvas = document.getElementById('categoryChart');
-        if (categoryCanvas) {
-            const categoryCtx = categoryCanvas.getContext('2d');
-            new Chart(categoryCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: [{% for cat_name, cat_icon, amount in category_data %}'{{ cat_icon }} {{ cat_name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
-                    datasets: [{
-                        data: [{% for cat_name, cat_icon, amount in category_data %}{{ amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                        backgroundColor: [
-                            '#6366f1', '#10b981', '#f59e0b', '#ef4444', 
-                            '#8b5cf6', '#ec4899', '#06b6d4', '#14b8a6', '#f97316', '#64748b'
-                        ],
-                        borderWidth: 2,
-                        borderColor: rootStyles.getPropertyValue('--color-surface').trim() || '#ffffff',
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                padding: 20,
-                                usePointStyle: true,
-                                boxWidth: 8
-                            }
-                        }
-                    },
-                    cutout: '70%',
-                    layout: {
-                        padding: 10
-                    }
-                }
-            });
-        }
-
-        const commonLineOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'top',
-                    align: 'end',
-                    labels: {
-                        usePointStyle: true,
-                        boxWidth: 8,
-                        padding: 20
-                    }
-                },
-                tooltip: {
-                    mode: 'index',
-                    intersect: false,
-                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                    titleColor: '#f8fafc',
-                    bodyColor: '#cbd5e1',
-                    borderColor: 'rgba(255,255,255,0.1)',
-                    borderWidth: 1,
-                    padding: 12,
-                    cornerRadius: 8,
-                    displayColors: true,
-                    usePointStyle: true
-                }
-            },
-            scales: {
-                x: {
-                    grid: {
-                        display: false,
-                        drawBorder: false
-                    },
-                    ticks: {
-                        padding: 10
-                    }
-                },
-                y: {
-                    beginAtZero: true,
-                    grid: {
-                        color: chartGridColor,
-                        borderDash: [5, 5],
-                        drawBorder: false
-                    },
-                    border: {
-                        display: false
-                    },
-                    ticks: {
-                        padding: 10,
-                        maxTicksLimit: 6,
-                        callback: function(value) {
-                            if (value >= 1000) {
-                                return 'GHS ' + (value / 1000).toFixed(1) + 'k';
-                            }
-                            return 'GHS ' + value;
-                        }
-                    }
-                }
-            },
-            interaction: {
-                mode: 'nearest',
-                axis: 'x',
-                intersect: false
-            },
-            elements: {
-                point: {
-                    radius: 0,
-                    hoverRadius: 6,
+    const categoryCanvas = document.getElementById('categoryChart');
+    if (categoryCanvas) {
+        new Chart(categoryCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: [{% for cat_name, cat_icon, amount in category_data %}{{ (cat_icon ~ ' ' ~ cat_name)|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [{
+                    data: [{% for cat_name, cat_icon, amount in category_data %}{{ amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: t.palette,
                     borderWidth: 2,
-                    backgroundColor: '#ffffff'
+                    borderColor: t.surface,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                onClick: function(event, elements) {
+                    if (!elements.length) return;
+                    const links = [{% for category_id in category_ids %}{{ url_for('main.analytics_drilldown',scope=active_scope,project_id=selected_project_id,category_id=category_id,format='html')|tojson }}{% if not loop.last %},{% endif %}{% endfor %}];
+                    window.location.assign(links[elements[0].index]);
                 },
-                line: {
-                    tension: 0.4,
-                    borderWidth: 3
-                }
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: { legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, boxWidth: 8 } } }
             }
+        });
+    }
+
+    const commonLineOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }, tooltip: { mode: 'index', intersect: false } },
+        scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: t.borderSubtle }, ticks: { maxTicksLimit: 6, callback: v => v >= 1000 ? 'GHS ' + (v/1000).toFixed(1) + 'k' : 'GHS ' + v } }
+        },
+        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        elements: { point: { radius: 0, hoverRadius: 5, borderWidth: 2 }, line: { tension: 0.3, borderWidth: 2.5 } }
+    };
+
+    function actualIncomeSeries(values) {
+        return {
+            label: 'Actual Income', data: values,
+            // Draw the dashed line over Income so both remain visible at equal values.
+            order: -1, borderColor: t.palette[3], borderDash: [5, 5],
+            pointStyle: 'rectRot', pointRadius: 4, pointHoverRadius: 6,
+            pointBackgroundColor: t.palette[3], backgroundColor: 'transparent'
         };
+    }
 
-        // Monthly Trend Line Chart
-        const trendCanvas = document.getElementById('trendChart');
-        if (trendCanvas) {
-            const trendCtx = trendCanvas.getContext('2d');
-            
-            const expenseGradient = trendCtx.createLinearGradient(0, 0, 0, 300);
-            expenseGradient.addColorStop(0, 'rgba(239, 68, 68, 0.2)');
-            expenseGradient.addColorStop(1, 'rgba(239, 68, 68, 0)');
-            
-            const incomeGradient = trendCtx.createLinearGradient(0, 0, 0, 300);
-            incomeGradient.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
-            incomeGradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    {% set monthly_data = trend_months[-6:] %}
+    {% set yearly_data = trend_months %}
+    const trendCanvas = document.getElementById('trendChart');
+    if (trendCanvas) {
+        new Chart(trendCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [{% for item in monthly_data %}'{{ item.month }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [
+                    { label: 'Expenses', data: [{% for item in monthly_data %}{{ item.actual_expense }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: t.error, backgroundColor: 'transparent' },
+                    { label: 'Gross Expenses', data: [{% for item in monthly_data %}{{ item.expense }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: '#8a3ffc', borderDash: [5, 5], backgroundColor: 'transparent' },
+                    { label: 'Income', data: [{% for item in monthly_data %}{{ item.income }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: t.success, backgroundColor: 'transparent' },
+                    actualIncomeSeries({{ monthly_data|map(attribute='actual_income')|list|tojson }})
+                ]
+            },
+            options: Object.assign({}, commonLineOptions, {
+                onClick: function(event, elements) {
+                    if (!elements.length) return;
+                    const links = [{% for item in monthly_data %}{{ (url_for('main.analytics_drilldown',scope=active_scope,project_id=selected_project_id,start=item.start,end=item.end,format='html') if scoped_trends else '#month-' ~ item.start)|tojson }}{% if not loop.last %},{% endif %}{% endfor %}];
+                    window.location.assign(links[elements[0].index]);
+                }
+            })
+        });
+    }
 
-            new Chart(trendCtx, {
-                type: 'line',
-                data: {
-                    labels: [{% for item in monthly_data %}'{{ item.month }}'{% if not loop.last %}, {% endif %}{% endfor %}],
-                    datasets: [
-                        {
-                            label: 'Expenses',
-                            data: [{% for item in monthly_data %}{{ item.actual_expense }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#ef4444',
-                            backgroundColor: expenseGradient,
-                            fill: true,
-                            pointBorderColor: '#ef4444',
-                        },
-                        {
-                            label: 'Gross Expenses',
-                            data: [{% for item in monthly_data %}{{ item.expense }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#8b5cf6',
-                            backgroundColor: 'transparent',
-                            fill: false,
-                            pointBorderColor: '#8b5cf6',
-                            borderDash: [5, 5]
-                        },
-                        {
-                            label: 'Income',
-                            data: [{% for item in monthly_data %}{{ item.income }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#10b981',
-                            backgroundColor: incomeGradient,
-                            fill: true,
-                            pointBorderColor: '#10b981',
-                        },
-                        {
-                            label: 'Actual Income',
-                            data: [{% for item in monthly_data %}{{ item.actual_income }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#06b6d4',
-                            backgroundColor: 'transparent',
-                            fill: false,
-                            pointBorderColor: '#06b6d4',
-                            borderDash: [5, 5]
-                        }
-                    ]
-                },
-                options: commonLineOptions
-            });
-        }
-
-        // Yearly Trend Line Chart (12 months)
-        const yearlyTrendCanvas = document.getElementById('yearlyTrendChart');
-        if (yearlyTrendCanvas) {
-            const yearlyTrendCtx = yearlyTrendCanvas.getContext('2d');
-            
-            const expenseGradientYr = yearlyTrendCtx.createLinearGradient(0, 0, 0, 300);
-            expenseGradientYr.addColorStop(0, 'rgba(239, 68, 68, 0.2)');
-            expenseGradientYr.addColorStop(1, 'rgba(239, 68, 68, 0)');
-            
-            const incomeGradientYr = yearlyTrendCtx.createLinearGradient(0, 0, 0, 300);
-            incomeGradientYr.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
-            incomeGradientYr.addColorStop(1, 'rgba(16, 185, 129, 0)');
-
-            new Chart(yearlyTrendCtx, {
-                type: 'line',
-                data: {
-                    labels: [{% for item in yearly_data %}'{{ item.month }}'{% if not loop.last %}, {% endif %}{% endfor %}],
-                    datasets: [
-                        {
-                            label: 'Expenses',
-                            data: [{% for item in yearly_data %}{{ item.actual_expense }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#ef4444',
-                            backgroundColor: expenseGradientYr,
-                            fill: true,
-                            pointBorderColor: '#ef4444',
-                        },
-                        {
-                            label: 'Gross Expenses',
-                            data: [{% for item in yearly_data %}{{ item.expense }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#8b5cf6',
-                            backgroundColor: 'transparent',
-                            fill: false,
-                            pointBorderColor: '#8b5cf6',
-                            borderDash: [5, 5]
-                        },
-                        {
-                            label: 'Income',
-                            data: [{% for item in yearly_data %}{{ item.income }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#10b981',
-                            backgroundColor: incomeGradientYr,
-                            fill: true,
-                            pointBorderColor: '#10b981',
-                        },
-                        {
-                            label: 'Actual Income',
-                            data: [{% for item in yearly_data %}{{ item.actual_income }}{% if not loop.last %}, {% endif %}{% endfor %}],
-                            borderColor: '#06b6d4',
-                            backgroundColor: 'transparent',
-                            fill: false,
-                            pointBorderColor: '#06b6d4',
-                            borderDash: [5, 5]
-                        }
-                    ]
-                },
-                options: commonLineOptions
-            });
-        }
-    });
+    const yearlyTrendCanvas = document.getElementById('yearlyTrendChart');
+    if (yearlyTrendCanvas) {
+        new Chart(yearlyTrendCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [{% for item in yearly_data %}'{{ item.month }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [
+                    { label: 'Expenses', data: [{% for item in yearly_data %}{{ item.actual_expense }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: t.error, backgroundColor: 'transparent' },
+                    { label: 'Gross Expenses', data: [{% for item in yearly_data %}{{ item.expense }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: '#8a3ffc', borderDash: [5, 5], backgroundColor: 'transparent' },
+                    { label: 'Income', data: [{% for item in yearly_data %}{{ item.income }}{% if not loop.last %}, {% endif %}{% endfor %}], borderColor: t.success, backgroundColor: 'transparent' },
+                    actualIncomeSeries({{ yearly_data|map(attribute='actual_income')|list|tojson }})
+                ]
+            },
+            options: Object.assign({}, commonLineOptions, {
+                onClick: function(event, elements) {
+                    if (!elements.length) return;
+                    const links = [{% for item in yearly_data %}{{ (url_for('main.analytics_drilldown',scope=active_scope,project_id=selected_project_id,start=item.start,end=item.end,format='html') if scoped_trends else '#month-' ~ item.start)|tojson }}{% if not loop.last %},{% endif %}{% endfor %}];
+                    window.location.assign(links[elements[0].index]);
+                }
+            })
+        });
+    }
+});
 </script>
 {% endblock %}

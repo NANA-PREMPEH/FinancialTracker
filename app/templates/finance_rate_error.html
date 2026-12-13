@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, notification %}
+
+{% block title %}Exchange rate needed{% endblock %}
+{% block header_context %}Controls &middot; Exchange Rate Error{% endblock %}
+
+{% block page_header %}
+{% call page_header('Exchange rate needed', subtitle='Financial changes from this request were rolled back.') %}
+    <a class="cds-btn cds-btn-primary cds-btn-sm" href="{{ url_for('settings.exchange_rates') }}">Review or add exchange rates</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+    {% call card(title='Missing exchange rate') %}
+        {{ notification(error, tone='warning') }}
+        <p class="text-xs text-[var(--cds-text-secondary)] mb-4">Add the missing FX rate under Exchange Rates and retry your action.</p>
+        <a class="cds-btn cds-btn-primary" href="{{ url_for('settings.exchange_rates') }}">Open Exchange Rates</a>
+    {% endcall %}
+</div>
+{% endblock %}

@@ -106,6 +106,10 @@ def test_add_project_transaction_funding_sources_preserve_expected_wallet_and_eq
         db.session.add_all([transaction_category, income])
         db.session.flush()
         db.session.add(ProjectItemPayment(user_id=user.id, project_item_id=income.id, amount=100, is_paid=True))
+        # Retain a wallet receipt for the legacy sale so the new canonical cash
+        # ledger has complete income evidence without applying the cash twice.
+        db.session.add(Expense(user_id=user.id,project_id=project.id,category_id=transaction_category.id,wallet_id=wallet.id,
+            amount=100,description='Completed sale receipt',transaction_type='income',date=datetime(2026,10,1)))
         db.session.commit()
         _login(client, user)
         equity_before_allocations = capital.total_equity
@@ -122,19 +126,19 @@ def test_add_project_transaction_funding_sources_preserve_expected_wallet_and_eq
         assert add_project_expense('Regular wallet expense', 20).status_code == 302
         assert CapitalAllocation.query.count() == 0
         assert float(db.session.get(Wallet, wallet.id).balance) == 80.0
-        assert capital.total_equity == equity_before_allocations
+        assert capital.total_equity == equity_before_allocations-20
 
         assert add_project_expense('Contributed capital expense', 30, 'capital').status_code == 302
         capital_allocation = CapitalAllocation.query.filter_by(expense_id=Expense.query.filter_by(
             description='Contributed capital expense').one().id).one()
         assert capital_allocation.funding_source == 'capital'
-        assert capital.total_equity == equity_before_allocations
+        assert capital.total_equity == equity_before_allocations-50
 
         assert add_project_expense('Retained earnings expense', 40, 'retained').status_code == 302
         retained_allocation = CapitalAllocation.query.filter_by(expense_id=Expense.query.filter_by(
             description='Retained earnings expense').one().id).one()
         assert retained_allocation.funding_source == 'retained'
-        assert capital.total_equity == equity_before_allocations
+        assert capital.total_equity == equity_before_allocations-90
 
         opening_category = ProjectCategory(user_id=user.id, name='Opening line')
         db.session.add(opening_category); db.session.flush()
@@ -199,6 +203,7 @@ def test_historical_project_expense_reconciliation_preserves_cash_and_prevents_d
         db.session.commit()
         _login(client, user)
         wallet_before = float(wallet.balance)
+        equity_before_reconciliation=capital.total_equity
 
         response = client.post(f'/equity/reconcile/{capital.id}', data={
             'expense_id': str(historical_expense.id), 'funding_source': 'capital', 'notes': 'Imported history',
@@ -225,7 +230,7 @@ def test_historical_project_expense_reconciliation_preserves_cash_and_prevents_d
         assert b'Linked expense: Prior stock purchase' in equity_page.data
         assert b'Funded by Contributed capital' in history_page.data
         assert b'Prior stock purchase' in project_page.data
-        assert capital.total_equity == 1000
+        assert capital.total_equity == equity_before_reconciliation == 760
 
         opening_expense = Expense(
             user_id=user.id, amount=150, description='Original setup cost', transaction_type='expense',

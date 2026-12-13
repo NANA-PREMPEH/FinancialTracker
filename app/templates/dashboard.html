@@ -1,265 +1,223 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, kpi_tile, tag, empty_state %}
+
+{% from "_components/forms.html" import modal_shell %}
 
 {% block title %}Dashboard - Financial Tracker{% endblock %}
+{% block header_context %}Executive Summary{% endblock %}
 
-{% block header_title %}Dashboard{% endblock %}
+{% block page_header %}
+{% call page_header('Dashboard', subtitle='Overview as at ' ~ current_date.strftime('%d %b %Y') ~ ' · Reporting currency GHS', badge='Live') %}
+    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+    <a href="{{ url_for('admin.admin_panel') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Admin
+    </a>
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+    </a>
+    {% endif %}
+    <div class="inline-flex border border-[var(--cds-border-subtle)] rounded-sm overflow-hidden bg-[var(--cds-layer-01)]">
+        <a href="{{ url_for('main.export_pdf') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] flex items-center gap-1" title="Export PDF">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
+        </a>
+        <a href="{{ url_for('main.export_excel') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)] flex items-center gap-1" title="Export Excel">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> XLS
+        </a>
+        <a href="{{ url_for('main.export_csv') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)] flex items-center gap-1" title="Export CSV">
+            <i data-lucide="file" class="w-3.5 h-3.5"></i> CSV
+        </a>
+    </div>
+    <button type="button" onclick="togglePrivacy()" aria-pressed="false" id="privacyToggle" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="eye" id="privacyIcon" class="w-3.5 h-3.5"></i>
+        <span id="privacyText">Hide Amounts</span>
+    </button>
+    <a href="{{ url_for('main.add_expense') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Transaction
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10 pb-6 border-b border-border/50">
-    <div class="flex items-center gap-2">
-        {% if current_user.is_authenticated and current_user.role == 'admin' %}
-        <a href="{{ url_for('admin.admin_panel') }}" class="group inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-xl text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95">
-            <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i> 
-            <span>Admin Panel</span>
-        </a>
-        <a href="{{ url_for('settings.settings') }}" class="group inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-xl text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95">
-            <i data-lucide="settings" class="w-4 h-4 text-text-muted transition-transform group-hover:rotate-45"></i> 
-            <span>System Settings</span>
-        </a>
-        {% endif %}
-    </div>
-    <div class="flex items-center gap-4">
-        <div class="flex bg-surface rounded-xl border border-border p-1.5 shadow-sm">
-            <button class="px-4 py-2 text-xs font-bold hover:bg-surface-hover rounded-lg transition-colors flex items-center gap-2 text-text-secondary">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
-            </button>
-            <button class="px-4 py-2 text-xs font-bold hover:bg-surface-hover rounded-lg transition-colors flex items-center gap-2 text-text-secondary border-l border-border/50">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> EXCEL
-            </button>
-            <button class="px-4 py-2 text-xs font-bold hover:bg-surface-hover rounded-lg transition-colors flex items-center gap-2 text-text-secondary border-l border-border/50">
-                <i data-lucide="file" class="w-3.5 h-3.5"></i> CSV
-            </button>
-        </div>
-        <button onclick="togglePrivacy()" id="privacyToggle" class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-xl text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95">
-            <span id="privacyIcon">👁️</span> 
-            <span id="privacyText">Hide Amounts</span>
-        </button>
-    </div>
+<!-- Monthly Scoped Operating Results -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+    {% for scope, label in [('personal', 'Personal surplus · this month'), ('projects', 'Realized project profit · this month'), ('combined', 'Combined operating result · this month')] %}
+        {{ kpi_tile(
+            label=label,
+            value='GHS ' ~ '{:,.2f}'.format(scoped_results[scope].result),
+            sublabel='View calculation details',
+            icon='arrow-up-right',
+            tone='success' if scoped_results[scope].result >= 0 else 'danger',
+            href=url_for('main.analytics_drilldown', scope=scope, start=current_date.strftime('%Y-%m-01'), format='html'),
+            privacy_amount='GHS ' ~ '{:,.2f}'.format(scoped_results[scope].result)
+        ) }}
+    {% endfor %}
 </div>
 
-<div class="mb-10">
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8">
-        <!-- Net Worth Card -->
-        <div class="group relative overflow-hidden bg-surface rounded-3xl p-8 border border-border shadow-md hover:shadow-premium transition-all duration-500 hover:-translate-y-1">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 transition-transform duration-700 group-hover:scale-150"></div>
-            <div class="relative z-10">
-                <div class="flex justify-between items-center mb-6">
-                    <div class="p-3 bg-primary/10 rounded-2xl text-primary transition-colors group-hover:bg-primary group-hover:text-white">
-                        <i data-lucide="wallet" class="w-6 h-6"></i>
-                    </div>
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-text-muted">Balance</span>
-                </div>
-                <h3 class="text-sm font-medium text-text-muted mb-1">Net Worth</h3>
-                <div class="amount-value text-3xl font-bold text-text tracking-tight" data-amount="GHS {{ '{:,.2f}'.format(net_wallet_balance) }}">GHS {{ "{:,.2f}".format(net_wallet_balance) }}</div>
-                
-                <div class="mt-4 flex flex-col gap-1 items-start">
-                    <div class="flex items-center gap-2">
-                        <span class="text-[9px] uppercase tracking-wider text-text-muted font-bold">Assets:</span>
-                        <span class="amount-value text-[10px] font-bold text-text" data-amount="GHS {{ '{:,.2f}'.format(total_wallet_balance) }}">GHS {{ "{:,.2f}".format(total_wallet_balance) }}</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-[9px] uppercase tracking-wider text-danger-text font-bold">Liabilities:</span>
-                        <span class="amount-value text-[10px] font-bold text-danger-text" data-amount="GHS {{ '{:,.2f}'.format(total_debt) }}">GHS {{ "{:,.2f}".format(total_debt) }}</span>
-                    </div>
-                </div>
-                <p class="text-[10px] text-text-muted mt-4 font-medium italic opacity-80 border-t border-border/50 pt-2 w-full text-right">As at {{ current_date.strftime('%d %b %Y') }}</p>
+<!-- Available to Spend & Wallet Liquidity Strip -->
+<section class="cds-tile mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-sm bg-[var(--cds-interactive-subtle)] text-[var(--cds-interactive-text)] flex items-center justify-center shrink-0">
+                <i data-lucide="wallet-cards" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <div class="text-xs text-[var(--cds-text-helper)]">Estimated available to spend</div>
+                <a href="{{ url_for('planning.overview') }}" class="text-base font-semibold tabular-nums text-[var(--cds-interactive-text)] hover:underline amount-value" data-amount="GHS {{ '{:,.2f}'.format(cash_planning.available) }}">
+                    GHS {{ '{:,.2f}'.format(cash_planning.available) }}
+                </a>
             </div>
         </div>
-
-        <!-- Total Income Card -->
-        <div class="group relative overflow-hidden bg-surface rounded-3xl p-8 border border-border shadow-md hover:shadow-premium transition-all duration-500 hover:-translate-y-1">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-success/5 rounded-full -mr-16 -mt-16 transition-transform duration-700 group-hover:scale-150"></div>
-            <div class="relative z-10">
-                <div class="flex justify-between items-center mb-6">
-                    <div class="p-3 bg-success-bg rounded-2xl text-success-text transition-colors group-hover:bg-success group-hover:text-white">
-                        <i data-lucide="trending-up" class="w-6 h-6"></i>
-                    </div>
-                </div>
-                <h3 class="text-sm font-medium text-text-muted mb-1">Total Income</h3>
-                <div class="amount-value text-3xl font-bold text-success-text tracking-tight" data-amount="GHS {{ '{:,.2f}'.format(total_income) }}">GHS {{ "{:,.2f}".format(total_income) }}</div>
-                
-                <div class="mt-6 pt-4 border-t border-border/50 flex justify-between items-center">
-                    <div>
-                        <p class="text-[9px] uppercase tracking-wider text-text-muted font-bold">Actual Income</p>
-                        <div class="amount-value text-sm font-bold text-success-text" data-amount="GHS {{ '{:,.2f}'.format(actual_total_income) }}">GHS {{ "{:,.2f}".format(actual_total_income) }}</div>
-                    </div>
-                    {% if oldest_date %}<span class="text-[9px] font-medium text-text-muted bg-surface-hover px-2 py-1 rounded-full">Since {{ oldest_date.strftime('%b %Y') }}</span>{% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Total Expenses Card -->
-        <div class="group relative overflow-hidden bg-surface rounded-3xl p-8 border border-border shadow-md hover:shadow-premium transition-all duration-500 hover:-translate-y-1 border-b-4 border-b-danger">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-danger/5 rounded-full -mr-16 -mt-16 transition-transform duration-700 group-hover:scale-150"></div>
-            <div class="relative z-10">
-                <div class="flex justify-between items-center mb-6">
-                    <div class="p-3 bg-danger-bg rounded-2xl text-danger-text transition-colors group-hover:bg-danger group-hover:text-white">
-                        <i data-lucide="trending-down" class="w-6 h-6"></i>
-                    </div>
-                </div>
-                <h3 class="text-sm font-medium text-text-muted mb-1">Total Expenses</h3>
-                <div class="amount-value text-3xl font-bold text-danger-text tracking-tight" data-amount="GHS {{ '{:,.2f}'.format(total_expenses) }}">GHS {{ "{:,.2f}".format(total_expenses) }}</div>
-                
-                <div class="mt-6 pt-4 border-t border-border/50 flex justify-between items-center">
-                    <div>
-                        <p class="text-[9px] uppercase tracking-wider text-text-muted font-bold">Actual Expenses</p>
-                        <div class="amount-value text-sm font-bold text-danger-text" data-amount="GHS {{ '{:,.2f}'.format(actual_total_expenses) }}">GHS {{ "{:,.2f}".format(actual_total_expenses) }}</div>
-                    </div>
-                    {% if oldest_date %}<span class="text-[9px] font-medium text-text-muted bg-surface-hover px-2 py-1 rounded-full">Since {{ oldest_date.strftime('%b %Y') }}</span>{% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Net Income Card (PREMIUM FOCUS) -->
-        <div class="group relative overflow-hidden bg-gradient-to-br from-indigo-600 via-primary to-indigo-800 rounded-3xl p-8 shadow-premium hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 text-white border-0">
-            <div class="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -mr-24 -mt-24 blur-3xl group-hover:bg-white/20 transition-all duration-700"></div>
-            <div class="absolute bottom-0 left-0 w-32 h-32 bg-indigo-400/10 rounded-full -ml-16 -mb-16 blur-2xl"></div>
-            
-            <div class="relative z-10 h-full flex flex-col">
-                <div class="flex justify-between items-center mb-6">
-                    <div class="p-3 bg-white/20 backdrop-blur-lg rounded-2xl text-white">
-                        <i data-lucide="pie-chart" class="w-6 h-6"></i>
-                    </div>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-white/50">Performance</span>
-                </div>
-                
-                <h3 class="text-sm font-medium text-white/80 mb-1">Actual Net Income</h3>
-                <div class="amount-value text-3xl font-bold text-white tracking-tight mb-auto" data-amount="GHS {{ '{:,.2f}'.format(actual_total_income - actual_total_expenses) }}">GHS {{ "{:,.2f}".format(actual_total_income - actual_total_expenses) }}</div>
-                
-                <div class="mt-6 pt-4 border-t border-white/10">
-                    <div class="flex justify-between items-end">
-                        <p class="text-[10px] uppercase tracking-wider text-white/60 font-bold">Gross Net: <span class="text-white">GHS {{ "{:,.2f}".format(total_income - total_expenses) }}</span></p>
-                        <button onclick="convertCurrency()" class="px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold transition-all flex items-center gap-2 border border-white/10">
-                            <i data-lucide="arrow-left-right" class="w-3 h-3"></i> Convert
-                        </button>
-                    </div>
-                </div>
-            </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ url_for('main.wallets') }}" class="cds-btn cds-btn-ghost cds-btn-sm">Manage Wallets</a>
+            <a href="{{ url_for('main.budgets') }}" class="cds-btn cds-btn-ghost cds-btn-sm">Budgets</a>
+            <a href="{{ url_for('planning.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Cash Planning</a>
         </div>
     </div>
-</div>
-
-<!-- Currency Conversion Modal -->
-<div id="conversionModal" class="modal-backdrop">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h2 style="margin: 0;">Currency Conversions</h2>
-            <button onclick="closeConversionModal()" class="modal-close">&times;</button>
-        </div>
-        <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap;">
-            <label style="font-size: 0.9rem; font-weight: 600; color: var(--color-text-muted);">From:</label>
-            <select id="fromCurrencySelect" onchange="refreshConversion()" style="padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-size: 0.9rem;">
-                <option value="GHS" selected>GHS - Ghanaian Cedi</option>
-                <option value="USD">USD - US Dollar</option>
-                <option value="EUR">EUR - Euro</option>
-                <option value="GBP">GBP - British Pound</option>
-                <option value="JPY">JPY - Japanese Yen</option>
-                <option value="CNY">CNY - Chinese Yuan</option>
-            </select>
-            <div style="flex: 1;">
-                <input type="number" id="convertAmount" value="{{ net_wallet_balance }}" step="0.01" min="0"
-                       onchange="refreshConversion()" oninput="refreshConversion()"
-                       style="width: 100%; padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-size: 0.9rem;"
-                       placeholder="Amount">
+    {% if cash_planning.wallets %}
+    <details class="mt-3 pt-3 border-t border-[var(--cds-border-subtle)]">
+        <summary class="text-xs font-medium text-[var(--cds-text-secondary)] cursor-pointer select-none">
+            Eligible wallet balances ({{ cash_planning.wallets|length }})
+        </summary>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
+            {% for wallet in cash_planning.wallets %}
+            <div class="px-3 py-2 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex items-center justify-between gap-2 text-xs">
+                <span class="font-medium text-[var(--cds-text-primary)] truncate">{{ wallet.name }}</span>
+                <span class="font-mono tabular-nums text-[var(--cds-text-secondary)] shrink-0">
+                    GHS <span class="amount-value" data-amount="{{ '{:,.2f}'.format(wallet.balance) }}">{{ '{:,.2f}'.format(wallet.balance) }}</span>
+                    <span class="text-[var(--cds-text-helper)]">(<span class="amount-value" data-amount="{{ '{:,.2f}'.format(wallet.unallocated) }}">{{ '{:,.2f}'.format(wallet.unallocated) }}</span> free)</span>
+                </span>
             </div>
+            {% endfor %}
         </div>
-        <div id="conversionResults">
-            <p class="text-muted" style="text-align: center;">Loading exchange rates...</p>
+    </details>
+    {% endif %}
+</section>
+
+<!-- Primary Summary KPI Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    {{ kpi_tile(
+        label='Net Worth',
+        value='GHS ' ~ '{:,.2f}'.format(net_wallet_balance),
+        sublabel='Assets / debt',
+        subvalue='GHS ' ~ '{:,.2f}'.format(total_wallet_balance) ~ ' / ' ~ '{:,.2f}'.format(total_debt),
+        icon='wallet',
+        tone='primary',
+        privacy_amount='GHS ' ~ '{:,.2f}'.format(net_wallet_balance)
+    ) }}
+    {{ kpi_tile(
+        label='Total Income',
+        value='GHS ' ~ '{:,.2f}'.format(total_income),
+        sublabel='Actual income' ~ (' · Since ' ~ oldest_date.strftime('%b %Y') if oldest_date else ''),
+        subvalue='GHS ' ~ '{:,.2f}'.format(actual_total_income),
+        icon='trending-up',
+        tone='success',
+        privacy_amount='GHS ' ~ '{:,.2f}'.format(total_income)
+    ) }}
+    {{ kpi_tile(
+        label='Total Expenses',
+        value='GHS ' ~ '{:,.2f}'.format(total_expenses),
+        sublabel='Actual expenses' ~ (' · Since ' ~ oldest_date.strftime('%b %Y') if oldest_date else ''),
+        subvalue='GHS ' ~ '{:,.2f}'.format(actual_total_expenses),
+        icon='trending-down',
+        tone='danger',
+        privacy_amount='GHS ' ~ '{:,.2f}'.format(total_expenses)
+    ) }}
+    {% call kpi_tile(
+        label='Actual Net Income',
+        value='GHS ' ~ '{:,.2f}'.format(actual_total_income - actual_total_expenses),
+        sublabel='Gross net',
+        subvalue='GHS ' ~ '{:,.2f}'.format(total_income - total_expenses),
+        icon='pie-chart',
+        privacy_amount='GHS ' ~ '{:,.2f}'.format(actual_total_income - actual_total_expenses)
+    ) %}
+        <div class="mt-2.5 flex justify-end">
+            <button type="button" onclick="convertCurrency()" class="privacy-detail cds-btn cds-btn-secondary cds-btn-sm">
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Convert Currency
+            </button>
         </div>
-    </div>
+    {% endcall %}
 </div>
 
 <!-- Dashboard Charts -->
 {% if chart_categories %}
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all duration-300">
-        <h3 class="font-heading font-bold text-lg text-text mb-1">Spending by Category</h3>
-        <p class="text-xs text-text-muted mb-6">Current month</p>
-        <div class="relative max-w-[280px] mx-auto">
-            <canvas id="categoryChart"></canvas>
+<div class="privacy-detail cds-dashboard-charts mb-6">
+    {% call card(title='Spending by Category', subtitle='Current month') %}
+        <div class="relative max-w-[260px] mx-auto">
+            <canvas role="img" aria-label="Spending by category" id="categoryChart"></canvas>
         </div>
-    </div>
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all duration-300">
-        <h3 class="font-heading font-bold text-lg text-text mb-1">Monthly Trend</h3>
-        <p class="text-xs text-text-muted mb-6">Last 6 months</p>
-        <div class="relative w-full">
-            <canvas id="trendChart"></canvas>
+    {% endcall %}
+    {% call card(title='Monthly Trend', subtitle='Last 6 months') %}
+        <div class="relative w-full h-[220px]">
+            <canvas role="img" aria-label="Six-month financial trend" id="trendChart"></canvas>
         </div>
-    </div>
-    <div class="bg-surface rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all duration-300">
-        <h3 class="font-heading font-bold text-lg text-text mb-1">Actual Monthly Trend</h3>
-        <p class="text-xs text-text-muted mb-6">Last 6 months</p>
-        <div class="relative w-full">
-            <canvas id="actualTrendChart"></canvas>
+    {% endcall %}
+    {% call card(title='Actual Monthly Trend', subtitle='Last 6 months') %}
+        <div class="relative w-full h-[220px]">
+            <canvas role="img" aria-label="Six-month actual financial trend" id="actualTrendChart"></canvas>
         </div>
-    </div>
+    {% endcall %}
 </div>
 {% endif %}
 
-<div class="bg-surface rounded-2xl p-6 border border-border shadow-sm mb-8">
-    <div class="flex justify-between items-center mb-6">
-        <h2 class="font-heading font-bold text-xl text-text m-0">Recent Transactions</h2>
-        <a href="{{ url_for('main.all_expenses') }}" class="inline-flex items-center justify-center px-4 py-2 bg-surface text-text font-medium text-sm rounded-lg border border-border hover:bg-surface-hover transition-colors shadow-sm">View All</a>
-    </div>
-
+<div class="cds-dashboard-ledger">
+{% call card(title='Recent Transactions', subtitle='Latest posted entries across your wallets', action_href=url_for('main.all_expenses'), action_label='View All') %}
     {% if recent_expenses %}
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+        <div tabindex="0" class="cds-table-wrap">
+            <table class="cds-table">
                 <thead>
-                    <tr class="bg-surface-hover border-b border-border">
-                        <th class="p-4 text-xs font-semibold text-text-muted uppercase tracking-wider rounded-tl-lg">Date</th>
-                        <th class="p-4 text-xs font-semibold text-text-muted uppercase tracking-wider">Description</th>
-                        <th class="p-4 text-xs font-semibold text-text-muted uppercase tracking-wider">Category</th>
-                        <th class="p-4 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Amount</th>
-                        <th class="p-4 text-xs font-semibold text-text-muted uppercase tracking-wider text-right rounded-tr-lg">Actions</th>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th class="text-right">Amount</th>
+                        <th class="text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-border">
+                <tbody>
                     {% for expense in recent_expenses %}
-                    <tr class="hover:bg-surface-hover transition-colors">
-                        <td class="p-4 text-sm text-text whitespace-nowrap">{{ expense.date.strftime('%d %b %Y') }}</td>
-                        <td class="p-4 text-sm">
-                            <div class="font-medium text-text">{{ expense.description }}</div>
+                    <tr>
+                        <td class="whitespace-nowrap font-mono text-xs text-[var(--cds-text-secondary)]">{{ expense.date.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <div class="font-medium text-[var(--cds-text-primary)]">{{ expense.description }}</div>
                             {% if expense.tags %}
                                 <div class="mt-1 flex flex-wrap gap-1">
-                                    {% for tag in expense.tags.split(',') %}
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-active text-text-secondary">{{ tag.strip() }}</span>
+                                    {% for t in expense.tags.split(',') %}
+                                        <span class="cds-tag">{{ t.strip() }}</span>
                                     {% endfor %}
                                 </div>
                             {% endif %}
                         </td>
-                        <td class="p-4 text-sm whitespace-nowrap">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xl">{{ expense.category.icon }}</span>
-                                <span class="text-text font-medium">{{ expense.category.name }}</span>
-                            </div>
+                        <td class="whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 text-[var(--cds-text-secondary)]">
+                                <span>{{ expense.category.icon }}</span>
+                                <span>{{ expense.category.name }}</span>
+                            </span>
                         </td>
-                        <td class="p-4 text-sm text-right whitespace-nowrap">
+                        <td class="text-right whitespace-nowrap tabular-nums">
                             {% set display_amount = expense.original_amount if expense.original_amount is not none else expense.amount %}
                             {% set display_currency = expense.original_currency or (expense.wallet.currency if expense.wallet else 'GHS') %}
                             {% set converted_currency = expense.wallet.currency if expense.wallet else display_currency %}
                             {% set show_converted_amount = expense.original_currency and converted_currency and expense.original_currency != converted_currency %}
-                            <div class="font-bold text-text">
-                                <div class="flex items-center justify-end gap-1">
-                                    {% if expense.transaction_type in ['expense', 'transfer_out'] %}
-                                        <i data-lucide="arrow-down" class="w-4 h-4 text-danger-text"></i>
-                                    {% elif expense.transaction_type in ['income', 'liability', 'transfer_in'] %}
-                                        <i data-lucide="arrow-up" class="w-4 h-4 text-success-text"></i>
-                                    {% elif expense.transaction_type == 'transfer' %}
-                                        <i data-lucide="arrow-right-left" class="w-4 h-4 text-text-muted"></i>
-                                    {% endif %}
-                                    {{ "%.2f"|format(display_amount) }} <span class="text-xs text-text-muted font-normal">{{ display_currency }}</span>
-                                </div>
-                                {% if show_converted_amount %}
-                                    <div class="text-xs text-text-muted mt-1">Stored as {{ converted_currency }} {{ "%.2f"|format(expense.amount) }}</div>
+                            <div class="inline-flex items-center justify-end gap-1 font-semibold">
+                                {% if expense.transaction_type in ['expense', 'transfer_out'] %}
+                                    <i data-lucide="arrow-down" class="w-3.5 h-3.5 text-[var(--cds-support-error-text)]"></i>
+                                {% elif expense.transaction_type in ['income', 'liability', 'transfer_in'] %}
+                                    <i data-lucide="arrow-up" class="w-3.5 h-3.5 text-[var(--cds-support-success-text)]"></i>
+                                {% elif expense.transaction_type == 'transfer' %}
+                                    <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 text-[var(--cds-text-helper)]"></i>
                                 {% endif %}
-                                {% if expense.receipt_path %}
-                                    <div class="text-xs text-text-muted mt-1 flex items-center justify-end gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i> Receipt</div>
-                                {% endif %}
+                                <span class="amount-value" data-amount="{{ '%.2f'|format(display_amount) }}">{{ "%.2f"|format(display_amount) }}</span>
+                                <span class="text-[11px] font-normal text-[var(--cds-text-helper)]">{{ display_currency }}</span>
                             </div>
+                            {% if show_converted_amount %}
+                                <div class="text-[11px] text-[var(--cds-text-helper)]">Stored as {{ converted_currency }} <span class="amount-value" data-amount="{{ '%.2f'|format(expense.amount) }}">{{ "%.2f"|format(expense.amount) }}</span></div>
+                            {% endif %}
+                            {% if expense.receipt_path %}
+                                <div class="text-[11px] text-[var(--cds-text-helper)] inline-flex items-center gap-1 ml-2"><i data-lucide="paperclip" class="w-3 h-3"></i> Receipt</div>
+                            {% endif %}
                         </td>
-                        <td class="p-4 text-sm text-right whitespace-nowrap">
-                            <a href="{{ url_for('main.edit_expense', id=expense.id) }}" class="inline-flex items-center px-3 py-1.5 bg-surface text-text text-xs font-medium rounded-md border border-border hover:bg-surface-hover transition-colors shadow-sm">Edit</a>
+                        <td class="text-right whitespace-nowrap">
+                            <a href="{{ url_for('main.edit_expense', id=expense.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">Edit</a>
                         </td>
                     </tr>
                     {% endfor %}
@@ -267,284 +225,196 @@
             </table>
         </div>
     {% else %}
-        <div class="text-center py-12 px-4 rounded-xl border border-dashed border-border bg-surface-hover/50">
-            <div class="w-16 h-16 bg-surface rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                <i data-lucide="receipt" class="w-8 h-8 text-text-muted"></i>
-            </div>
-            <p class="text-text-muted mb-6">No expenses recorded yet.</p>
-            <a href="{{ url_for('main.add_expense') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors shadow-md hover:shadow-lg">
-                <i data-lucide="plus" class="w-4 h-4"></i> Add your first expense
-            </a>
-        </div>
+        {{ empty_state('No expenses recorded yet', 'Start tracking personal and project transactions in one ledger.', 'receipt', url_for('main.add_expense'), 'Add your first expense') }}
     {% endif %}
+{% endcall %}
+
+    <aside class="space-y-4" aria-label="Wallets and budgets">
+        {% call card(title='Wallet Balances', action_href=url_for('main.wallets'), action_label='View wallets') %}
+        {% for wallet in wallets %}
+            <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="cds-summary-row">
+                <span>{{ wallet.name }}</span>
+                {% set value = wallet.currency ~ ' ' ~ '{:,.2f}'.format(wallet.balance) %}
+                <strong class="tabular-nums amount-value" data-amount="{{ value }}">{{ value }}</strong>
+            </a>
+        {% else %}
+            <p class="text-sm">No wallets yet.</p>
+        {% endfor %}
+        {% endcall %}
+        {% call card(title='Budget Progress', action_href=url_for('main.budgets'), action_label='View budgets') %}
+        {% for item in budget_progress %}
+            <div class="cds-summary-row">
+                <span>{{ item.budget.category.name }}</span>
+                <span class="tabular-nums">{{ '%.0f'|format(item.percentage) }}%</span>
+            </div>
+            <progress class="cds-budget-progress" value="{{ item.percentage }}" max="100" aria-label="{{ item.budget.category.name }} budget used"></progress>
+        {% else %}
+            <p class="text-sm">No active budgets.</p>
+        {% endfor %}
+        {% endcall %}
+    </aside>
 </div>
 
+{% call modal_shell('conversionModal', 'Currency Conversions') %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+                <label for="fromCurrencySelect" class="cds-label">From Currency</label>
+                <select id="fromCurrencySelect" onchange="refreshConversion()" class="cds-input">
+                    <option value="GHS" selected>GHS - Ghanaian Cedi</option>
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="JPY">JPY - Japanese Yen</option>
+                    <option value="CNY">CNY - Chinese Yuan</option>
+                </select>
+            </div>
+            <div>
+                <label for="convertAmount" class="cds-label">Amount</label>
+                <input type="number" id="convertAmount" value="{{ net_wallet_balance }}" step="0.01" min="0"
+                       onchange="refreshConversion()" oninput="refreshConversion()" class="cds-input tabular-nums" placeholder="Amount">
+            </div>
+        </div>
+        <div id="conversionResults">
+            <p class="text-xs text-[var(--cds-text-helper)] text-center py-4">Loading exchange rates...</p>
+        </div>
+{% endcall %}
+
 <script>
-// Privacy Toggle Feature
 let isPrivacyMode = localStorage.getItem('privacyMode') === 'true';
+
+function applyPrivacyState() {
+    document.body.classList.toggle('privacy-active', isPrivacyMode);
+    document.getElementById('privacyToggle').setAttribute('aria-pressed', String(isPrivacyMode));
+    const amounts = document.querySelectorAll('.amount-value');
+    const icon = document.getElementById('privacyIcon');
+    const text = document.getElementById('privacyText');
+    amounts.forEach(amount => {
+        amount.textContent = isPrivacyMode ? '••••••' : amount.getAttribute('data-amount');
+    });
+    if (icon) {
+        icon.setAttribute('data-lucide', isPrivacyMode ? 'eye-off' : 'eye');
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+    if (text) text.textContent = isPrivacyMode ? 'Show Amounts' : 'Hide Amounts';
+}
 
 function togglePrivacy() {
     isPrivacyMode = !isPrivacyMode;
     localStorage.setItem('privacyMode', isPrivacyMode);
-    
-    const amounts = document.querySelectorAll('.amount-value');
-    const icon = document.getElementById('privacyIcon');
-    const text = document.getElementById('privacyText');
-    
-    amounts.forEach(amount => {
-        if (isPrivacyMode) {
-            amount.textContent = '••••••';
-        } else {
-            amount.textContent = amount.getAttribute('data-amount');
-        }
-    });
-    
-    if (isPrivacyMode) {
-        icon.textContent = '👁️‍🗨️';
-        text.textContent = 'Show Amounts';
-    } else {
-        icon.textContent = '👁️';
-        text.textContent = 'Hide Amounts';
-    }
+    applyPrivacyState();
 }
 
-// Initialize privacy state on page load
 document.addEventListener('DOMContentLoaded', function() {
-    if (isPrivacyMode) {
-        togglePrivacy();
-    }
+    if (isPrivacyMode) applyPrivacyState();
 });
 
-    let conversionDebounce;
-    function convertCurrency() {
-        const modal = document.getElementById('conversionModal');
-        modal.style.display = 'flex';
-        refreshConversion();
-    }
+let conversionDebounce;
+function convertCurrency() {
+    const modal = document.getElementById('conversionModal');
+    modal.showModal();
+    refreshConversion();
+}
 
-    function refreshConversion() {
-        clearTimeout(conversionDebounce);
-        conversionDebounce = setTimeout(function() {
-            const fromCurrency = document.getElementById('fromCurrencySelect')?.value || 'GHS';
-            const amount = parseFloat(document.getElementById('convertAmount')?.value) || {{ net_wallet_balance }};
+function refreshConversion() {
+    clearTimeout(conversionDebounce);
+    conversionDebounce = setTimeout(function() {
+        const fromCurrency = document.getElementById('fromCurrencySelect')?.value || 'GHS';
+        const amount = parseFloat(document.getElementById('convertAmount')?.value) || {{ net_wallet_balance }};
+        document.getElementById('conversionResults').innerHTML =
+            '<p class="text-xs text-[var(--cds-text-helper)] text-center py-4">Loading exchange rates...</p>';
 
-            document.getElementById('conversionResults').innerHTML =
-                '<p class="text-muted" style="text-align: center;">Loading exchange rates...</p>';
-
-            fetch('{{ url_for("main.convert_currency") }}', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: amount, from_currency: fromCurrency })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    displayConversions(data.conversions);
-                } else {
-                    document.getElementById('conversionResults').innerHTML =
-                        '<p class="text-danger">Error: ' + data.error + '</p>';
-                }
-            })
-            .catch(error => {
+        fetch('{{ url_for("main.convert_currency") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: amount, from_currency: fromCurrency })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayConversions(data.conversions);
+            } else {
                 document.getElementById('conversionResults').innerHTML =
-                    '<p class="text-danger">Error fetching exchange rates. Please try again.</p>';
-                console.error('Error:', error);
-            });
-        }, 300);
-    }
+                    '<p class="text-xs text-[var(--cds-support-error-text)]">Error: ' + data.error + '</p>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('conversionResults').innerHTML =
+                '<p class="text-xs text-[var(--cds-support-error-text)]">Error fetching exchange rates. Please try again.</p>';
+        });
+    }, 300);
+}
 
-    function displayConversions(conversions) {
-        const currencyNames = {
-            'GHS': 'Ghanaian Cedi',
-            'USD': 'US Dollar',
-            'EUR': 'Euro',
-            'GBP': 'British Pound',
-            'JPY': 'Japanese Yen',
-            'CNY': 'Chinese Yuan'
-        };
-        
-        const currencyFlags = {
-            'GHS': '🇬🇭',
-            'USD': '🇺🇸',
-            'EUR': '🇪🇺',
-            'GBP': '🇬🇧',
-            'JPY': '🇯🇵',
-            'CNY': '🇨🇳'
-        };
-        
-        let html = '<table style="width: 100%; border-collapse: collapse;">';
-        html += '<thead><tr style="background: var(--color-surface-hover);">';
-        html += '<th style="padding: 1rem; text-align: left; color: var(--color-text-muted);">Currency</th>';
-        html += '<th style="padding: 1rem; text-align: right; color: var(--color-text-muted);">Amount</th>';
-        html += '</tr></thead><tbody>';
-        
-        for (const [currency, amount] of Object.entries(conversions)) {
-            const flag = currencyFlags[currency] || '';
-            const name = currencyNames[currency] || currency;
-            const formattedAmount = new Intl.NumberFormat('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(amount);
-            
-            html += '<tr style="border-bottom: 1px solid var(--color-border);">';
-            html += `<td style="padding: 1rem; color: var(--color-text);"><span style="font-size: 1.5rem; margin-right: 0.5rem;">${flag}</span>${name} (${currency})</td>`;
-            html += `<td style="padding: 1rem; text-align: right; font-weight: bold; color: var(--color-text);">${formattedAmount}</td>`;
-            html += '</tr>';
-        }
-        
-        html += '</tbody></table>';
-        html += '<p class="text-muted" style="margin-top: 1.5rem; font-size: 0.9rem; text-align: center;">Exchange rates provided by ExchangeRate-API</p>';
-        
-        document.getElementById('conversionResults').innerHTML = html;
+function displayConversions(conversions) {
+    const currencyNames = {
+        'GHS': 'Ghanaian Cedi', 'USD': 'US Dollar', 'EUR': 'Euro',
+        'GBP': 'British Pound', 'JPY': 'Japanese Yen', 'CNY': 'Chinese Yuan'
+    };
+    let html = '<div tabindex="0" class="cds-table-wrap"><table class="cds-table"><thead><tr><th>Currency</th><th class="text-right">Amount</th></tr></thead><tbody>';
+    for (const [currency, amount] of Object.entries(conversions)) {
+        const name = currencyNames[currency] || currency;
+        const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+        html += '<tr><td><span class="font-mono font-semibold mr-2">' + currency + '</span>' + name + '</td><td class="text-right font-semibold tabular-nums">' + formatted + '</td></tr>';
     }
+    html += '</tbody></table></div>';
+    document.getElementById('conversionResults').innerHTML = html;
+}
 
-    function closeConversionModal() {
-        document.getElementById('conversionModal').style.display = 'none';
-    }
-
-    // Close modal when clicking outside
-    document.getElementById('conversionModal')?.addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeConversionModal();
-        }
-    });
 </script>
 
 {% if chart_categories %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    var chartColors = [
-        '#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6',
-        '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#84cc16'
-    ];
-
-    var catLabels = {{ chart_categories|tojson }};
-    var catAmounts = {{ chart_amounts|tojson }};
-
-    if (catLabels.length > 0) {
-        var catCtx = document.getElementById('categoryChart');
-        if (catCtx) {
-            new Chart(catCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: catLabels,
-                    datasets: [{
-                        data: catAmounts,
-                        backgroundColor: chartColors.slice(0, catLabels.length),
-                        borderWidth: 2,
-                        borderColor: getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#fff'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                padding: 12,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                color: getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#333'
-                            }
-                        }
-                    },
-                    cutout: '60%'
-                }
-            });
-        }
+CarbonCharts.mount(t => {
+    const catLabels = {{ chart_categories|tojson }};
+    const catAmounts = {{ chart_amounts|tojson }};
+    if (catLabels.length > 0 && document.getElementById('categoryChart')) {
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{ data: catAmounts, backgroundColor: t.palette.slice(0, catLabels.length), borderWidth: 2, borderColor: t.surface }]
+            },
+            options: {
+                responsive: true,
+                cutout: '64%',
+                plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyle: 'circle' } } }
+            }
+        });
     }
 
-    var trendLabels = {{ trend_labels|tojson }};
-    var trendAmounts = {{ trend_amounts|tojson }};
-
-    if (trendLabels.length > 0) {
-        var trendCtx = document.getElementById('trendChart');
-        if (trendCtx) {
-            new Chart(trendCtx, {
-                type: 'bar',
-                data: {
-                    labels: trendLabels,
-                    datasets: [{
-                        label: 'Expenses',
-                        data: trendAmounts,
-                        backgroundColor: '#6366f1',
-                        borderRadius: 6,
-                        borderSkipped: false
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: {
-                                color: 'rgba(128,128,128,0.1)'
-                            },
-                            ticks: {
-                                color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#888'
-                            }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: {
-                                color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#888'
-                            }
-                        }
-                    }
-                }
-            });
-        }
+    const trendLabels = {{ trend_labels|tojson }};
+    const trendAmounts = {{ trend_amounts|tojson }};
+    if (trendLabels.length > 0 && document.getElementById('trendChart')) {
+        new Chart(document.getElementById('trendChart'), {
+            type: 'bar',
+            data: {
+                labels: trendLabels,
+                datasets: [{ label: 'Expenses', data: trendAmounts, backgroundColor: t.interactive, borderRadius: 3 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+            }
+        });
     }
 
-    var actualTrendAmounts = {{ actual_trend_amounts|tojson }};
-
-    if (trendLabels.length > 0) {
-        var actualTrendCtx = document.getElementById('actualTrendChart');
-        if (actualTrendCtx) {
-            new Chart(actualTrendCtx, {
-                type: 'bar',
-                data: {
-                    labels: trendLabels,
-                    datasets: [{
-                        label: 'Actual Trend',
-                        data: actualTrendAmounts,
-                        backgroundColor: '#10b981',
-                        borderRadius: 6,
-                        borderSkipped: false
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: {
-                                color: 'rgba(128,128,128,0.1)'
-                            },
-                            ticks: {
-                                color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#888'
-                            }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: {
-                                color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#888'
-                            }
-                        }
-                    }
-                }
-            });
-        }
+    const actualTrendAmounts = {{ actual_trend_amounts|tojson }};
+    if (trendLabels.length > 0 && document.getElementById('actualTrendChart')) {
+        new Chart(document.getElementById('actualTrendChart'), {
+            type: 'bar',
+            data: {
+                labels: trendLabels,
+                datasets: [{ label: 'Actual Trend', data: actualTrendAmounts, backgroundColor: t.success, borderRadius: 3 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+            }
+        });
     }
 });
 </script>
 {% endif %}
-
 {% endblock %}

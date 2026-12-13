@@ -1,4 +1,5 @@
 import io
+import math
 from datetime import datetime
 
 from flask import Blueprint, flash, make_response, redirect, render_template, request, session, url_for
@@ -259,14 +260,20 @@ def tax_center_add_deduction():
     amount = request.form.get("amount", type=float) or 0
     category_name = request.form.get("category", "").strip()
 
-    if not description or amount <= 0:
+    if not description or not math.isfinite(amount) or amount <= 0:
         flash("Please provide a description and valid amount.", "error")
         return redirect(url_for("advanced.tax_center", year=year, tab="deductions"))
 
+    from .models import Wallet
+    from .utils import apply_transaction_to_wallet
+    wallet=Wallet.query.filter_by(user_id=current_user.id,currency='GHS').order_by(Wallet.id).first()
+    if not wallet:
+        flash('Add a GHS wallet before recording a paid tax deduction.', 'error')
+        return redirect(url_for('advanced.tax_center',year=year,tab='deductions'))
     # Find or create category
     category = Category.query.filter_by(user_id=current_user.id, name=category_name).first()
     if not category:
-        category = Category(user_id=current_user.id, name=category_name, type='expense')
+        category = Category(user_id=current_user.id, name=(category_name or 'Tax deductions')[:50])
         db.session.add(category)
         db.session.flush()
 
@@ -275,10 +282,12 @@ def tax_center_add_deduction():
         description=f"[Tax Deduction] {description}",
         amount=amount,
         category_id=category.id,
+        wallet_id=wallet.id,
         transaction_type='expense',
         date=datetime.utcnow(),
     )
     db.session.add(expense)
+    apply_transaction_to_wallet(wallet,'expense',amount)
     db.session.commit()
     flash(f"Deduction of GHS {amount:,.2f} recorded under {category_name}.", "success")
     return redirect(url_for("advanced.tax_center", year=year, tab="deductions"))

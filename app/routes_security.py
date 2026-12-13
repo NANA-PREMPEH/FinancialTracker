@@ -241,7 +241,5 @@ def clear_logs():
     if current_user.role != 'admin':
         flash('Admin access required.', 'error')
         return redirect(url_for('security.security_dashboard'))
-    AuditLog.query.filter_by(user_id=current_user.id).delete()
-    db.session.commit()
-    flash('Audit logs cleared.', 'success')
+    flash('Financial audit history is retained to preserve the integrity of financial records.', 'info')
     return redirect(url_for('security.security_dashboard'))

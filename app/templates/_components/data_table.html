@@ -1,0 +1,37 @@
+{% macro data_table(label, density_control=false, paginate=false, exports=[]) %}
+<div class="cds-data-region"{% if paginate %} data-ledger-table{% endif %}>
+    {% if exports %}
+    <details class="cds-export-menu">
+        <summary class="cds-btn cds-btn-secondary cds-btn-sm">Export transactions</summary>
+        <div class="cds-export-options">
+            {% for label, href in exports %}<a class="cds-btn cds-btn-ghost cds-btn-sm" href="{{ href }}">{{ label }}</a>{% endfor %}
+        </div>
+    </details>
+    {% endif %}
+    {% if density_control %}
+    <label class="cds-density">
+        <input type="checkbox" aria-label="Compact rows"> Compact rows
+    </label>
+    {% endif %}
+    {% if paginate %}
+    <div class="cds-select-page" data-select-page></div>
+    <div class="cds-batch" data-batch hidden>
+        <span data-selected-count role="status"></span>
+        <button class="cds-btn cds-btn-secondary cds-btn-sm" type="button" data-export>Export selected CSV</button>
+        <button class="cds-btn cds-btn-ghost cds-btn-sm" type="button" data-clear>Clear selection</button>
+    </div>
+    {% endif %}
+    <div class="cds-table-wrap{% if paginate %} responsive-table{% endif %}" role="region" aria-label="{{ label }}" tabindex="0">
+        <table class="cds-table" aria-label="{{ label }}">
+            {{ caller() }}
+        </table>
+    </div>
+    {% if paginate %}
+    <nav class="cds-pagination" aria-label="{{ label }} pages" hidden>
+        <button type="button" class="cds-btn cds-btn-secondary cds-btn-sm" data-prev>Previous</button>
+        <span role="status" data-page></span>
+        <button type="button" class="cds-btn cds-btn-secondary cds-btn-sm" data-next>Next</button>
+    </nav>
+    {% endif %}
+</div>
+{% endmacro %}

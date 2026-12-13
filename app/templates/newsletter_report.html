@@ -1,13 +1,28 @@
 {% extends "base.html" %}
 
 {% block title %}Financial Report - {{ month_name }} - Financial Tracker{% endblock %}
-{% block header_title %}Financial Report{% endblock %}
+{% from "_components/layout.html" import page_header %}
+{% block page_header %}
+{% call page_header('Financial Report', subtitle=month_name ~ (' | Prepared for ' ~ user.name if user else '')) %}
+<div class="no-print flex flex-wrap gap-2">
+    <button onclick="window.print()" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="printer" class="w-4 h-4"></i> Print
+    </button>
+    <a href="{{ url_for('newsletter.newsletter_download') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="file-down" class="w-4 h-4"></i> Download PDF
+    </a>
+    <a href="{{ url_for('newsletter.newsletter') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+    </a>
+</div>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <style>
     @media print {
-        .sidebar, .app-header, .sidebar-overlay, .skip-link, .no-print { display: none !important; }
-        .main-content { margin-left: 0 !important; padding: 0 !important; }
+        .cds-sidebar, .cds-header, .sidebar-overlay, .skip-link, .no-print { display: none !important; }
+        .cds-main-wrap { margin-left: 0 !important; padding: 0 !important; }
         .report-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ddd !important; }
         body { background: white !important; color: black !important; }
     }
@@ -15,24 +30,24 @@
     .report-card h3 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; }
     .report-card h3 i { width: 20px; height: 20px; }
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
-    .summary-item { background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.25rem; text-align: center; }
+    .summary-item { background: var(--cds-background); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.25rem; text-align: center; }
     .summary-item .label { font-size: 0.8rem; color: var(--color-text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
     .summary-item .value { font-size: 1.4rem; font-weight: 800; }
     .summary-item .change { font-size: 0.75rem; margin-top: 0.25rem; font-weight: 600; }
-    .text-positive { color: var(--color-success); }
-    .text-negative { color: var(--color-danger); }
+    .text-positive { color: var(--cds-support-success-text); }
+    .text-negative { color: var(--cds-support-error-text); }
     .category-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border); }
     .category-row:last-child { border-bottom: none; }
     .goal-item { padding: 1rem 0; border-bottom: 1px solid var(--color-border); }
     .goal-item:last-child { border-bottom: none; }
     .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-    .progress-bar-track { width: 100%; height: 10px; background: var(--color-background); border-radius: 5px; overflow: hidden; }
+    .progress-bar-track { width: 100%; height: 10px; background: var(--cds-background); border-radius: 5px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background: var(--color-primary); border-radius: 5px; }
     .budget-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border); }
     .budget-row:last-child { border-bottom: none; }
     .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--radius-md); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
-    .badge-success { background: color-mix(in srgb, var(--color-success) 15%, transparent); color: var(--color-success); }
-    .badge-danger { background: color-mix(in srgb, var(--color-danger) 15%, transparent); color: var(--color-danger); }
+    .badge-success { background: color-mix(in srgb, var(--color-success) 15%, transparent); color: var(--cds-support-success-text); }
+    .badge-danger { background: color-mix(in srgb, var(--color-danger) 15%, transparent); color: var(--cds-support-error-text); }
     .debt-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border); }
     .debt-row:last-child { border-bottom: none; }
     .trend-bar-container { display: flex; align-items: flex-end; gap: 4px; height: 80px; margin-top: 1rem; }
@@ -40,25 +55,7 @@
     .trend-bar:hover { opacity: 1; }
 </style>
 
-<!-- Actions Bar -->
-<div class="no-print" style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-    <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-xl text-sm font-bold text-text hover:bg-surface-hover transition-colors">
-        <i data-lucide="printer" class="w-4 h-4"></i> Print
-    </button>
-    <a href="{{ url_for('newsletter.newsletter_download') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-danger/10 border border-danger/20 rounded-xl text-sm font-bold text-danger hover:bg-danger/20 transition-colors no-underline">
-        <i data-lucide="file-down" class="w-4 h-4"></i> Download PDF
-    </a>
-    <a href="{{ url_for('newsletter.newsletter') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-xl text-sm font-bold text-text-muted hover:bg-surface-hover transition-colors no-underline">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
-    </a>
-</div>
 
-<!-- Report Header -->
-<div style="text-align: center; padding: 2rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border); margin-bottom: 2rem;">
-    <h2 style="margin: 0 0 0.25rem 0; font-size: 1.75rem; color: var(--color-text);">Financial Report</h2>
-    <p style="color: var(--color-text-muted); margin: 0;">{{ month_name }}{% if user %} — Prepared for {{ user.name }}{% endif %}</p>
-    <p style="color: var(--color-text-muted); margin: 0.25rem 0 0; font-size: 0.8rem;">{{ period_days }}-day period report | Generated {{ generated_at.strftime('%d %B %Y') }}</p>
-</div>
 
 <!-- Financial Summary -->
 {% if not sections or 'summary' in sections %}
@@ -106,7 +103,7 @@
         <div class="category-row">
             <span style="font-weight: 600; color: var(--color-text);">{{ name }}</span>
             <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <div style="width: 100px; height: 6px; background: var(--color-background); border-radius: 3px; overflow: hidden;">
+                <div style="width: 100px; height: 6px; background: var(--cds-background); border-radius: 3px; overflow: hidden;">
                     {% set cat_pct = (amount / expenses * 100) if expenses > 0 else 0 %}
                     <div style="width: {{ cat_pct }}%; height: 100%; background: var(--color-primary); border-radius: 3px;"></div>
                 </div>
@@ -132,7 +129,7 @@
     <div class="budget-row">
         <div style="flex: 1;">
             <div style="font-weight: 600; color: var(--color-text); margin-bottom: 0.25rem;">{{ b.name }}</div>
-            <div style="width: 100%; height: 6px; background: var(--color-background); border-radius: 3px; overflow: hidden;">
+            <div style="width: 100%; height: 6px; background: var(--cds-background); border-radius: 3px; overflow: hidden;">
                 <div style="width: {{ [b.pct, 100]|min }}%; height: 100%; border-radius: 3px;
                     background: {{ 'var(--color-danger)' if not b.within else 'var(--color-success)' }};"></div>
             </div>
@@ -186,9 +183,9 @@
 {% if (not sections or 'debts' in sections) and debts %}
 <div class="report-card">
     <h3>
-        <i data-lucide="credit-card" style="color: var(--color-danger);"></i>
+        <i data-lucide="credit-card" style="color: var(--cds-support-error-text);"></i>
         Debt Summary
-        <span style="margin-left: auto; font-size: 0.9rem; font-weight: 700; color: var(--color-danger);">Total: GHS {{ "{:,.2f}".format(total_debt) }}</span>
+        <span style="margin-left: auto; font-size: 0.9rem; font-weight: 700; color: var(--cds-support-error-text);">Total: GHS {{ "{:,.2f}".format(total_debt) }}</span>
     </h3>
     {% for d in debts %}
     <div class="debt-row">
@@ -196,7 +193,7 @@
             <div style="font-weight: 600; color: var(--color-text);">{{ d.name }}</div>
             <div style="font-size: 0.75rem; color: var(--color-text-muted);">{{ d.debt_type or 'Unspecified' }} | {{ "{:.1f}".format(d.interest_rate) }}% interest</div>
         </div>
-        <span style="font-weight: 700; color: var(--color-danger);">GHS {{ "{:,.2f}".format(d.amount) }}</span>
+        <span style="font-weight: 700; color: var(--cds-support-error-text);">GHS {{ "{:,.2f}".format(d.amount) }}</span>
     </div>
     {% endfor %}
 </div>
@@ -206,7 +203,7 @@
 {% if not sections or 'investments' in sections %}
 <div class="report-card">
     <h3>
-        <i data-lucide="trending-up" style="color: var(--color-success);"></i>
+        <i data-lucide="trending-up" style="color: var(--cds-support-success-text);"></i>
         Investment Portfolio
     </h3>
     {% if investments %}

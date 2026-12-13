@@ -5,21 +5,21 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-8">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+    <div class="cds-tile-gemini flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
         <div>
             <h2 class="text-xl font-bold font-heading text-text m-0 mb-1 flex items-center gap-2">
                 <i data-lucide="brain" class="w-6 h-6 text-primary"></i> Smart Insights
             </h2>
             <p class="text-sm font-medium text-text-muted m-0">Intelligent analysis of your spending patterns and financial health.</p>
         </div>
-        <button onclick="window.location.reload()" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-xl hover:bg-surface-hover hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm text-sm">
+        <button onclick="window.location.reload()" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm text-sm">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Analysis
         </button>
     </div>
 
     <!-- Summary Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div class="bg-surface rounded-2xl border border-border shadow-sm p-5 sm:p-6 flex flex-col justify-center">
+        <div class="cds-panel p-5 sm:p-6 flex flex-col justify-center">
             <div class="flex items-center gap-2 mb-2">
                 <i data-lucide="trending-up" class="w-5 h-5 text-success"></i>
                 <span class="text-sm font-semibold text-text-muted uppercase tracking-wider">Actual Income</span>
@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        <div class="bg-surface rounded-2xl border border-border shadow-sm p-5 sm:p-6 flex flex-col justify-center">
+        <div class="cds-panel p-5 sm:p-6 flex flex-col justify-center">
             <div class="flex items-center gap-2 mb-2">
                 <i data-lucide="trending-down" class="w-5 h-5 text-danger"></i>
                 <span class="text-sm font-semibold text-text-muted uppercase tracking-wider">Actual Expenses</span>
@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="bg-surface rounded-2xl border border-border shadow-sm p-5 sm:p-6 flex flex-col justify-center">
+        <div class="cds-panel p-5 sm:p-6 flex flex-col justify-center">
             <div class="flex items-center gap-2 mb-2">
                 <i data-lucide="wallet" class="w-5 h-5 text-primary"></i>
                 <span class="text-sm font-semibold text-text-muted uppercase tracking-wider">Net Savings</span>
@@ -49,7 +49,7 @@
             </div>
         </div>
 
-        <div class="bg-gradient-to-br from-primary to-primary-dark rounded-2xl border border-primary-hover/50 shadow-md p-5 sm:p-6 flex flex-col justify-center text-white relative overflow-hidden group">
+        <div class="bg-gradient-to-br from-primary to-primary-dark rounded-md border border-primary-hover/50 shadow-md p-5 sm:p-6 flex flex-col justify-center text-white relative overflow-hidden group">
             <div class="absolute right-[-10px] bottom-[-10px] opacity-10 pointer-events-none group-hover:scale-110 transition-transform duration-500">
                 <i data-lucide="percent" class="w-24 h-24"></i>
             </div>
@@ -66,7 +66,7 @@
     </div>
 
     <!-- Financial Health Score -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
             <i data-lucide="heart-pulse" class="w-6 h-6 text-{{ health_score.color }}"></i>
             <h2 class="text-xl font-bold font-heading m-0 text-text">Financial Health Score</h2>
@@ -107,7 +107,7 @@
     <!-- Spending Forecast & Recommendations -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Spending Forecast -->
-        <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div class="cds-panel overflow-hidden">
             <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="calendar-clock" class="w-5 h-5 text-primary"></i>
@@ -138,7 +138,7 @@
         </div>
 
         <!-- Top Recommendations -->
-        <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div class="cds-panel overflow-hidden">
             <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
                 <i data-lucide="lightbulb" class="w-5 h-5 text-warning"></i>
                 <h2 class="text-lg font-bold font-heading m-0 text-text">Top Recommendations</h2>
@@ -146,7 +146,7 @@
             <div class="p-6">
                 <div class="space-y-3">
                     {% for rec in recommendations %}
-                    <div class="flex items-start gap-3 p-3 rounded-xl bg-surface-active/30 border border-border">
+                    <div class="flex items-start gap-3 p-3 rounded-md bg-surface-active/30 border border-border">
                         <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0
                             {% if rec.priority == 'high' %}bg-danger/10 text-danger
                             {% elif rec.priority == 'medium' %}bg-warning/10 text-warning
@@ -170,7 +170,7 @@
     <!-- Weekly Spending Heatmap & Income Stability -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Weekly Heatmap -->
-        <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div class="cds-panel overflow-hidden">
             <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
                 <i data-lucide="flame" class="w-5 h-5 text-danger"></i>
                 <h2 class="text-lg font-bold font-heading m-0 text-text">Weekly Spending Heatmap</h2>
@@ -180,7 +180,7 @@
                     {% for day in heatmap %}
                     <div class="flex flex-col items-center gap-2">
                         <span class="text-xs font-bold text-text-muted">{{ day.short }}</span>
-                        <div class="w-full aspect-square rounded-xl flex items-center justify-center transition-all relative"
+                        <div class="w-full aspect-square rounded-md flex items-center justify-center transition-all relative"
                             style="background: rgba(var(--color-danger-rgb, 239,68,68), {{ (day.intensity / 100 * 0.6 + 0.05)|round(2) }});">
                             <span class="text-xs font-bold {% if day.intensity > 50 %}text-white{% else %}text-text{% endif %}">
                                 {{ day.count }}
@@ -195,7 +195,7 @@
         </div>
 
         <!-- Income Stability -->
-        <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div class="cds-panel overflow-hidden">
             <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
                 <i data-lucide="activity" class="w-5 h-5 text-success"></i>
                 <h2 class="text-lg font-bold font-heading m-0 text-text">Income Stability</h2>
@@ -237,7 +237,7 @@
     </div>
 
     <!-- Insights Section -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden z-10 relative">
+    <div class="cds-panel overflow-hidden z-10 relative">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
             <i data-lucide="sparkles" class="w-6 h-6 text-primary"></i>
             <h2 class="text-xl font-bold font-heading m-0 text-text">Your Personalized Insights</h2>
@@ -247,7 +247,7 @@
             {% if insights %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {% for insight in insights %}
-                <div class="flex items-start gap-4 p-5 bg-surface-active/30 rounded-2xl border border-border hover:shadow-md transition-all relative overflow-hidden group
+                <div class="flex items-start gap-4 p-5 bg-surface-active/30 rounded-md border border-border hover:shadow-md transition-all relative overflow-hidden group
                     {% if insight.type == 'success' %}hover:border-success/30
                     {% elif insight.type == 'danger' %}hover:border-danger/30
                     {% elif insight.type == 'warning' %}hover:border-warning/30
@@ -260,7 +260,7 @@
                         {% elif insight.type == 'warning' %}bg-warning
                         {% else %}bg-primary{% endif %}"></div>
 
-                    <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 mt-1
+                    <div class="w-12 h-12 rounded-md flex items-center justify-center shrink-0 mt-1
                         {% if insight.type == 'success' %}bg-success/10 text-success
                         {% elif insight.type == 'danger' %}bg-danger/10 text-danger
                         {% elif insight.type == 'warning' %}bg-warning/10 text-warning
@@ -292,7 +292,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-text m-0 mb-2">Analyzing Your Data</h3>
                 <p class="text-sm text-text-muted max-w-sm mx-auto mb-6">We're still gathering enough data to generate meaningful insights. Add more transactions to unlock personalized financial advice.</p>
-                <a href="{{ url_for('main.add_expense') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <a href="{{ url_for('main.add_expense') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
                     <i data-lucide="plus" class="w-5 h-5"></i> Add Transaction
                 </a>
             </div>

@@ -8,7 +8,7 @@ import json
 automation_bp = Blueprint('automation', __name__)
 
 TRIGGER_TYPES = ['transaction_created', 'budget_exceeded', 'goal_progress', 'recurring_processed']
-ACTION_TYPES = ['send_notification', 'add_tags', 'auto_categorize', 'call_webhook']
+ACTION_TYPES = ['send_notification', 'add_tags', 'auto_categorize', 'assign_project', 'set_scope', 'call_webhook']
 
 
 @automation_bp.route('/automation')
@@ -81,7 +81,7 @@ def test_rule(id):
         'trigger_type': rule.trigger_type,
     }
 
-    results = execute_rules(rule.trigger_type, sample_context, current_user.id)
+    results = execute_rules(rule.trigger_type, sample_context, current_user.id,dry_run=True,rule_id=rule.id)
     if results:
         for r in results:
             if r['success']:

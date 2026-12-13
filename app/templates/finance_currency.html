@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Currency effects and revaluations{% endblock %}
+{% block header_context %}Controls &middot; Currency Effects{% endblock %}
+
+{% block page_header %}
+{% call page_header('Currency effects and revaluations', subtitle=result.policy) %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {{ kpi_tile(label='Combined cash result', value='GHS ' ~ '%.2f'|format(result.combined_cash_result), tone='primary') }}
+        {{ kpi_tile(label='Verified realized FX gain/loss', value='GHS ' ~ '%+.2f'|format(result.realized_total), sublabel='Provisional FX: GHS ' ~ '%+.2f'|format(result.provisional_total), tone='success' if result.realized_total >= 0 else 'danger') }}
+        {{ kpi_tile(label='Result before verified FX', value='GHS ' ~ '%.2f'|format(result.operating_result_before_verified_fx)) }}
+    </div>
+
+    {% call card(title='Invoice and bill settlement differences', subtitle='New entries capture applied conversion or latest stored quote; backdated entries retain historical quotes') %}
+        {% call data_table('Invoice and bill settlement differences') %}
+                <thead><tr><th>Document</th><th>Date</th><th class="text-right">Cash value (GHS)</th><th class="text-right">Booked value</th><th class="text-right">FX gain/loss</th><th>Rate evidence</th></tr></thead>
+                <tbody>
+                    {% for row in result.realized %}
+                    <tr>
+                        <td class="font-mono text-xs"><a class="underline" href="{{ url_for('trade.document_detail',document_id=row.document_id) }}">{{ row.number }}</a></td>
+                        <td class="font-mono text-xs">{{ row.date }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.cash_value) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.booked_value) }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%+.2f'|format(row.gain) }}</td>
+                        <td><span class="cds-tag {{ 'cds-tag-green' if row.historical_rate else 'cds-tag-amber' }}">{{ 'Captured' if row.historical_rate else 'Provisional' }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+
+    {% call card(title='Wallet revaluation', subtitle='Snapshots record wallet balance and GHS valuation; two snapshots with reconciled movements isolate FX effects') %}
+        <form method="post" action="{{ url_for('currency_finance.valuation') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end mb-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div><label class="cds-label">Wallet <select aria-label="Wallet" name="wallet_id" class="cds-input">{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Optional verified rate (1 unit = GHS) <input aria-label="Optional verified rate (1 unit = GHS)" name="manual_rate" type="number" min="0.0000000001" step="0.0000000001" class="cds-input tabular-nums"></label></div>
+            <div><button type="submit" class="cds-btn cds-btn-primary w-full">Record current valuation</button></div>
+        </form>
+        <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+            {% for row in result.valuations %}
+            <article class="py-3 space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <strong>{{ row.wallet }}</strong>
+                    <span class="font-mono text-[var(--cds-text-helper)]">{{ row.date }}</span>
+                </div>
+                <p class="m-0 tabular-nums">{{ row.units }} {{ row.currency }} &times; {{ row.rate }} = GHS {{ '%.2f'|format(row.value) }} &middot; Unrealized FX: <strong>{{ '%+.2f'|format(row.gain) if row.gain is not none else 'Awaiting sufficient evidence' }}</strong></p>
+                <p class="m-0 text-[var(--cds-text-helper)]">{{ row.quality }}{% if row.unexplained_units is not none %} Unexplained unit change: {{ row.unexplained_units }}.{% endif %}</p>
+            </article>
+            {% else %}
+            <p class="text-[var(--cds-text-helper)] m-0">No valuations recorded.</p>
+            {% endfor %}
+        </div>
+    {% endcall %}
+</div>
+{% endblock %}

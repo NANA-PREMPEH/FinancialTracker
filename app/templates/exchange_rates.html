@@ -10,19 +10,19 @@
             <p class="text-sm font-medium text-text-muted mb-1">System Configuration</p>
             <h2 class="text-2xl font-bold text-text">Currency Management</h2>
         </div>
-        <a href="{{ url_for('settings.settings') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-surface text-text border border-border font-medium rounded-xl hover:bg-surface-hover transition-colors shadow-sm">
+        <a href="{{ url_for('settings.settings') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-surface text-text border border-border font-medium rounded-md hover:bg-surface-hover transition-colors shadow-sm">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Settings
         </a>
     </div>
 
     <!-- Info Box -->
-    <div class="bg-primary/5 border border-primary/20 rounded-2xl p-4 md:p-6 mb-8 flex gap-4">
-        <div class="p-2 bg-primary/10 rounded-xl text-primary h-fit">
+    <div class="bg-primary/5 border border-primary/20 rounded-md p-4 md:p-6 mb-8 flex gap-4">
+        <div class="p-2 bg-primary/10 rounded-md text-primary h-fit">
             <i data-lucide="info" class="w-5 h-5"></i>
         </div>
         <div>
-            <h3 class="font-bold text-primary-dark mb-2">How Exchange Rates Work</h3>
-            <ul class="text-sm text-primary-dark/80 space-y-1">
+            <h3 class="font-bold text-primary mb-2">How Exchange Rates Work</h3>
+            <ul class="text-sm text-primary/80 space-y-1">
                 <li>• Exchange rates are used when you add expenses in a different currency than your wallet's currency.</li>
                 <li>• The system automatically fetches rates from an online API if no manual rate is set.</li>
                 <li>• Manually set rates take priority and won't be overwritten by auto-fetch.</li>
@@ -33,7 +33,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Add Manual Rate -->
-        <div class="bg-surface border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div class="cds-panel p-6 hover:shadow-md transition-shadow">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="edit-3" class="w-5 h-5 text-primary"></i> Add/Update Rate Manually
             </h2>
@@ -42,7 +42,7 @@
                 <div>
                     <label class="block text-sm font-medium text-text-muted mb-1">From Currency</label>
                     <div class="relative">
-                        <select name="from_currency" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer" required>
+                        <select aria-label="From currency" name="from_currency" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-md focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer" required>
                             {% for code, name in currencies %}
                             <option value="{{ code }}">{{ code }} - {{ name }}</option>
                             {% endfor %}
@@ -53,7 +53,7 @@
                 <div>
                     <label class="block text-sm font-medium text-text-muted mb-1">To Currency</label>
                     <div class="relative">
-                        <select name="to_currency" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer" required>
+                        <select aria-label="To currency" name="to_currency" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-md focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer" required>
                             {% for code, name in currencies %}
                             <option value="{{ code }}" {% if code == 'GHS' %}selected{% endif %}>{{ code }} - {{ name }}</option>
                             {% endfor %}
@@ -63,17 +63,17 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-text-muted mb-1">Exchange Rate</label>
-                    <input type="number" name="rate" step="0.000001" min="0" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:border-primary focus:ring-1 focus:ring-primary" placeholder="e.g., 12.3456" required>
+                    <input aria-label="Exchange Rate" type="number" name="rate" step="0.000001" min="0" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-md focus:border-primary focus:ring-1 focus:ring-primary" placeholder="e.g., 12.3456" required>
                     <p class="text-xs text-text-muted mt-2">How much of To Currency equals 1 unit of From Currency</p>
                 </div>
-                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-2">
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md mt-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Save Manual Rate
                 </button>
             </form>
         </div>
 
         <!-- Auto-refresh -->
-        <div class="bg-surface border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div class="cds-panel p-6 hover:shadow-md transition-shadow">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="refresh-cw" class="w-5 h-5 text-success"></i> Auto-Fetch Rates
             </h2>
@@ -81,7 +81,7 @@
                 <p class="text-text-secondary mb-6 flex-1 text-sm mt-2">Fetch the latest exchange rates from our online API provider. These rates are cached for 24 hours to ensure optimal performance.</p>
                 <form method="POST">
                     <input type="hidden" name="action" value="refresh_all">
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface border border-success/30 text-success-text font-medium rounded-xl hover:bg-success-bg transition-colors shadow-sm">
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface border border-success/30 text-success-text font-medium rounded-md hover:bg-success-bg transition-colors shadow-sm">
                         <i data-lucide="download-cloud" class="w-4 h-4 text-success"></i> Refresh All Rates to GHS
                     </button>
                 </form>
@@ -90,14 +90,14 @@
     </div>
 
     <!-- Current Rates Table -->
-    <div class="bg-surface border border-border rounded-2xl shadow-sm overflow-hidden mt-6">
+    <div class="cds-panel overflow-hidden mt-6">
         <div class="p-6 border-b border-border bg-surface-hover/30 flex justify-between items-center">
             <h2 class="text-lg font-bold text-text m-0">Stored Exchange Rates</h2>
             <span class="text-xs font-medium bg-surface-active text-text-secondary px-3 py-1 rounded-full">{{ rates|length }} Rates</span>
         </div>
         
         {% if rates %}
-        <div class="overflow-x-auto">
+        <div tabindex="0" class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-surface-hover border-b border-border">

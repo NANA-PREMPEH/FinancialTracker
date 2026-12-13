@@ -30,15 +30,6 @@ def budget_planning():
     savings_rate = (savings / monthly_income * 100) if monthly_income > 0 else 0
     arkad_met = savings >= arkad_target
 
-    for b in budgets:
-        b.spent = db.session.query(func.sum(Expense.amount)).filter(
-            Expense.user_id == current_user.id,
-            Expense.category_id == b.category_id,
-            Expense.transaction_type == 'expense',
-            Expense.date >= month_start
-        ).scalar() or 0
-        b.remaining = b.amount - b.spent
-
     return render_template('budget_planning.html', periods=periods, budgets=budgets,
                            monthly_income=monthly_income, monthly_expenses=monthly_expenses,
                            arkad_target=arkad_target, savings=savings,

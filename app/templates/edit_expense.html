@@ -1,224 +1,191 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card %}
+
+{% from "_components/forms.html" import input_field, textarea_field %}
 
 {% block title %}Edit Transaction - Financial Tracker{% endblock %}
-{% block header_title %}Edit Transaction{% endblock %}
+{% block header_context %}Ledger &middot; Edit Entry{% endblock %}
+
+{% block page_header %}
+{% call page_header('Edit Transaction', subtitle='Update transaction classification, wallet, or receipt.', breadcrumbs=[('Dashboard', url_for('main.dashboard')), ('Transactions', url_for('main.all_expenses')), ('Edit', '')]) %}
+    <a href="{{ url_for('main.all_expenses') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Back to Transactions</a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="bg-surface rounded-2xl p-6 md:p-8 border border-border shadow-sm max-w-2xl mx-auto mb-8">
-    <form method="POST" action="{{ url_for('main.edit_expense', id=expense.id) }}" enctype="multipart/form-data">
-        
-        <!-- Date -->
-        <div class="mb-6">
-            <label for="date" class="block text-sm font-medium text-text-muted mb-2">Date</label>
-            <input type="date" id="date" name="date" value="{{ expense.date.strftime('%Y-%m-%d') }}" required class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm">
-        </div>
-        
-        <!-- Transaction Type Toggle -->
-        <div class="mb-6">
-            <label class="block text-sm font-medium text-text-muted mb-2">Transaction Type</label>
-            <div class="flex p-1 bg-surface-hover rounded-xl border border-border shadow-sm relative">
-                <div class="flex-1">
+<div class="max-w-4xl mx-auto">
+    {% call card(title='Edit Entry #' ~ expense.id) %}
+    <form method="POST" action="{{ url_for('main.edit_expense', id=expense.id) }}" enctype="multipart/form-data" class="space-y-6">
+        <div>
+            <label class="cds-label">Transaction Type</label>
+            <div class="grid grid-cols-3 p-1 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm gap-1">
+                <div>
                     <input type="radio" id="type_expense" name="transaction_type" value="expense" {% if expense.transaction_type == 'expense' %}checked{% endif %} class="peer sr-only">
-                    <label for="type_expense" class="block w-full text-center py-2.5 text-sm font-bold text-text-muted rounded-lg cursor-pointer transition-all peer-checked:bg-primary peer-checked:text-white peer-checked:shadow-md relative z-10">Expenses</label>
+                    <label for="type_expense" class="block w-full text-center py-2 text-xs font-semibold text-[var(--cds-text-secondary)] rounded-sm cursor-pointer transition-colors peer-checked:bg-[var(--cds-interactive)] cds-choice-on-color m-0">Expenses</label>
                 </div>
-                
-                <div class="flex-1">
+                <div>
                     <input type="radio" id="type_income" name="transaction_type" value="income" {% if expense.transaction_type == 'income' %}checked{% endif %} class="peer sr-only">
-                    <label for="type_income" class="block w-full text-center py-2.5 text-sm font-bold text-text-muted rounded-lg cursor-pointer transition-all peer-checked:bg-primary peer-checked:text-white peer-checked:shadow-md relative z-10">Income</label>
+                    <label for="type_income" class="block w-full text-center py-2 text-xs font-semibold text-[var(--cds-text-secondary)] rounded-sm cursor-pointer transition-colors peer-checked:bg-[var(--cds-interactive)] cds-choice-on-color m-0">Income</label>
                 </div>
-                
-                <div class="flex-1">
+                <div>
                     <input type="radio" id="type_transfer" name="transaction_type" value="transfer" {% if expense.transaction_type == 'transfer' %}checked{% endif %} class="peer sr-only">
-                    <label for="type_transfer" class="block w-full text-center py-2.5 text-sm font-bold text-text-muted rounded-lg cursor-pointer transition-all peer-checked:bg-primary peer-checked:text-white peer-checked:shadow-md relative z-10">Transfer</label>
+                    <label for="type_transfer" class="block w-full text-center py-2 text-xs font-semibold text-[var(--cds-text-secondary)] rounded-sm cursor-pointer transition-colors peer-checked:bg-[var(--cds-interactive)] cds-choice-on-color m-0">Transfer</label>
                 </div>
             </div>
         </div>
 
-        <!-- Amount and Currency -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
-            <div class="sm:col-span-2">
-                <label for="amount" class="block text-sm font-medium text-text-muted mb-2">Amount</label>
-                <input type="number" id="amount" name="amount" step="0.01" value="{{ expense.original_amount if expense.original_amount is not none else expense.amount }}" required class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm text-lg font-bold">
-            </div>
-            <div>
-                <label for="currency" class="block text-sm font-medium text-text-muted mb-2">Currency</label>
-                <div class="relative">
-                    {% set selected_currency = expense.original_currency or (expense.wallet.currency if expense.wallet else 'GHS') %}
-                    <select id="currency" name="currency" required class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors appearance-none shadow-sm cursor-pointer">
-                        <option value="GHS" {% if selected_currency == 'GHS' %}selected{% endif %}>GHS</option>
-                        {% for code, name in currencies.items() if code != 'GHS' %}
-                            <option value="{{ code }}" {% if selected_currency == code %}selected{% endif %}>{{ code }}</option>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-5">
+                <div>
+                    <label for="date" class="cds-label">Date</label>
+                    <input type="date" id="date" name="date" value="{{ expense.date.strftime('%Y-%m-%d') }}" required class="cds-input">
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label for="amount" class="cds-label">Amount</label>
+                        <input type="number" id="amount" name="amount" step="0.01" value="{{ expense.original_amount if expense.original_amount is not none else expense.amount }}" required class="cds-input tabular-nums font-semibold">
+                    </div>
+                    <div>
+                        <label for="currency" class="cds-label">Currency</label>
+                        {% set selected_currency = expense.original_currency or (expense.wallet.currency if expense.wallet else 'GHS') %}
+                        <select id="currency" name="currency" required class="cds-input">
+                            <option value="GHS" {% if selected_currency == 'GHS' %}selected{% endif %}>GHS</option>
+                            {% for code, name in currencies.items() if code != 'GHS' %}
+                                <option value="{{ code }}" {% if selected_currency == code %}selected{% endif %}>{{ code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                {{ input_field('description', 'Description', required=true, value=expense.description) }}
+
+                <div id="income-source-section" {% if expense.transaction_type != 'income' %}style="display: none;"{% endif %}>
+                    <label for="income_source" class="cds-label">Source of Income</label>
+                    <input type="text" id="income_source" name="income_source" value="{{ expense.income_source or '' }}" placeholder="e.g., Salary, Freelance work, Rent" {% if expense.transaction_type == 'income' %}required{% endif %} class="cds-input">
+                    <p class="text-[11px] text-[var(--cds-text-helper)] mt-1">Keep each income transaction tied to its source.</p>
+                </div>
+
+                <div>
+                    <label for="wallet" class="cds-label">Wallet</label>
+                    <select id="wallet" name="wallet" required class="cds-input">
+                        {% for wallet in wallets %}
+                            <option value="{{ wallet.id }}" {% if wallet.id == expense.wallet_id %}selected{% endif %}>
+                                {{ wallet.name }} ({{ wallet.currency }} {{ "%.2f"|format(wallet.balance) }})
+                            </option>
                         {% endfor %}
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-text-muted">
-                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                    </div>
+                    {% if expense.original_currency and expense.wallet and expense.original_currency != expense.wallet.currency %}
+                        <p class="text-[11px] text-[var(--cds-text-helper)] mt-1">Currently stored in {{ expense.wallet.name }} as {{ expense.wallet.currency }} {{ "%.2f"|format(expense.amount) }} after conversion.</p>
+                    {% endif %}
                 </div>
             </div>
-        </div>
 
-        <!-- Description -->
-        <div class="mb-6">
-            <label for="description" class="block text-sm font-medium text-text-muted mb-2">Description</label>
-            <input type="text" id="description" name="description" value="{{ expense.description }}" required class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm">
-        </div>
-
-        <!-- Income Source -->
-        <div id="income-source-section" class="mb-6" {% if expense.transaction_type != 'income' %}style="display: none;"{% endif %}>
-            <label for="income_source" class="block text-sm font-medium text-text-muted mb-2">Source of Income</label>
-            <input type="text" id="income_source" name="income_source" value="{{ expense.income_source or '' }}" placeholder="e.g., Salary, Freelance work, Rent" {% if expense.transaction_type == 'income' %}required{% endif %} class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm">
-            <p class="text-xs text-text-muted mt-2">Use this to keep each income transaction tied to where it came from.</p>
-        </div>
-
-        <!-- Category -->
-        <div class="mb-6">
-            <label class="block text-sm font-medium text-text-muted mb-2">Category</label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-60 overflow-y-auto p-1 scrollbar-thin">
-                {% for category in categories %}
+            <div class="space-y-5">
                 <div>
-                    <input type="radio" id="cat_{{ category.id }}" name="category" value="{{ category.id }}" data-category-name="{{ category.name|lower }}" {% if category.id == expense.category_id %}checked{% endif %} class="peer hidden">
-                    <label for="cat_{{ category.id }}" class="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-surface shadow-sm cursor-pointer transition-all hover:bg-surface-hover peer-checked:border-primary peer-checked:bg-primary/5 peer-checked:ring-1 peer-checked:ring-primary h-full">
-                        <span class="text-2xl mb-1">{{ category.icon }}</span>
-                        <span class="text-xs font-medium text-text text-center">{{ category.name }}</span>
-                    </label>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- Project Type -->
-        <div id="project-type-section" class="mb-6" {% if not expense.category or 'project' not in expense.category.name.lower() or expense.transaction_type == 'transfer' %}style="display: none;"{% endif %}>
-            <label for="project_type" class="block text-sm font-medium text-text-muted mb-2">Project Type</label>
-            <div class="relative">
-                <select id="project_type" name="project_type" {% if expense.category and 'project' in expense.category.name.lower() and expense.transaction_type != 'transfer' %}required{% endif %} class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors appearance-none shadow-sm cursor-pointer">
-                    <option value="">Select project type</option>
-                    {% for option_value, option_label in project_type_options %}
-                        <option value="{{ option_value }}" {% if expense.project_type == option_value %}selected{% endif %}>{{ option_label }}</option>
-                    {% endfor %}
-                </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-text-muted">
-                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </div>
-            </div>
-            <p class="text-xs text-text-muted mt-2">Use this to classify the kind of project expense being recorded.</p>
-        </div>
-
-        <div id="project-equity-section" class="mb-6 p-4 bg-surface-active/40 border border-border rounded-xl space-y-4" style="display: none;">
-            <div><label for="business_category_id" class="block text-sm font-medium text-text-muted mb-2">Business category</label>
-                <select id="business_category_id" name="business_category_id" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl">
-                    <option value="">Select business category</option>
-                    {% for category in project_categories %}<option value="{{ category.id }}" {% if expense.project and expense.project.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
-                </select></div>
-            <div><label for="project_id" class="block text-sm font-medium text-text-muted mb-2">Project (optional)</label>
-                <select id="project_id" name="project_id" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl">
-                    <option value="">Not linked to a specific project</option>
-                    {% for project in projects %}<option value="{{ project.id }}" data-business-category="{{ project.category_id }}" {% if expense.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>{% endfor %}
-                </select></div>
-        </div>
-
-        <!-- Wallet Selection -->
-        <div class="mb-6">
-            <label for="wallet" class="block text-sm font-medium text-text-muted mb-2">Wallet</label>
-            <div class="relative">
-                <select id="wallet" name="wallet" required class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors appearance-none shadow-sm cursor-pointer">
-                    {% for wallet in wallets %}
-                        <option value="{{ wallet.id }}" {% if wallet.id == expense.wallet_id %}selected{% endif %}>
-                            {{ wallet.name }} ({{ wallet.currency }} {{ "%.2f"|format(wallet.balance) }})
-                        </option>
-                    {% endfor %}
-                </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-text-muted">
-                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </div>
-            </div>
-            {% if expense.original_currency and expense.wallet and expense.original_currency != expense.wallet.currency %}
-                <p class="text-xs text-text-muted mt-2">Currently stored in {{ expense.wallet.name }} as {{ expense.wallet.currency }} {{ "%.2f"|format(expense.amount) }} after conversion.</p>
-            {% endif %}
-        </div>
-
-        <!-- Notes -->
-        <div class="mb-6">
-            <label for="notes" class="block text-sm font-medium text-text-muted mb-2">Notes (Optional)</label>
-            <textarea id="notes" name="notes" rows="3" placeholder="Add additional details..." class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm resize-y">{{ expense.notes or '' }}</textarea>
-        </div>
-
-        <!-- Tags/Labels -->
-        <div class="mb-6">
-            <label for="tags" class="block text-sm font-medium text-text-muted mb-2">Labels (Optional)</label>
-            <input type="text" id="tags" name="tags" value="{{ expense.tags or '' }}" placeholder="e.g., ProviderFee, ServiceFee, Parking" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm mb-2">
-            <p class="text-xs text-text-muted"><i data-lucide="info" class="w-3 h-3 inline-block mr-1 align-text-bottom"></i>Separate multiple labels with commas</p>
-        </div>
-
-        <!-- Receipt Upload -->
-        <div class="mb-8">
-            <label for="receipt" class="block text-sm font-medium text-text-muted mb-2">Receipt Photo (Optional)</label>
-            {% if expense.receipt_path %}
-                <div class="mb-4 text-center p-4 bg-surface rounded-xl border border-border shadow-sm flex flex-col items-center">
-                    <img src="{{ url_for('static', filename=expense.receipt_path) }}" alt="Receipt" class="max-h-48 rounded-lg border border-border shadow-sm mb-2">
-                    <p class="text-text-muted text-xs font-medium">Current receipt</p>
-                </div>
-            {% endif %}
-            <div class="flex items-center justify-center w-full">
-                <label for="receipt" class="flex flex-col items-center justify-center w-full h-32 border-2 border-border border-dashed rounded-xl cursor-pointer bg-surface hover:bg-surface-hover transition-colors shadow-sm">
-                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                        <i data-lucide="upload-cloud" class="w-8 h-8 text-text-muted mb-2"></i>
-                        <p class="mb-1 text-sm text-text-muted"><span class="font-semibold text-text">Click to upload new receipt</span></p>
+                    <label class="cds-label">Category</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto p-1 border border-[var(--cds-border-subtle)] rounded-sm bg-[var(--cds-layer-02)]">
+                        {% for category in categories %}
+                        <div>
+                            <input type="radio" id="cat_{{ category.id }}" name="category" value="{{ category.id }}" data-category-name="{{ category.name|lower }}" {% if category.id == expense.category_id %}checked{% endif %} class="peer hidden">
+                            <label for="cat_{{ category.id }}" class="flex flex-col items-center justify-center p-2.5 rounded-sm border border-[var(--cds-border-subtle)] bg-[var(--cds-layer-01)] cursor-pointer transition-colors hover:bg-[var(--cds-layer-hover)] peer-checked:border-[var(--cds-interactive)] peer-checked:bg-[var(--cds-layer-selected)] h-full m-0">
+                                <span class="text-lg mb-0.5">{{ category.icon }}</span>
+                                <span class="text-[11px] font-medium text-[var(--cds-text-primary)] text-center leading-tight">{{ category.name }}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
                     </div>
-                    <input id="receipt" name="receipt" type="file" accept="image/*" class="hidden" onchange="document.getElementById('receipt-file-name').textContent = this.files[0] ? this.files[0].name : ''; document.getElementById('receipt-file-name').classList.remove('hidden');" />
-                </label>
+                </div>
+
+                <div>
+                    <label for="financial_scope" class="cds-label">Financial scope</label>
+                    <select id="financial_scope" name="financial_scope" class="cds-input">
+                        <option value="personal" {% if not expense.project_id %}selected{% endif %}>Personal</option>
+                        <option value="projects" {% if expense.project_id %}selected{% endif %}>Project</option>
+                    </select>
+                </div>
+
+                <div id="project-type-section" {% if not expense.category or 'project' not in expense.category.name.lower() or expense.transaction_type == 'transfer' %}style="display: none;"{% endif %}>
+                    <label for="project_type" class="cds-label">Project Type</label>
+                    <select id="project_type" name="project_type" {% if expense.category and 'project' in expense.category.name.lower() and expense.transaction_type != 'transfer' %}required{% endif %} class="cds-input">
+                        <option value="">Select project type</option>
+                        {% for option_value, option_label in project_type_options %}
+                            <option value="{{ option_value }}" {% if expense.project_type == option_value %}selected{% endif %}>{{ option_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="project-equity-section" class="p-3.5 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm space-y-3" style="display: none;">
+                    <div>
+                        <label for="business_category_id" class="cds-label">Business category</label>
+                        <select id="business_category_id" name="business_category_id" class="cds-input">
+                            <option value="">Select business category</option>
+                            {% for category in project_categories %}<option value="{{ category.id }}" {% if expense.project and expense.project.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="project_id" class="cds-label">Project</label>
+                        <select id="project_id" name="project_id" class="cds-input">
+                            <option value="">Not linked to a specific project</option>
+                            {% for project in projects %}<option value="{{ project.id }}" data-business-category="{{ project.category_id }}" {% if expense.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="tags" class="cds-label">Labels (Optional)</label>
+                    <input type="text" id="tags" name="tags" value="{{ expense.tags or '' }}" placeholder="e.g., ProviderFee, ServiceFee, Parking" class="cds-input">
+                </div>
+
+                {{ textarea_field('notes', 'Notes (Optional)', value=expense.notes or '', placeholder='Add additional details...') }}
+
+                <div>
+                    <label for="receipt" class="cds-label">Receipt Photo (Optional)</label>
+                    {% if expense.receipt_path %}
+                        <div class="mb-3 p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm flex flex-col items-center">
+                            <img src="{{ url_for('static', filename=expense.receipt_path) }}" alt="Receipt" class="max-h-40 rounded-sm border border-[var(--cds-border-subtle)] mb-1.5 cursor-pointer" onclick="openLightbox(this.src)">
+                            <p class="text-[11px] text-[var(--cds-text-helper)] m-0">Current receipt (click to enlarge)</p>
+                        </div>
+                    {% endif %}
+                    <label for="receipt" class="flex flex-col items-center justify-center w-full h-24 border border-dashed border-[var(--cds-border-strong)] rounded-sm cursor-pointer bg-[var(--cds-layer-02)] hover:bg-[var(--cds-layer-hover)] transition-colors m-0">
+                        <i data-lucide="upload-cloud" class="w-5 h-5 text-[var(--cds-text-helper)] mb-1"></i>
+                        <span class="text-xs text-[var(--cds-text-secondary)]">Click to upload new receipt</span>
+                        <input id="receipt" name="receipt" type="file" accept="image/*" class="hidden" onchange="document.getElementById('receipt-file-name').textContent = this.files[0] ? this.files[0].name : ''; document.getElementById('receipt-file-name').classList.remove('hidden');" />
+                    </label>
+                    <p id="receipt-file-name" class="text-xs text-[var(--cds-interactive-text)] mt-1.5 hidden font-medium"></p>
+                </div>
             </div>
-            <p id="receipt-file-name" class="text-sm text-primary mt-2 hidden text-center font-medium"></p>
         </div>
 
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8 pt-6 border-t border-border">
-            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md w-full sm:w-auto">
-                    Update Transaction
-                </button>
-                <a href="{{ url_for('main.dashboard') }}" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-surface text-text border border-border font-medium rounded-xl hover:bg-surface-hover transition-colors shadow-sm w-full sm:w-auto">
-                    Cancel
-                </a>
-            </div>
-            <button type="button" onclick="showDeleteDialog()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-danger/10 text-danger border border-danger/20 font-medium rounded-lg hover:bg-danger hover:text-white transition-colors shadow-sm w-full sm:w-auto text-sm">
-                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--cds-border-subtle)]">
+            <button type="button" onclick="showDeleteDialog()" class="cds-btn cds-btn-danger cds-btn-sm">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
             </button>
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('main.dashboard') }}" class="cds-btn cds-btn-secondary">Cancel</a>
+                <button type="submit" class="cds-btn cds-btn-primary">Update Transaction</button>
+            </div>
         </div>
     </form>
+    {% endcall %}
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteExpenseModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-        <!-- Background overlay -->
-        <div class="fixed inset-0 transition-opacity bg-background/80 backdrop-blur-sm" aria-hidden="true" onclick="hideDeleteDialog()"></div>
-
-        <!-- Modal panel -->
-        <div class="relative inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom transition-all transform bg-surface rounded-2xl shadow-xl sm:my-8 sm:align-middle sm:max-w-md sm:w-full sm:p-6 border border-border">
-            <div>
-                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-danger/10 rounded-full">
-                    <i data-lucide="alert-triangle" class="w-6 h-6 text-danger"></i>
-                </div>
-                <div class="mt-3 text-center sm:mt-5">
-                    <h3 class="text-lg font-medium leading-6 text-text" id="modal-title">Delete Transaction</h3>
-                    <div class="mt-2">
-                        <p class="text-sm text-text-muted">Are you sure you want to delete this transaction? This action cannot be undone.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="mt-5 sm:mt-6 sm:flex sm:flex-row-reverse">
-                <button type="button" onclick="confirmDelete()" class="inline-flex justify-center w-full px-4 py-2 text-base font-medium text-white border border-transparent rounded-xl shadow-sm bg-danger hover:bg-danger-hover focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition-colors">
-                    Delete
-                </button>
-                <button type="button" onclick="hideDeleteDialog()" class="inline-flex justify-center w-full px-4 py-2 mt-3 text-base font-medium text-text bg-surface border border-border rounded-xl shadow-sm hover:bg-surface-hover focus:outline-none sm:mt-0 sm:w-auto sm:text-sm transition-colors">
-                    Cancel
-                </button>
-            </div>
+<div id="deleteExpenseModal" class="modal-backdrop" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="modal-content max-w-md">
+        <div class="modal-header">
+            <h2 id="modal-title" class="text-base font-semibold text-[var(--cds-text-primary)] m-0">Delete Transaction</h2>
+            <button type="button" onclick="hideDeleteDialog()" class="modal-close" aria-label="Close">&times;</button>
+        </div>
+        <p class="text-sm text-[var(--cds-text-secondary)] mb-5">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+        <div class="flex justify-end gap-2">
+            <button type="button" onclick="hideDeleteDialog()" class="cds-btn cds-btn-secondary">Cancel</button>
+            <button type="button" onclick="confirmDelete()" class="cds-btn cds-btn-danger">Delete</button>
         </div>
     </div>
 </div>
 
-<form id="deleteExpenseForm" method="POST" action="{{ url_for('main.delete_expense', id=expense.id) }}" style="display: none;">
-</form>
+<form id="deleteExpenseForm" method="POST" action="{{ url_for('main.delete_expense', id=expense.id) }}" style="display: none;"></form>
 
 <script>
     const typeRadios = document.querySelectorAll('input[name="transaction_type"]');
@@ -230,6 +197,7 @@
     const projectEquitySection = document.getElementById('project-equity-section');
     const businessCategorySelect = document.getElementById('business_category_id');
     const projectSelect = document.getElementById('project_id');
+    const financialScope = document.getElementById('financial_scope');
     const deleteModal = document.getElementById('deleteExpenseModal');
     const deleteForm = document.getElementById('deleteExpenseForm');
 
@@ -243,27 +211,16 @@
         const checkedInput = document.querySelector('input[name="transaction_type"]:checked');
         const isIncome = checkedInput && checkedInput.value === 'income';
         const showProjectType = checkedInput && checkedInput.value !== 'transfer' && isProjectCategorySelected();
-
-        if (incomeSourceSection) {
-            incomeSourceSection.style.display = isIncome ? 'block' : 'none';
-        }
-
-        if (incomeSourceInput) {
-            incomeSourceInput.required = Boolean(isIncome);
-        }
-
-        if (projectTypeSection) {
-            projectTypeSection.style.display = showProjectType ? 'block' : 'none';
-        }
-
+        if (incomeSourceSection) incomeSourceSection.style.display = isIncome ? 'block' : 'none';
+        if (incomeSourceInput) incomeSourceInput.required = Boolean(isIncome);
+        if (projectTypeSection) projectTypeSection.style.display = showProjectType ? 'block' : 'none';
         if (projectTypeInput) {
             projectTypeInput.required = Boolean(showProjectType);
-            if (!showProjectType) {
-                projectTypeInput.value = '';
-            }
+            if (!showProjectType) projectTypeInput.value = '';
         }
-        const showProjectEquity = checkedInput && checkedInput.value === 'expense' && isProjectCategorySelected();
+        const showProjectEquity = checkedInput && checkedInput.value !== 'transfer' && (isProjectCategorySelected() || (financialScope && financialScope.value === 'projects'));
         if (projectEquitySection) projectEquitySection.style.display = showProjectEquity ? 'block' : 'none';
+        if (projectSelect) projectSelect.required = Boolean(financialScope && financialScope.value === 'projects');
     }
 
     function filterProjectsForBusinessCategory() {
@@ -271,41 +228,20 @@
         const categoryId = businessCategorySelect.value;
         [...projectSelect.options].forEach(option => {
             if (!option.dataset.businessCategory) return;
-            option.hidden = option.dataset.businessCategory !== categoryId;
+            option.hidden = Boolean(categoryId) && option.dataset.businessCategory !== categoryId;
             option.disabled = option.hidden;
         });
-        if (!categoryId) projectSelect.value = '';
     }
     if (businessCategorySelect) businessCategorySelect.addEventListener('change', filterProjectsForBusinessCategory);
-
-    typeRadios.forEach(radio => {
-        radio.addEventListener('change', updateIncomeSourceVisibility);
-    });
-    categoryRadios.forEach(radio => {
-        radio.addEventListener('change', updateIncomeSourceVisibility);
-    });
-
+    if (financialScope) financialScope.addEventListener('change', updateIncomeSourceVisibility);
+    typeRadios.forEach(radio => radio.addEventListener('change', updateIncomeSourceVisibility));
+    categoryRadios.forEach(radio => radio.addEventListener('change', updateIncomeSourceVisibility));
     updateIncomeSourceVisibility();
     filterProjectsForBusinessCategory();
 
-    function showDeleteDialog() {
-        deleteModal.style.display = 'block';
-        // Add animation class if available
-    }
-
-    function hideDeleteDialog() {
-        deleteModal.style.display = 'none';
-    }
-
-    function confirmDelete() {
-        deleteForm.submit();
-    }
-
-    // Close modal when clicking outside
-    deleteModal.addEventListener('click', function(e) {
-        if (e.target === this) {
-            hideDeleteDialog();
-        }
-    });
+    function showDeleteDialog() { deleteModal.style.display = 'flex'; }
+    function hideDeleteDialog() { deleteModal.style.display = 'none'; }
+    function confirmDelete() { deleteForm.submit(); }
+    deleteModal.addEventListener('click', function(e) { if (e.target === this) hideDeleteDialog(); });
 </script>
 {% endblock %}

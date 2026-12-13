@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% block title %}Financial report centre{% endblock %}
+{% block header_context %}Insights &middot; Report Centre{% endblock %}
+
+{% block page_header %}
+{% call page_header('Financial report centre', subtitle='Cash-basis operating reports, saved filter presets, and financial report catalogue.', badge=result.scope|title) %}
+    <a href="{{ url_for('trade.basis_report',scope=result.scope,start=request.args.get('start'),end=request.args.get('end'),project_id=request.args.get('project_id')) }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="git-compare" class="w-3.5 h-3.5"></i> Cash vs. Accrual
+    </a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Cash report filters', subtitle='Filter cash-basis performance across scope, project, wallet, currency, and category') %}
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            <div>
+                <label for="rc_scope" class="cds-label">Scope</label>
+                <select id="rc_scope" name="scope" class="cds-input">
+                    {% for s in ['personal','projects','combined','unclassified'] %}<option {% if s==result.scope %}selected{% endif %}>{{ s }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rc_project" class="cds-label">Project</label>
+                <select id="rc_project" name="project_id" class="cds-input">
+                    <option value="">All in scope</option>
+                    {% for p in projects %}<option value="{{ p.id }}" {% if request.args.get('project_id',type=int)==p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rc_start" class="cds-label">From</label>
+                <input id="rc_start" name="start" type="date" value="{{ request.args.get('start','') }}" class="cds-input">
+            </div>
+            <div>
+                <label for="rc_end" class="cds-label">Until (excluded)</label>
+                <input id="rc_end" name="end" type="date" value="{{ request.args.get('end','') }}" class="cds-input">
+            </div>
+            <div>
+                <label for="rc_wallet" class="cds-label">Wallet</label>
+                <select id="rc_wallet" name="wallet_id" class="cds-input">
+                    <option value="">All owned wallets</option>
+                    {% for wallet in wallets %}<option value="{{ wallet.id }}" {% if request.args.get('wallet_id',type=int)==wallet.id %}selected{% endif %}>{{ wallet.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rc_currency" class="cds-label">Wallet currency</label>
+                <select id="rc_currency" name="currency" class="cds-input">
+                    <option value="">All currencies</option>
+                    {% for currency in currencies %}<option {% if request.args.get('currency')==currency %}selected{% endif %}>{{ currency }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rc_category" class="cds-label">Category</label>
+                <select id="rc_category" name="category_id" class="cds-input">
+                    <option value="">All categories</option>
+                    {% for category in categories %}<option value="{{ category.id }}" {% if request.args.get('category_id',type=int)==category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="cds-btn cds-btn-primary w-full">Run cash report</button>
+            </div>
+        </form>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm mb-4">
+            <div>
+                <span class="text-xs text-[var(--cds-text-helper)]">{{ result.scope|title }} · Cash basis · Income</span>
+                <div class="text-lg font-semibold tabular-nums text-[var(--cds-support-success-text)]">GHS {{ '%.2f'|format(result.income) }}</div>
+            </div>
+            <div>
+                <span class="text-xs text-[var(--cds-text-helper)]">Expenses</span>
+                <div class="text-lg font-semibold tabular-nums text-[var(--cds-support-error-text)]">GHS {{ '%.2f'|format(result.expenses) }}</div>
+            </div>
+            <div>
+                <span class="text-xs text-[var(--cds-text-helper)]">Operating result</span>
+                <div class="text-lg font-semibold tabular-nums">GHS {{ '%.2f'|format(result.result) }}</div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--cds-border-subtle)]">
+            <div class="flex flex-wrap gap-2">
+                {% for endpoint,label in [('main.export_csv','CSV'),('main.export_excel','Excel'),('main.export_pdf','PDF'),('main.analytics_drilldown','Transaction details')] %}
+                <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for(endpoint,**dict(filters,format='html' if endpoint=='main.analytics_drilldown' else '')) }}">{{ label }}</a>
+                {% endfor %}
+            </div>
+            <form method="post" action="{{ url_for('finance_reports.save_report') }}" class="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="scope" value="{{ result.scope }}">
+                {% for key in ['start','end','project_id','category_id','wallet_id','currency'] %}<input type="hidden" name="{{ key }}" value="{{ request.args.get(key,'') }}">{% endfor %}
+                <div>
+                    <label for="save_report_name" class="cds-label">Save this report as</label>
+                    <input id="save_report_name" name="name" required maxlength="150" placeholder="Preset name..." class="cds-input">
+                </div>
+                <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Save filters</button>
+            </form>
+        </div>
+    {% endcall %}
+
+    {% call card(title='Report catalogue', subtitle='Navigate directly to specialized financial views') %}
+        <nav class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {% for endpoint,label,params in [
+                ('main.analytics','Personal and project analytics',{}),
+                ('planning.overview','Allocations and available-to-spend',{}),
+                ('planning.forecast_page','Cash-flow forecasts and scenarios',{}),
+                ('planning.debt_plan','Debt repayment schedules',{}),
+                ('planning.insights','Goal feasibility, health, and variance',{}),
+                ('trade.documents','Receivables aging',{'kind':'invoice'}),
+                ('trade.documents','Payables aging',{'kind':'bill'}),
+                ('trade.basis_report','Cash and accrual reporting',{}),
+                ('reconciliation.overview','Statement reconciliation',{}),
+                ('networth.net_worth_dashboard','Net-worth history',{}),
+                ('project_finance.overview','Project performance and budgets',{}),
+                ('funding.overview','Project funding ledger',{}),
+                ('currency_finance.overview','Currency gains and valuations',{}),
+                ('finance_reports.household','Household shared-wallet report',{})
+            ] %}
+            <a class="cds-tile cds-tile-interactive flex items-center justify-between gap-2 text-xs font-medium text-[var(--cds-text-primary)]" href="{{ url_for(endpoint,**params) }}">
+                <span>{{ label }}</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-[var(--cds-text-helper)] shrink-0"></i>
+            </a>
+            {% endfor %}
+        </nav>
+    {% endcall %}
+
+    {% call card(title='Saved reports', subtitle='Re-run saved filter presets') %}
+        {% if saved %}
+            <div class="divide-y divide-[var(--cds-border-subtle)]">
+            {% for report in saved %}
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                    <a class="text-sm font-medium hover:underline" href="{{ url_for('finance_reports.centre',**report.filters) }}">{{ report.name }}</a>
+                    <form method="post" action="{{ url_for('finance_reports.delete_report',report_id=report.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="cds-btn cds-btn-ghost cds-btn-sm text-[var(--cds-support-error-text)]">Remove</button>
+                    </form>
+                </div>
+            {% endfor %}
+            </div>
+        {% else %}
+            {{ empty_state('No saved reports', 'Save a filter combination above to quickly revisit it here.', 'bookmark') }}
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

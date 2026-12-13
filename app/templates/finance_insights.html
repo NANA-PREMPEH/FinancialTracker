@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Planning insights{% endblock %}
+{% block header_context %}Planning &middot; Insights{% endblock %}
+
+{% block page_header %}
+{% call page_header('Planning insights', subtitle='Personal financial health indicator, goal feasibility modeling, and category spending variance.') %}
+    <a href="{{ url_for('planning.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Cash Planning</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Personal financial health', subtitle='Planning indicator summarizing recorded data (not a credit score)', gemini=true) %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            {{ kpi_tile(label='Health score', value=(health.score ~ ' / 100' if health.score is not none else 'Insufficient data'), sublabel=health.coverage, tone='primary', gemini=true) }}
+            <div class="md:col-span-2 p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm text-xs text-[var(--cds-text-secondary)] flex items-center">
+                {{ health.method }}
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for c in health.components %}
+            <div class="p-3 border border-[var(--cds-border-subtle)] rounded-sm bg-[var(--cds-layer-02)]">
+                <div class="flex items-center justify-between text-xs font-semibold mb-1">
+                    <span>{{ c.name }}</span>
+                    <span class="cds-tag cds-tag-blue">{{ c.score if c.score is not none else 'Data needed' }}</span>
+                </div>
+                <p class="text-xs text-[var(--cds-text-secondary)] m-0">{{ c.explanation }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    {% endcall %}
+
+    {% call card(title='Goal feasibility', subtitle=goals.assumption) %}
+        <form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+            <div><label class="cds-label">Monthly contribution (GHS) <input aria-label="Monthly contribution (GHS)" name="contribution" type="number" min="0" step="0.01" value="{{ goals.monthly_capacity }}" class="cds-input tabular-nums"></label></div>
+            <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Recalculate</button>
+        </form>
+        <div class="divide-y divide-[var(--cds-border-subtle)]">
+            {% for g in goals.goals %}
+            <article class="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <div class="font-semibold text-sm text-[var(--cds-text-primary)]">{{ g.name }}</div>
+                    <div class="text-[var(--cds-text-secondary)] mt-0.5 tabular-nums">
+                        Remaining GHS {{ '%.2f'|format(g.shortfall) }} &middot; projected completion {{ g.completion or 'No contribution available' }}
+                        {% if g.monthly_required is not none %} &middot; required monthly {{ '%.2f'|format(g.monthly_required) }}{% endif %}
+                    </div>
+                </div>
+                <span class="cds-tag tabular-nums">Available after contribution: GHS {{ '%.2f'|format(g.available_after_contribution) }}</span>
+            </article>
+            {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] m-0">No active goals.</p>
+            {% endfor %}
+        </div>
+    {% endcall %}
+
+    {% call card(title='Spending variance', subtitle='Month-over-month and year-over-year comparison') %}
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end mb-4">
+            <div><label class="cds-label">Month <input aria-label="Month" name="month" type="month" value="{{ month }}" class="cds-input"></label></div>
+            <div><label class="cds-label">Scope <select aria-label="Scope" name="scope" class="cds-input">{% for s in ['personal','projects','combined','unclassified'] %}<option {% if s==scope %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Minimum change (GHS) <input aria-label="Minimum change (GHS)" name="materiality" type="number" min="0" step="0.01" value="{{ variance.materiality }}" class="cds-input tabular-nums"></label></div>
+            <div><button type="submit" class="cds-btn cds-btn-primary w-full">Compare</button></div>
+        </form>
+
+        <div tabindex="0" class="cds-table-wrap mb-5">
+            <table class="cds-table">
+                <thead><tr><th>Category</th><th class="text-right">This month</th><th class="text-right">Prior month</th><th class="text-right">Change</th><th class="text-right">Same month last year</th></tr></thead>
+                <tbody>
+                    {% for c in variance.categories %}
+                    <tr>
+                        <td>
+                            <details>
+                                <summary class="cursor-pointer font-medium">{{ c.name }}</summary>
+                                <div class="mt-1.5 space-y-1 text-xs">
+                                    {% for t in c.transactions %}<p class="m-0"><a class="underline" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
+                                </div>
+                            </details>
+                        </td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(c.current) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(c.previous) }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%+.2f'|format(c.change) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(c.prior_year) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="text-sm font-semibold mb-1">Personal budgets using current limits</h3>
+        <p class="text-xs text-[var(--cds-text-helper)] mb-3">Weekly and yearly limits are prorated for the selected month.</p>
+        {% call data_table('Spending variance') %}
+                <thead><tr><th>Category</th><th>Period</th><th class="text-right">Prorated budget</th><th class="text-right">Actual</th><th class="text-right">Remaining / overrun</th></tr></thead>
+                <tbody>
+                    {% for b in variance.budgets %}
+                    <tr>
+                        <td class="font-medium">{{ b.category }}</td>
+                        <td><span class="cds-tag">{{ b.period }}</span></td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(b.budget) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(b.actual) }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%+.2f'|format(b.variance) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+</div>
+{% endblock %}

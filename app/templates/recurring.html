@@ -5,12 +5,12 @@
 
 {% block content %}
 <div class="max-w-6xl mx-auto space-y-8">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
         <div>
             <h2 class="text-xl font-bold font-heading text-text m-0 mb-1">Automated Bills & Incomes</h2>
             <p class="text-sm font-medium text-text-muted m-0">Set up automatic transactions to track regular subscriptions and salaries.</p>
         </div>
-        <a href="{{ url_for('main.add_recurring') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <a href="{{ url_for('main.add_recurring') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
             <i data-lucide="plus-circle" class="w-5 h-5"></i> Add Recurring
         </a>
     </div>
@@ -18,9 +18,9 @@
     {% if recurring %}
     <div class="space-y-4">
         {% for trans in recurring %}
-        <div class="bg-surface rounded-2xl border border-border shadow-sm p-5 sm:p-6 hover:shadow-md hover:border-border/80 transition-all duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6" id="recurring-{{ trans.id }}">
+        <div class="cds-panel p-5 sm:p-6 hover:shadow-md hover:border-border/80 transition-all duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6" id="recurring-{{ trans.id }}">
             <div class="flex items-start gap-4 flex-1 w-full">
-                <div class="w-12 h-12 rounded-xl bg-surface-active flex items-center justify-center text-2xl shadow-sm border border-border/50 shrink-0">
+                <div class="w-12 h-12 rounded-md bg-surface-active flex items-center justify-center text-2xl shadow-sm border border-border/50 shrink-0">
                     {{ trans.category.icon }}
                 </div>
                 <div>
@@ -65,13 +65,13 @@
         {% endfor %}
     </div>
     {% else %}
-    <div class="bg-surface rounded-2xl border border-dashed border-border p-12 flex flex-col items-center justify-center text-center">
+    <div class="cds-panel border-dashed p-12 flex flex-col items-center justify-center text-center">
         <div class="w-20 h-20 bg-surface-active rounded-full flex items-center justify-center mb-6">
             <i data-lucide="refresh-cw" class="w-10 h-10 text-text-muted/50"></i>
         </div>
         <h3 class="text-xl font-bold text-text m-0 mb-2">No Recurring Transactions</h3>
         <p class="text-text-muted max-w-md mx-auto mb-6">Set up automated bills, subscriptions, or recurring income to stay on top of your budget.</p>
-        <a href="{{ url_for('main.add_recurring') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <a href="{{ url_for('main.add_recurring') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
             <i data-lucide="plus" class="w-5 h-5"></i> Add Recurring
         </a>
     </div>
@@ -79,8 +79,8 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteRecurringModal" class="hidden fixed inset-0 bg-surface-active/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-    <div class="bg-surface w-full max-w-md rounded-2xl border border-border flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
+<div id="deleteRecurringModal" class="hidden fixed inset-0 bg-surface-active/80 z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="cds-panel w-full max-w-md flex flex-col shadow-2xl overflow-hidden relative transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         <div class="p-6 flex flex-col items-center text-center">
             <div class="w-16 h-16 rounded-full bg-danger/10 flex items-center justify-center text-danger mb-4">
                 <i data-lucide="alert-circle" class="w-8 h-8"></i>
@@ -89,10 +89,10 @@
             <p id="deleteRecurringMessage" class="text-text-muted mb-6"></p>
             
             <div class="flex gap-3 w-full">
-                <button onclick="hideDeleteRecurringDialog()" class="flex-1 px-5 py-3 font-semibold text-text bg-surface border border-border rounded-xl hover:bg-surface-hover transition-colors">
+                <button onclick="hideDeleteRecurringDialog()" class="flex-1 px-5 py-3 font-semibold text-text bg-surface border border-border rounded-md hover:bg-surface-hover transition-colors">
                     Cancel
                 </button>
-                <button onclick="confirmDeleteRecurring()" class="flex-1 px-5 py-3 font-bold text-white bg-danger rounded-xl hover:bg-danger/90 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-danger/50">
+                <button onclick="confirmDeleteRecurring()" class="flex-1 px-5 py-3 font-bold text-white bg-danger rounded-md hover:bg-danger/90 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-danger/50">
                     Yes, Delete
                 </button>
             </div>

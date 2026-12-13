@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile %}
+
+{% from "_components/forms.html" import modal_shell, checkbox_field %}
+
+{% block title %}Monthly financial close{% endblock %}
+{% block header_context %}Controls &middot; Monthly Close{% endblock %}
+
+{% block page_header %}
+{% call page_header('Monthly financial close', subtitle=preview.report_note, badge=preview.status|title) %}
+    <a href="{{ url_for('finance_controls.review') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Back to Financial Review</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Select close period') %}
+        <form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+            <div><label class="cds-label">Month <input aria-label="Month" name="month" type="month" value="{{ preview.month }}" required class="cds-input"></label></div>
+            <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Review month</button>
+        </form>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {{ kpi_tile(label='Period status', value=preview.status|title, tone='primary') }}
+            {{ kpi_tile(label='Personal result', value='GHS ' ~ '%.2f'|format(preview.personal.result), tone='success' if preview.personal.result >= 0 else 'danger') }}
+            {{ kpi_tile(label='Project result', value='GHS ' ~ '%.2f'|format(preview.projects.result), tone='success' if preview.projects.result >= 0 else 'danger') }}
+        </div>
+    {% endcall %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {% call card(title='Wallet reconciliation', action_href=url_for('reconciliation.overview'), action_label='Review statements') %}
+            <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+                {% for w in preview.wallets %}
+                <div class="py-2 flex items-center justify-between">
+                    <span>{{ w.name }}{% if w.date %} &middot; <span class="font-mono text-[var(--cds-text-helper)]">{{ w.date[:10] }}</span>{% endif %}</span>
+                    <span class="cds-tag {{ 'cds-tag-green' if w.reconciled else 'cds-tag-amber' }}">{{ 'reconciled' if w.reconciled else 'reconciliation required' }}</span>
+                </div>
+                {% else %}
+                <p class="text-[var(--cds-text-helper)] m-0">No wallet activity in this month.</p>
+                {% endfor %}
+            </div>
+        {% endcall %}
+
+        {% call card(title='Classifications & open documents', action_href=url_for('finance_controls.review'), action_label='Review classifications') %}
+            <p class="text-xs mb-3"><strong>{{ preview.unclassified }}</strong> unclassified transactions in this month.</p>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--cds-text-helper)] mb-2">Receivables &amp; payables to review</h3>
+            <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+                {% for d in preview.outstanding %}
+                <div class="py-2 flex items-center justify-between">
+                    <span><a class="font-mono underline" href="{{ url_for('trade.document_detail',document_id=d.id) }}">{{ d.number }}</a> &middot; {{ d.counterparty }}</span>
+                    <span class="tabular-nums">{{ d.currency }} {{ '%.2f'|format(d.amount) }}</span>
+                </div>
+                {% else %}
+                <p class="text-[var(--cds-text-helper)] m-0">No outstanding documents.</p>
+                {% endfor %}
+            </div>
+        {% endcall %}
+    </div>
+
+    {% call card(title='Close checklist & period lock', subtitle='Close evidence is stored in the audit history; reopening requires a recorded reason') %}
+        <form id="close-period" method="post" onsubmit="event.preventDefault(); document.getElementById('close-period-confirm').showModal()" action="{{ url_for('finance_controls.period_action') }}" class="space-y-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="month" value="{{ preview.month }}">
+            <input type="hidden" name="action" value="close">
+            <input type="hidden" name="guided" value="1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {% for field,label in [('review_wallets','Wallets reconciled'),('review_classifications','Transaction classifications reviewed'),('review_documents','Receivables and payables reviewed'),('review_projects','Project assignments reviewed'),('review_adjustments','Adjustments reviewed and recorded')] %}
+                {{ checkbox_field(field, label, required=true) }}
+                {% endfor %}
+            </div>
+            <div><label class="cds-label">Close notes <textarea aria-label="Close notes" name="reason" required rows="2" class="cds-input"></textarea></label></div>
+            <button type="submit" class="cds-btn cds-btn-primary">Generate close record and lock month</button>
+        </form>
+        {% call modal_shell('close-period-confirm', 'Lock this month?') %}
+            <p class="mb-4">Closing protects transactions in this month from further edits.</p>
+            <button type="button" class="cds-btn cds-btn-secondary" onclick="this.closest('dialog').close()" autofocus>Cancel</button>
+            <button type="button" class="cds-btn cds-btn-primary" onclick="this.closest('dialog').close(); document.getElementById('close-period').submit()">Lock month</button>
+        {% endcall %}
+    {% endcall %}
+</div>
+{% endblock %}

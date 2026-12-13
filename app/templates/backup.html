@@ -4,22 +4,23 @@
 {% block header_title %}Backup & Recovery{% endblock %}
 
 {% block content %}
+<div class="cds-panel p-4 mb-6"><p>JSON exports include an archive of linked financial evidence for inspection. To recover invoices, funding, allocations, reconciliation links, and audit history, use the complete server SQL backup with its private-document archive. Legacy JSON restore is blocked when it would lose this evidence.</p></div>
 <div class="max-w-7xl mx-auto space-y-8 pb-12">
     <!-- Hero Stats Banner -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="md:col-span-2 bg-gradient-to-r from-primary to-primary-hover p-6 rounded-3xl text-white shadow-lg overflow-hidden relative">
+        <div class="md:col-span-2 cds-panel p-6 overflow-hidden relative">
             <div class="relative z-10">
                 <h2 class="text-2xl font-bold font-heading m-0 flex items-center gap-2">
                     <i data-lucide="shield-check" class="w-8 h-8"></i> Data Protection
                 </h2>
-                <p class="text-primary-content/80 mt-1 font-medium italic">Keep your finances safe and portable</p>
+                <p class="text-text-secondary mt-1 font-medium italic">Keep your finances safe and portable</p>
                 <div class="mt-6 flex flex-wrap gap-4">
-                    <div class="bg-white/20 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/10">
-                        <span class="text-xs font-bold uppercase tracking-wider opacity-70 block">Last Backup</span>
+                    <div class="cds-layer-02 px-4 py-2 rounded-md border border-border">
+                        <span class="text-xs font-bold uppercase tracking-wider text-text-secondary block">Last Backup</span>
                         <span class="text-lg font-bold">{% if last_backup %}{{ last_backup.created_at.strftime('%b %d, %Y') }}{% else %}Never{% endif %}</span>
                     </div>
-                    <div class="bg-white/20 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/10">
-                        <span class="text-xs font-bold uppercase tracking-wider opacity-70 block">Total Records</span>
+                    <div class="cds-layer-02 px-4 py-2 rounded-md border border-border">
+                        <span class="text-xs font-bold uppercase tracking-wider text-text-secondary block">Total Records</span>
                         <span class="text-lg font-bold">{{ total_records }}</span>
                     </div>
                 </div>
@@ -27,7 +28,7 @@
             <i data-lucide="database" class="absolute -right-8 -bottom-8 w-48 h-48 opacity-10 pointer-events-none"></i>
         </div>
         
-        <div class="bg-surface p-6 rounded-3xl border border-border shadow-sm flex flex-col justify-between">
+        <div class="cds-panel p-6 flex flex-col justify-between">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-text-muted block">Integrity Status</span>
                 <p class="mt-1 flex items-center gap-2 text-success font-bold">
@@ -39,7 +40,7 @@
             </div>
         </div>
 
-        <div class="bg-surface p-6 rounded-3xl border border-border shadow-sm flex flex-col justify-between">
+        <div class="cds-panel p-6 flex flex-col justify-between">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-text-muted block">Storage</span>
                 <p class="mt-1 flex items-center gap-2 text-primary font-bold">
@@ -56,10 +57,10 @@
         <!-- Main Actions Column -->
         <div class="lg:col-span-2 space-y-8">
             <!-- Create Backup Section -->
-            <div class="bg-surface rounded-3xl border border-border shadow-sm overflow-hidden group">
+            <div class="cds-panel overflow-hidden group">
                 <div class="p-6 border-b border-border flex items-center justify-between">
                     <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <div class="w-12 h-12 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
                             <i data-lucide="download" class="w-6 h-6"></i>
                         </div>
                         <div>
@@ -72,7 +73,7 @@
                 <div class="p-8">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
                         {% for label, count in model_counts.items() %}
-                        <div class="bg-surface-hover/50 p-3 rounded-2xl border border-border/50">
+                        <div class="bg-surface-hover/50 p-3 rounded-md border border-border/50">
                             <span class="text-xs font-bold text-text-muted uppercase block leading-none mb-1">{{ label }}</span>
                             <span class="text-lg font-bold">{{ count }}</span>
                         </div>
@@ -81,7 +82,7 @@
                     
                     <form method="POST" action="{{ url_for('backup.create_backup') }}" id="backupForm">
                         <input type="hidden" name="backup_type" value="manual">
-                        <button type="submit" id="backupBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-primary text-primary-content font-bold text-lg rounded-2xl hover:bg-primary-hover transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 shadow-lg shadow-primary/10 group active:scale-[0.98]">
+                        <button type="submit" id="backupBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-primary text-primary-content font-bold text-lg rounded-md hover:bg-primary-hover transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 shadow-lg shadow-primary/10 group active:scale-[0.98]">
                             <i data-lucide="hard-drive-download" class="w-6 h-6 group-hover:scale-110 transition-transform"></i>
                             Generate & Download Backup
                         </button>
@@ -103,10 +104,10 @@
             </div>
 
             <!-- Restore Backup Section -->
-            <div class="bg-surface rounded-3xl border border-border shadow-sm overflow-hidden group">
+            <div class="cds-panel overflow-hidden group">
                 <div class="p-6 border-b border-border flex items-center justify-between">
                     <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                        <div class="w-12 h-12 rounded-md bg-warning/10 text-warning flex items-center justify-center shrink-0">
                             <i data-lucide="upload" class="w-6 h-6"></i>
                         </div>
                         <div>
@@ -118,45 +119,45 @@
                 
                 <div class="p-8">
                     <form method="POST" action="{{ url_for('backup.restore_backup') }}" enctype="multipart/form-data" id="restoreForm">
-                        <div id="dropZone" class="relative flex flex-col items-center justify-center w-full h-48 border-2 border-border border-dashed rounded-3xl cursor-pointer bg-surface-active/10 hover:bg-surface-active/30 hover:border-warning/50 transition-all overflow-hidden group">
+                        <div id="dropZone" class="relative flex flex-col items-center justify-center w-full h-48 border-2 border-border border-dashed rounded-md cursor-pointer bg-surface-active/10 hover:bg-surface-active/30 hover:border-warning/50 transition-all overflow-hidden group">
                             <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
-                                <div class="w-16 h-16 rounded-2xl bg-warning/5 text-warning/40 mb-3 flex items-center justify-center group-hover:bg-warning/10 group-hover:text-warning group-hover:scale-110 transition-all duration-300">
+                                <div class="w-16 h-16 rounded-md bg-warning/5 text-warning/40 mb-3 flex items-center justify-center group-hover:bg-warning/10 group-hover:text-warning group-hover:scale-110 transition-all duration-300">
                                     <i data-lucide="file-json" class="w-8 h-8"></i>
                                 </div>
                                 <p class="mb-1 text-sm text-text font-bold">Click to upload or drag and drop</p>
                                 <p class="text-xs text-text-muted">Only .json backup files are supported</p>
                             </div>
-                            <input id="restore_file" name="file" type="file" accept=".json" required class="hidden" />
+                            <input aria-label="File" id="restore_file" name="file" type="file" accept=".json" required class="hidden" />
                         </div>
 
                         <!-- Preview Container (Initially Hidden) -->
                         <div id="restorePreview" class="hidden mt-8 space-y-6 animate-in slide-in-from-top duration-300">
-                            <div class="bg-surface-active/30 p-6 rounded-2xl border border-border flex flex-col sm:flex-row gap-6 items-center">
-                                <div id="previewIcon" class="w-16 h-16 rounded-2xl flex items-center justify-center text-white shrink-0">
+                            <div class="bg-surface-active/30 p-6 rounded-md border border-border flex flex-col sm:flex-row gap-6 items-center">
+                                <div id="previewIcon" class="w-16 h-16 rounded-md flex items-center justify-center text-white shrink-0">
                                     <i data-lucide="file-check" class="w-8 h-8"></i>
                                 </div>
                                 <div class="flex-1 text-center sm:text-left">
                                     <h4 id="previewFileName" class="text-lg font-bold m-0 truncate max-w-[250px]">filename.json</h4>
                                     <p id="previewMeta" class="text-sm text-text-muted m-0">Metadata loading...</p>
                                 </div>
-                                <div id="previewIntegrity" class="px-4 py-2 rounded-xl text-xs font-bold uppercase">
+                                <div id="previewIntegrity" class="px-4 py-2 rounded-md text-xs font-bold uppercase">
                                     Checking...
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div class="bg-surface p-4 rounded-2xl border border-border">
+                                <div class="cds-panel p-4">
                                     <label class="flex items-center gap-3 cursor-pointer">
-                                        <input type="radio" name="restore_mode" value="replace" checked class="w-5 h-5 text-warning border-border focus:ring-warning cursor-pointer">
+                                        <input aria-label="Replace Mode Clear all current data and replace with backup. Recommended." type="radio" name="restore_mode" value="replace" checked class="w-5 h-5 text-warning border-border focus:ring-warning cursor-pointer">
                                         <div>
                                             <span class="font-bold block">Replace Mode</span>
                                             <span class="text-xs text-text-muted">Clear all current data and replace with backup. Recommended.</span>
                                         </div>
                                     </label>
                                 </div>
-                                <div class="bg-surface p-4 rounded-2xl border border-border">
+                                <div class="cds-panel p-4">
                                     <label class="flex items-center gap-3 cursor-pointer opacity-80 hover:opacity-100 transition-opacity">
-                                        <input type="radio" name="restore_mode" value="merge" class="w-5 h-5 text-warning border-border focus:ring-warning cursor-pointer">
+                                        <input aria-label="Merge Mode Only add missing records. Existing data is kept." type="radio" name="restore_mode" value="merge" class="w-5 h-5 text-warning border-border focus:ring-warning cursor-pointer">
                                         <div>
                                             <span class="font-bold block">Merge Mode</span>
                                             <span class="text-xs text-text-muted">Only add missing records. Existing data is kept.</span>
@@ -165,28 +166,28 @@
                                 </div>
                             </div>
 
-                            <div class="bg-danger/5 border border-danger/20 p-4 rounded-2xl flex items-start gap-3">
+                            <div class="bg-danger/5 border border-danger/20 p-4 rounded-md flex items-start gap-3">
                                 <i data-lucide="alert-triangle" class="w-5 h-5 text-danger shrink-0 mt-0.5"></i>
                                 <div class="text-xs text-danger font-medium leading-relaxed">
                                     <strong>WARNING:</strong> A safety snapshot of your current data will be created automatically before restore. Restoring in "Replace" mode will permanently clear current data.
                                 </div>
                             </div>
 
-                            <button type="button" id="restoreBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-warning text-white font-bold text-lg rounded-2xl hover:brightness-110 active:scale-95 transition-all focus:outline-none focus:ring-4 focus:ring-warning/20 shadow-lg shadow-warning/10">
+                            <button type="button" id="restoreBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-warning text-white font-bold text-lg rounded-md hover:brightness-110 active:scale-95 transition-all focus:outline-none focus:ring-4 focus:ring-warning/20 shadow-lg shadow-warning/10">
                                 <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
                                 Begin Data Restoration
                             </button>
-                            <div id="restoreStatus" class="hidden mt-4 p-4 rounded-2xl text-sm font-bold text-center"></div>
+                            <div id="restoreStatus" class="hidden mt-4 p-4 rounded-md text-sm font-bold text-center"></div>
                         </div>
                     </form>
                 </div>
             </div>
             
             <!-- Backup History Section -->
-            <div class="bg-surface rounded-3xl border border-border shadow-sm overflow-hidden">
+            <div class="cds-panel overflow-hidden">
                 <div class="p-6 border-b border-border flex items-center justify-between">
                     <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                        <div class="w-12 h-12 rounded-md bg-success/10 text-success flex items-center justify-center shrink-0">
                             <i data-lucide="history" class="w-6 h-6"></i>
                         </div>
                         <div>
@@ -196,7 +197,7 @@
                     </div>
                 </div>
                 
-                <div class="overflow-x-auto">
+                <div tabindex="0" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-surface-active/30">
@@ -250,7 +251,7 @@
                             {% else %}
                             <tr>
                                 <td colspan="4" class="px-6 py-12 text-center text-text-muted">
-                                    <div class="flex flex-col items-center gap-2 opacity-30">
+                                    <div class="flex flex-col items-center gap-2 text-text-secondary">
                                         <i data-lucide="database-zap" class="w-12 h-12"></i>
                                         <p class="font-medium">No backup history available yet</p>
                                     </div>
@@ -266,7 +267,7 @@
         <!-- Sidebar Info Column -->
         <div class="space-y-8">
             <!-- Integrity Verification Card -->
-            <div class="bg-surface rounded-3xl border border-border shadow-sm p-8 group relative overflow-hidden">
+            <div class="cds-panel p-8 group relative overflow-hidden">
                 <div class="absolute right-[-20px] top-[-20px] opacity-[0.03] group-hover:scale-110 transition-transform duration-500">
                     <i data-lucide="fingerprint" class="w-32 h-32"></i>
                 </div>
@@ -279,7 +280,7 @@
                 </p>
                 
                 <form id="verifyForm">
-                    <label for="verify_file" class="w-full h-24 border-2 border-border border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-surface-active/20 hover:border-primary/50 transition-all group/verify">
+                    <label for="verify_file" class="w-full h-24 border-2 border-border border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer hover:bg-surface-active/20 hover:border-primary/50 transition-all group/verify">
                         <i data-lucide="search" class="w-6 h-6 text-text-muted mb-1 group-hover/verify:text-primary transition-colors"></i>
                         <span class="text-xs font-bold text-text-muted group-hover/verify:text-text">Select File to Verify</span>
                         <input type="file" id="verify_file" accept=".json" class="hidden">
@@ -292,7 +293,7 @@
             </div>
 
             <!-- Best Practices Section -->
-            <div class="bg-surface rounded-3xl border border-border shadow-sm p-8 group relative overflow-hidden">
+            <div class="cds-panel p-8 group relative overflow-hidden">
                 <div class="absolute right-[-20px] bottom-[-20px] opacity-[0.03] group-hover:rotate-12 transition-transform duration-500">
                     <i data-lucide="lightbulb" class="w-32 h-32"></i>
                 </div>
@@ -303,28 +304,28 @@
                     </h3>
                     
                     <ul class="space-y-4 m-0 p-0 list-none">
-                        <li class="flex items-start gap-4 p-3 rounded-2xl border border-border/50 bg-white/5">
+                        <li class="flex items-start gap-4 p-3 rounded-md border border-border/50 bg-white/5">
                             <i data-lucide="clock" class="w-5 h-5 text-primary shrink-0 mt-0.5"></i>
                             <div class="text-xs leading-relaxed">
                                 <span class="font-bold block mb-1">Weekly Routine</span>
                                 Back up every Sunday evening to start your financial week with a fresh safety net.
                             </div>
                         </li>
-                        <li class="flex items-start gap-4 p-3 rounded-2xl border border-border/50 bg-white/5">
+                        <li class="flex items-start gap-4 p-3 rounded-md border border-border/50 bg-white/5">
                             <i data-lucide="cloud" class="w-5 h-5 text-success shrink-0 mt-0.5"></i>
                             <div class="text-xs leading-relaxed">
                                 <span class="font-bold block mb-1">Off-Site Storage</span>
                                 Upload your backup JSON to Google Drive or iCloud for protection against hardware loss.
                             </div>
                         </li>
-                        <li class="flex items-start gap-4 p-3 rounded-2xl border border-border/50 bg-white/5">
+                        <li class="flex items-start gap-4 p-3 rounded-md border border-border/50 bg-white/5">
                             <i data-lucide="lock" class="w-5 h-5 text-danger shrink-0 mt-0.5"></i>
                             <div class="text-xs leading-relaxed">
                                 <span class="font-bold block mb-1">Data Privacy</span>
                                 Your backup contains full financial details. Protect it with the same care as your passwords.
                             </div>
                         </li>
-                        <li class="flex items-start gap-4 p-3 rounded-2xl border border-border/50 bg-white/5">
+                        <li class="flex items-start gap-4 p-3 rounded-md border border-border/50 bg-white/5">
                             <i data-lucide="refresh-cw" class="w-5 h-5 text-secondary shrink-0 mt-0.5"></i>
                             <div class="text-xs leading-relaxed">
                                 <span class="font-bold block mb-1">Verify First</span>
@@ -469,18 +470,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (data.checksum_valid === true) {
                 integrity.innerText = 'Fingerprint Verified';
-                integrity.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-success/10 text-success border border-success/20';
-                previewIcon.className = 'w-16 h-16 rounded-2xl flex items-center justify-center bg-success text-white shrink-0';
+                integrity.className = 'px-4 py-2 rounded-md text-xs font-bold uppercase bg-success/10 text-success border border-success/20';
+                previewIcon.className = 'w-16 h-16 rounded-md flex items-center justify-center bg-success text-white shrink-0';
                 previewIcon.innerHTML = '<i data-lucide="shield-check" class="w-8 h-8"></i>';
             } else if (data.checksum_valid === false) {
                 integrity.innerText = 'Fingerprint Mismatch';
-                integrity.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-danger/10 text-danger border border-danger/20';
-                previewIcon.className = 'w-16 h-16 rounded-2xl flex items-center justify-center bg-danger text-white shrink-0';
+                integrity.className = 'px-4 py-2 rounded-md text-xs font-bold uppercase bg-danger/10 text-danger border border-danger/20';
+                previewIcon.className = 'w-16 h-16 rounded-md flex items-center justify-center bg-danger text-white shrink-0';
                 previewIcon.innerHTML = '<i data-lucide="shield-alert" class="w-8 h-8"></i>';
             } else {
                 integrity.innerText = 'Legacy Backup';
-                integrity.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-surface-active text-text-muted border border-border';
-                previewIcon.className = 'w-16 h-16 rounded-2xl flex items-center justify-center bg-surface-active text-text-muted shrink-0';
+                integrity.className = 'px-4 py-2 rounded-md text-xs font-bold uppercase bg-surface-active text-text-muted border border-border';
+                previewIcon.className = 'w-16 h-16 rounded-md flex items-center justify-center bg-surface-active text-text-muted shrink-0';
                 previewIcon.innerHTML = '<i data-lucide="file-warning" class="w-8 h-8"></i>';
             }
             lucide.createIcons();
@@ -537,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(err => {
             restoreStatus.classList.remove('hidden');
-            restoreStatus.className = 'mt-4 p-4 rounded-2xl text-sm font-bold text-center bg-danger/10 text-danger border border-danger/20';
+            restoreStatus.className = 'mt-4 p-4 rounded-md text-sm font-bold text-center bg-danger/10 text-danger border border-danger/20';
             restoreStatus.innerText = `❌ Restore failed: ${err.message}`;
             restoreBtn.disabled = false;
             restoreBtn.innerHTML = '<i data-lucide="rotate-ccw" class="w-6 h-6"></i> Begin Data Restoration';
@@ -569,7 +570,7 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(data => {
             verifyResult.innerHTML = `
-                <div class="p-4 rounded-2xl border ${data.valid ? 'bg-success/5 border-success/20' : 'bg-danger/5 border-danger/20'} space-y-2">
+                <div class="p-4 rounded-md border ${data.valid ? 'bg-success/5 border-success/20' : 'bg-danger/5 border-danger/20'} space-y-2">
                     <div class="flex items-center gap-2 font-bold ${data.valid ? 'text-success' : 'text-danger'}">
                         <i data-lucide="${data.valid ? 'shield-check' : 'shield-x'}" class="w-5 h-5"></i>
                         ${data.valid ? 'Integrity Validated' : 'Validation Failed'}
@@ -583,7 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
         })
         .catch(err => {
-            verifyResult.innerHTML = `<div class="p-4 rounded-2xl bg-danger/10 text-danger text-xs font-bold">Error: ${err.message}</div>`;
+            verifyResult.innerHTML = `<div class="p-4 rounded-md bg-danger/10 text-danger text-xs font-bold">Error: ${err.message}</div>`;
         });
     });
 

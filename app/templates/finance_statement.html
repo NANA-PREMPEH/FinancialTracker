@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card %}
+
+{% block title %}Statement review{% endblock %}
+{% block header_context %}Reconciliation &middot; Statement #{{ statement.id }}{% endblock %}
+
+{% block page_header %}
+{% call page_header('Statement #' ~ statement.id ~ ' · ' ~ statement.wallet.name, subtitle=statement.start_date ~ ' – ' ~ statement.end_date ~ ' · ' ~ statement.wallet.currency, badge=statement.status|title, breadcrumbs=[('Statement Review', url_for('reconciliation.overview')), ('Statement #' ~ statement.id, '')]) %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Balance reconciliation summary') %}
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm"><span class="text-[var(--cds-text-helper)]">Statement closing</span><div class="font-semibold tabular-nums mt-0.5">{{ result.statement_balance }}</div></div>
+            <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm"><span class="text-[var(--cds-text-helper)]">Line-calculated</span><div class="font-semibold tabular-nums mt-0.5">{{ result.calculated_balance }}</div></div>
+            <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm"><span class="text-[var(--cds-text-helper)]">Ledger at end date</span><div class="font-semibold tabular-nums mt-0.5">{{ result.ledger_balance }}</div></div>
+            <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm"><span class="text-[var(--cds-text-helper)]">Statement diff</span><div class="font-semibold tabular-nums mt-0.5">{{ result.statement_difference }}</div></div>
+            <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm"><span class="text-[var(--cds-text-helper)]">Ledger diff</span><div class="font-semibold tabular-nums mt-0.5">{{ result.ledger_difference }}</div></div>
+        </div>
+    {% endcall %}
+
+    {% call card(title='Statement lines') %}
+        <div class="divide-y divide-[var(--cds-border-subtle)]">
+            {% for line in statement.lines %}
+            <article class="py-4 space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div><span class="font-mono text-[var(--cds-text-helper)]">{{ line.date }}</span> &middot; <strong>{{ line.description }}</strong></div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono font-semibold tabular-nums">{{ line.amount }}</span>
+                        <span class="cds-tag {{ 'cds-tag-green' if line.status == 'matched' else 'cds-tag-amber' if line.status == 'unmatched' else '' }}">{{ line.status }}</span>
+                    </div>
+                </div>
+                {% for match in line.matches %}
+                    <p class="m-0 text-[var(--cds-support-success-text)]">Matched transaction #{{ match.expense_id }} &middot; {{ match.expense.description }}</p>
+                {% endfor %}
+                {% if statement.status=='review' %}
+                    {% if line.status=='unmatched' %}
+                    <p class="m-0 text-[var(--cds-text-helper)]">Suggestions: {% for candidate in suggestions.get(line.id,[]) %}#{{ candidate.id }} {{ candidate.description }}{% if candidate.already_matched %} (already matched){% endif %}; {% else %}No exact amount/date suggestions.{% endfor %}</p>
+                    <form method="post" action="{{ url_for('reconciliation.line_action',line_id=line.id) }}" class="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="match">
+                        <div><label class="cds-label">Transaction IDs (comma-separated) <input aria-label="Transaction IDs (comma-separated)" name="expense_ids" required class="cds-input"></label></div>
+                        <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Match</button>
+                    </form>
+                    <details>
+                        <summary class="cursor-pointer font-medium text-[var(--cds-interactive-text)]">Create a missing transaction</summary>
+                        <form method="post" action="{{ url_for('reconciliation.line_action',line_id=line.id) }}" class="flex flex-wrap items-end gap-2 mt-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create">
+                            <div><label class="cds-label">Category <select aria-label="Category" name="category_id" required class="cds-input">{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label></div>
+                            <div><label class="cds-label">Scope <select aria-label="Scope" name="project_id" class="cds-input"><option value="">Personal</option>{% for p in projects %}<option value="{{ p.id }}">Project: {{ p.name }}</option>{% endfor %}</select></label></div>
+                            <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Create and match</button>
+                        </form>
+                    </details>
+                    <form method="post" action="{{ url_for('reconciliation.line_action',line_id=line.id) }}" class="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="duplicate">
+                        <div><label class="cds-label">Duplicate exclusion reason <input aria-label="Duplicate exclusion reason" name="reason" required class="cds-input"></label></div>
+                        <button type="submit" class="cds-btn cds-btn-ghost cds-btn-sm">Exclude duplicate</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="{{ url_for('reconciliation.line_action',line_id=line.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="unmatch">
+                        <button type="submit" class="cds-btn cds-btn-ghost cds-btn-sm">Reset to unmatched</button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        <form method="post" action="{{ url_for('reconciliation.statement_status',statement_id=statement.id) }}" class="flex flex-wrap items-end gap-3 pt-4 mt-4 border-t border-[var(--cds-border-subtle)]">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="{{ 'reopen' if statement.status=='reconciled' else 'close' }}">
+            <div class="flex-1 min-w-[220px]"><label class="cds-label">Reason <input aria-label="Reason" name="reason" required class="cds-input"></label></div>
+            <button type="submit" class="cds-btn cds-btn-primary">{{ 'Reopen statement' if statement.status=='reconciled' else 'Complete reconciliation' }}</button>
+        </form>
+    {% endcall %}
+</div>
+{% endblock %}

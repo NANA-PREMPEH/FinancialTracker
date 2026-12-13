@@ -1,4 +1,6 @@
 import io
+from xml.sax.saxutils import escape
+from .finance_reporting import spreadsheet_text
 from datetime import datetime
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -17,11 +19,11 @@ def generate_pdf(expenses, user, title='Transaction Report'):
 
     # Title
     title_style = ParagraphStyle('CustomTitle', parent=styles['Title'], fontSize=18, spaceAfter=12)
-    elements.append(Paragraph(title, title_style))
+    elements.append(Paragraph(escape(title), title_style))
 
     # Subtitle with user and date info
     subtitle = f"Generated for {user.name} on {datetime.utcnow().strftime('%d %B %Y')}"
-    elements.append(Paragraph(subtitle, styles['Normal']))
+    elements.append(Paragraph(escape(subtitle), styles['Normal']))
     elements.append(Spacer(1, 0.3*inch))
 
     if not expenses:
@@ -57,7 +59,7 @@ def generate_pdf(expenses, user, title='Transaction Report'):
     for expense in expenses:
         data.append([
             expense.date.strftime('%d/%m/%Y') if expense.date else '',
-            (expense.description or '')[:40],
+            (expense.description or '')[:40] + ('\n' + getattr(expense,'scope','') + ' / ' + getattr(expense,'project_name','')[:25] + '\nReconciliation: ' + getattr(expense,'reconciliation_status','unmatched') if hasattr(expense,'scope') else ''),
             expense.category.name if expense.category else '',
             expense.transaction_type.title() if expense.transaction_type else '',
             f'{expense.amount:,.2f}',
@@ -115,7 +117,7 @@ def generate_excel(expenses, user, title='Transactions'):
     ws['A1'].font = Font(bold=True, size=14)
 
     # Headers
-    headers = ['Date', 'Description', 'Category', 'Wallet', 'Type', 'Amount']
+    headers = ['Date', 'Description', 'Category', 'Wallet', 'Type', 'Amount (GHS)', 'Scope', 'Project', 'Original amount', 'Original currency', 'Excluded', 'Transaction ID', 'Captured reporting rate', 'Rate date', 'Rate evidence', 'Reconciliation status', 'Statement ID']
     for col_num, header in enumerate(headers, 1):
         cell = ws.cell(row=3, column=col_num)
         cell.value = header
@@ -127,14 +129,16 @@ def generate_excel(expenses, user, title='Transactions'):
     # Data rows
     for row_num, expense in enumerate(expenses, 4):
         ws.cell(row=row_num, column=1).value = expense.date.strftime('%d/%m/%Y') if expense.date else ''
-        ws.cell(row=row_num, column=2).value = expense.description or ''
-        ws.cell(row=row_num, column=3).value = expense.category.name if expense.category else ''
-        ws.cell(row=row_num, column=4).value = expense.wallet.name if expense.wallet else ''
+        ws.cell(row=row_num, column=2).value = spreadsheet_text(expense.description)
+        ws.cell(row=row_num, column=3).value = spreadsheet_text(expense.category.name if expense.category else '')
+        ws.cell(row=row_num, column=4).value = spreadsheet_text(expense.wallet.name if expense.wallet else '')
         ws.cell(row=row_num, column=5).value = (expense.transaction_type or '').title()
 
         amount_cell = ws.cell(row=row_num, column=6)
         amount_cell.value = expense.amount
         amount_cell.number_format = '#,##0.00'
+        for column,value in enumerate((getattr(expense,'scope',''),spreadsheet_text(getattr(expense,'project_name','')),getattr(expense,'original_amount',None),getattr(expense,'original_currency',''),getattr(expense,'excluded',False),expense.id,getattr(expense,'reporting_rate',None),getattr(expense,'rate_date',''),getattr(expense,'rate_source',''),getattr(expense,'reconciliation_status','unmatched'),getattr(expense,'statement_id',None)),7):
+            ws.cell(row=row_num,column=column).value=value
         if expense.transaction_type == 'income':
             amount_cell.font = income_font
         elif expense.transaction_type == 'expense':
@@ -156,7 +160,7 @@ def generate_excel(expenses, user, title='Transactions'):
     total_income = sum(e.amount for e in expenses if e.transaction_type == 'income')
     total_expense = sum(e.amount for e in expenses if e.transaction_type == 'expense')
 
-    summary['A1'] = 'Financial Summary'
+    summary['A1'] = 'Financial Summary (Cash basis, GHS)'
     summary['A1'].font = Font(bold=True, size=14)
     summary.merge_cells('A1:B1')
 

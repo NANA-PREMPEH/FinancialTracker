@@ -3,19 +3,21 @@
 {% block title %}Financial Metrics - Financial Tracker{% endblock %}
 {% block header_title %}Financial Metrics{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface p-6 rounded-2xl border border-border">
+    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
         <div>
-            <h1 class="text-2xl font-bold text-text m-0 flex items-center gap-2">
+            <h1 class="cds-page-title">
                 <i data-lucide="activity" class="w-6 h-6 text-primary"></i> Financial Metrics
             </h1>
             <p class="text-sm text-text-muted m-0 mt-1">Key financial KPIs and trends across your accounts.</p>
             <p class="text-xs text-text-muted m-0 mt-1">Updated {{ generated_at.strftime('%b %d, %Y %H:%M UTC') }}</p>
         </div>
         <form method="POST" action="{{ url_for('advanced.metrics_refresh') }}">
-            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-xl hover:bg-surface-hover transition-colors text-sm">
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
             </button>
         </form>
@@ -23,7 +25,7 @@
 
     <!-- Top KPI Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="flame" class="w-4 h-4 text-danger"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Burn Rate</span>
@@ -31,7 +33,7 @@
             <div class="text-xl font-black text-danger">GHS {{ '{:,.0f}'.format(avg_burn) }}</div>
             <div class="text-xs text-text-muted mt-1">/month avg (6mo)</div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="hourglass" class="w-4 h-4 text-warning"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Runway</span>
@@ -41,7 +43,7 @@
             </div>
             <div class="text-xs text-text-muted mt-1">cash / burn rate</div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="wallet" class="w-4 h-4 text-success"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Cash</span>
@@ -49,7 +51,7 @@
             <div class="text-xl font-black text-success">GHS {{ '{:,.0f}'.format(cash_balance) }}</div>
             <div class="text-xs text-text-muted mt-1">across all wallets</div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="landmark" class="w-4 h-4 text-text-muted"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Net Worth</span>
@@ -57,7 +59,7 @@
             <div class="text-xl font-black text-text">GHS {{ '{:,.0f}'.format(net_worth) }}</div>
             <div class="text-xs text-text-muted mt-1">assets - debts</div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="check-circle" class="w-4 h-4 text-primary"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Budget</span>
@@ -65,7 +67,7 @@
             <div class="text-xl font-black text-primary">{{ budget_adherence }}%</div>
             <div class="text-xs text-text-muted mt-1">adherence rate</div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-5">
+        <div class="cds-panel p-5">
             <div class="flex items-center gap-1.5 mb-2">
                 <i data-lucide="target" class="w-4 h-4 text-success"></i>
                 <span class="text-xs uppercase font-semibold text-text-muted tracking-wider">Goals</span>
@@ -77,33 +79,33 @@
 
     <!-- Charts Row 1: Income vs Expense & Expense-to-Income Ratio -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="bar-chart-2" class="w-5 h-5 text-primary"></i> Income vs Expenses
             </h2>
-            <div style="height:280px"><canvas id="incomeExpenseChart"></canvas></div>
+            <div style="height:280px"><canvas role="img" aria-label="Income and expenses by month" id="incomeExpenseChart"></canvas></div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="trending-up" class="w-5 h-5 text-warning"></i> Expense-to-Income Ratio
             </h2>
-            <div style="height:280px"><canvas id="ratioChart"></canvas></div>
+            <div style="height:280px"><canvas role="img" aria-label="Monthly expense-to-income ratio" id="ratioChart"></canvas></div>
         </div>
     </div>
 
     <!-- Charts Row 2: Category Distribution & Debt-to-Asset -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="pie-chart" class="w-5 h-5 text-success"></i> Category Distribution
             </h2>
             {% if cat_labels %}
-            <div style="height:280px"><canvas id="catChart"></canvas></div>
+            <div style="height:280px"><canvas role="img" aria-label="Spending distribution by category" id="catChart"></canvas></div>
             {% else %}
             <div class="py-12 text-center text-text-muted text-sm">No expense data this month.</div>
             {% endif %}
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="scale" class="w-5 h-5 text-danger"></i> Debt-to-Asset Ratio
             </h2>
@@ -132,7 +134,7 @@
     </div>
 
     <!-- Budget Adherence Detail -->
-    <div class="bg-surface border border-border rounded-2xl p-6">
+    <div class="cds-panel p-6">
         <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
             <i data-lucide="clipboard-check" class="w-5 h-5 text-primary"></i> Budget Adherence
             <span class="ml-auto text-sm font-bold px-3 py-1 rounded-lg
@@ -143,7 +145,7 @@
         {% if budget_details %}
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {% for b in budget_details %}
-            <div class="border border-border rounded-xl p-4">
+            <div class="border border-border rounded-md p-4">
                 <div class="flex items-center justify-between mb-2">
                     <span class="font-bold text-text text-sm">{{ b.name }}</span>
                     <span class="text-xs font-bold px-2 py-0.5 rounded-md
@@ -171,7 +173,7 @@
 
     <!-- Execution Snapshot & Alerts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="zap" class="w-5 h-5 text-warning"></i> Today's Snapshot
             </h2>
@@ -182,13 +184,13 @@
                 <div class="flex justify-between"><span class="text-text-muted">Goals on track</span><span class="font-bold text-primary">{{ on_track_rate }}%</span></div>
             </div>
         </div>
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="alert-triangle" class="w-5 h-5 text-danger"></i> Operational Alerts
             </h2>
             <div class="space-y-3">
                 {% if debt_total > cash_balance %}
-                <div class="flex items-start gap-3 p-3 bg-danger/5 border border-danger/20 rounded-xl">
+                <div class="flex items-start gap-3 p-3 bg-danger/5 border border-danger/20 rounded-md">
                     <i data-lucide="alert-octagon" class="w-5 h-5 text-danger shrink-0 mt-0.5"></i>
                     <div>
                         <div class="font-bold text-danger text-sm">Debt exceeds cash</div>
@@ -197,7 +199,7 @@
                 </div>
                 {% endif %}
                 {% if runway_months < 3 and runway_months < 999 %}
-                <div class="flex items-start gap-3 p-3 bg-warning/5 border border-warning/20 rounded-xl">
+                <div class="flex items-start gap-3 p-3 bg-warning/5 border border-warning/20 rounded-md">
                     <i data-lucide="clock" class="w-5 h-5 text-warning shrink-0 mt-0.5"></i>
                     <div>
                         <div class="font-bold text-warning text-sm">Low runway</div>
@@ -206,7 +208,7 @@
                 </div>
                 {% endif %}
                 {% if budget_adherence < 50 and budget_details %}
-                <div class="flex items-start gap-3 p-3 bg-warning/5 border border-warning/20 rounded-xl">
+                <div class="flex items-start gap-3 p-3 bg-warning/5 border border-warning/20 rounded-md">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-warning shrink-0 mt-0.5"></i>
                     <div>
                         <div class="font-bold text-warning text-sm">Budget adherence low</div>
@@ -215,7 +217,7 @@
                 </div>
                 {% endif %}
                 {% if not (debt_total > cash_balance) and not (runway_months < 3 and runway_months < 999) and not (budget_adherence < 50 and budget_details) %}
-                <div class="flex items-start gap-3 p-3 bg-success/5 border border-success/20 rounded-xl">
+                <div class="flex items-start gap-3 p-3 bg-success/5 border border-success/20 rounded-md">
                     <i data-lucide="check-circle" class="w-5 h-5 text-success shrink-0 mt-0.5"></i>
                     <div>
                         <div class="font-bold text-success text-sm">All clear</div>
@@ -228,14 +230,14 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+CarbonCharts.mount(t => {
     if(window.lucide) lucide.createIcons();
 
     const labels = {{ chart_labels | tojson }};
-    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || 'rgba(148,163,184,0.15)';
-    const txtColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#94a3b8';
+    const gridColor = t.borderSubtle;
+    const txtColor = t.textSecondary;
 
     const baseOpts = {
         responsive: true, maintainAspectRatio: false,
@@ -252,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
         data: {
             labels,
             datasets: [
-                { label: 'Income', data: {{ income_series | tojson }}, backgroundColor: 'rgba(34,197,94,0.7)', borderRadius: 6 },
-                { label: 'Expenses', data: {{ expense_series | tojson }}, backgroundColor: 'rgba(239,68,68,0.7)', borderRadius: 6 },
+                { label: 'Income', data: {{ income_series | tojson }}, backgroundColor: t.success, borderRadius: 6 },
+                { label: 'Expenses', data: {{ expense_series | tojson }}, backgroundColor: t.error, borderRadius: 6 },
             ]
         },
         options: { ...baseOpts, plugins: { ...baseOpts.plugins } }
@@ -267,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
             datasets: [{
                 label: 'Expense/Income %',
                 data: {{ expense_to_income_data | tojson }},
-                borderColor: 'rgba(245,158,11,1)',
+                borderColor: t.warning,
                 backgroundColor: 'rgba(245,158,11,0.1)',
                 fill: true, tension: 0.4, pointRadius: 5, pointHoverRadius: 7,
                 borderWidth: 2.5
@@ -293,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     {% if cat_labels %}
     // Category distribution doughnut
-    const catColors = ['rgba(99,102,241,0.8)','rgba(34,197,94,0.8)','rgba(245,158,11,0.8)','rgba(239,68,68,0.8)','rgba(168,85,247,0.8)','rgba(14,165,233,0.8)'];
+    const catColors = t.palette;
     new Chart(document.getElementById('catChart'), {
         type: 'doughnut',
         data: {

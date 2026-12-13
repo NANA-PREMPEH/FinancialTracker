@@ -19,6 +19,7 @@ from .models import (
     AuditLog, SecurityEvent, ImportHistory, ApiKey, PushSubscription
 )
 from datetime import datetime
+from .finance_archive import financial_archive,assert_legacy_restore_safe
 import json
 import hashlib
 
@@ -326,6 +327,8 @@ def _build_full_backup(uid):
         } for s in WalletShare.query.filter_by(owner_id=uid).all()],
     }
 
+    data['financial_evidence']=financial_archive(uid)
+    data['recovery_policy']='Linked financial evidence is archived for inspection. Full recovery requires the SQL backup and private-document archive; the legacy JSON importer does not reconstruct these links.'
     return data
 
 
@@ -536,6 +539,7 @@ def restore_backup():
 
 def _restore_replace(uid, data):
     """Clear all user data and insert from backup."""
+    assert_legacy_restore_safe(uid,data)
     # Delete in dependency order (children first)
     _delete_all_user_data(uid)
     db.session.flush()
@@ -547,12 +551,15 @@ def _restore_replace(uid, data):
 
 def _restore_merge(uid, data):
     """Merge: only add records that don't already exist (by natural key)."""
+    assert_legacy_restore_safe(uid,data)
     _insert_from_backup(uid, data, merge=True)
     db.session.commit()
 
 
 def _delete_all_user_data(uid):
     """Delete ALL user-owned records in dependency-safe order."""
+    from .finance_archive import delete_financial_extensions
+    delete_financial_extensions(uid)
     # Deeply nested/dependent records first
     CapitalAllocation.query.filter_by(user_id=uid).delete(synchronize_session=False)
     EquityTransaction.query.filter_by(user_id=uid).delete(synchronize_session=False)

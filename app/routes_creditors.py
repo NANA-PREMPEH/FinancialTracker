@@ -1,6 +1,7 @@
 from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from . import db
+from .currencies import CURRENCIES
 from .models import Expense, Category, Wallet, Creditor, DebtPayment
 from datetime import datetime
 from sqlalchemy import func, or_
@@ -138,6 +139,7 @@ def register_routes(main):
         return render_template(
             'creditors.html',
             creditors=filtered,
+            currencies=CURRENCIES,
             creditor_totals=creditor_totals,
             wallets=wallets,
             total_debt=total_debt,
@@ -244,6 +246,10 @@ def register_routes(main):
                     wallet_id = int(wallet_id)
                     wallet = Wallet.query.filter_by(id=wallet_id, user_id=current_user.id).first()
                     if wallet:
+                        if wallet.currency != currency:
+                            db.session.rollback()
+                            flash('Choose a wallet with the same currency as the debt.', 'error')
+                            return redirect(url_for('main.creditors'))
                         wallet.balance = float(wallet.balance) + amount
 
                         # Ensure a 'Loan Received' category exists
@@ -267,7 +273,7 @@ def register_routes(main):
                             creditor_id=creditor.id
                         )
                         db.session.add(income_expense)
-                        flash(f'Added GHS {amount:.2f} to {wallet.name}.', 'success')
+                        flash(f'Added {currency} {amount:.2f} to {wallet.name}.', 'success')
                 except (TypeError, ValueError):
                     pass
 

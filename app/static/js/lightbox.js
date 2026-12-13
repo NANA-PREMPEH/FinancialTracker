@@ -1,23 +1,27 @@
-// Lightweight receipt lightbox viewer
+// A native modal keeps keyboard focus within the receipt viewer.
 function openLightbox(src) {
-  const overlay = document.createElement('div');
-  overlay.className = 'lightbox-overlay';
-  overlay.innerHTML =
-    '<div class="lightbox-content">' +
-    '<button class="lightbox-close" onclick="this.closest(\'.lightbox-overlay\').remove()" aria-label="Close">&times;</button>' +
-    '<img src="' + src + '" alt="Receipt">' +
-    '</div>';
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lightbox-content';
+  dialog.setAttribute('aria-label', 'Receipt preview');
 
-  overlay.addEventListener('click', function(e) {
-    if (e.target === overlay) overlay.remove();
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'lightbox-close';
+  close.setAttribute('aria-label', 'Close receipt preview');
+  close.textContent = '\u00d7';
+  close.addEventListener('click', () => dialog.close());
+
+  const receipt = document.createElement('img');
+  receipt.src = src;
+  receipt.alt = 'Receipt';
+  dialog.append(close, receipt);
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   });
-
-  document.addEventListener('keydown', function handler(e) {
-    if (e.key === 'Escape') {
-      overlay.remove();
-      document.removeEventListener('keydown', handler);
-    }
-  });
-
-  document.body.appendChild(overlay);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }

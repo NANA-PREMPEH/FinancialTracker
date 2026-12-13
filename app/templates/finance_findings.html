@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% block title %}Financial alerts and findings{% endblock %}
+{% block header_context %}Controls &middot; Financial Findings{% endblock %}
+
+{% block page_header %}
+{% call page_header('Financial alerts and findings', subtitle='Inspect audit evidence before confirming or dismissing anomalies.') %}
+    <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for('financial_findings.overview',dismissed='1') }}">Include dismissed</a>
+    <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for('notifications.preferences') }}">Notification Preferences</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Detection controls') %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <form method="post" action="{{ url_for('financial_findings.materiality') }}" class="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="flex-1 min-w-[200px]"><label class="cds-label">Minimum unusual expense to flag (GHS) <input aria-label="Minimum unusual expense to flag (GHS)" name="threshold" type="number" min="0" step="0.01" required class="cds-input tabular-nums"></label></div>
+                <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Save threshold</button>
+            </form>
+            <form method="post" action="{{ url_for('financial_findings.reminders') }}" class="flex md:justify-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Refresh in-app reminders (once/day)</button>
+            </form>
+        </div>
+    {% endcall %}
+
+    {% call card(title='Active findings') %}
+        {% if findings %}
+            <div class="divide-y divide-[var(--cds-border-subtle)]">
+                {% for f in findings %}
+                <article class="py-4 space-y-2.5 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-sm font-semibold m-0">{{ f.title }}</h2>
+                        <span class="cds-tag {{ 'cds-tag-green' if f.status == 'confirmed' else 'cds-tag-amber' if f.status == 'review' else '' }}">{{ f.status }}</span>
+                    </div>
+                    <p class="m-0 text-[var(--cds-text-secondary)]">{{ f.evidence }}</p>
+                    <p class="m-0 text-[var(--cds-text-helper)]">{{ f.reason }}</p>
+                    <div><a class="font-medium underline" href="{{ url_for(f.endpoint,**f.params) }}">Inspect records and resolve</a></div>
+                    <form method="post" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end pt-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ f.key }}">
+                        <div><label class="cds-label">Review status <select aria-label="Review status" name="status" class="cds-input"><option value="confirmed">Confirmed</option><option value="dismissed">Dismissed</option><option value="review">Needs review</option></select></label></div>
+                        <div class="sm:col-span-2"><label class="cds-label">Reason <input aria-label="Reason" name="reason" required maxlength="500" class="cds-input"></label></div>
+                        <div><button type="submit" class="cds-btn cds-btn-primary cds-btn-sm w-full">Save review</button></div>
+                    </form>
+                </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty_state('No current findings', 'No anomalies flagged above your materiality threshold.', 'bell-ring') }}
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

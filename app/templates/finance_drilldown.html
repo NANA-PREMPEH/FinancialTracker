@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, kpi_tile, view_tabs %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Financial calculation details{% endblock %}
+{% block header_context %}Analytics &middot; Drilldown{% endblock %}
+
+{% block page_header %}
+{% call page_header(result.scope|title ~ ' calculation details', subtitle=('From ' ~ (start.date() if start else 'first record') ~ ' to ' ~ (end.date() if end else 'latest record') ~ ' (end date excluded)' if (start or end) else 'Complete calculation breakdown for included and excluded records.')) %}
+    <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for('main.analytics', scope=result.scope) }}">Back to analytics</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {{ kpi_tile(label='Operating income', value='GHS ' ~ '%.2f'|format(result.income), tone='success') }}
+        {{ kpi_tile(label='Operating expenses', value='GHS ' ~ '%.2f'|format(result.expenses), tone='danger') }}
+        {{ kpi_tile(label='Operating result', value='GHS ' ~ '%.2f'|format(result.result), tone='primary') }}
+    </div>
+
+    {% call card(title='Calculation') %}
+        <p class="tabular-nums">Operating income (GHS {{ '%.2f'|format(result.income) }}) minus operating expenses (GHS {{ '%.2f'|format(result.expenses) }}) equals GHS {{ '%.2f'|format(result.result) }}.</p>
+    {% endcall %}
+    {% set view = request.args.get('view') if request.args.get('view') in ['all', 'included', 'excluded'] else 'all' %}
+    {{ view_tabs([('all', 'All records'), ('included', 'Included'), ('excluded', 'Excluded')], view, 'Transaction groups') }}
+    {% for label, key in [('Income', 'income_transactions'), ('Expenses', 'expense_transactions'), ('Excluded transfers and financing', 'excluded_transactions')] if view == 'all' or (view == 'excluded') == (key == 'excluded_transactions') %}
+    {% call card(title=label) %}
+        {% call data_table(label) %}
+                <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Wallet</th><th class="text-right">GHS equivalent</th></tr></thead>
+                <tbody>
+                    {% for row in result[key] %}
+                    <tr>
+                        <td class="font-mono text-xs whitespace-nowrap">{{ row.date[:10] }}</td>
+                        <td><a class="font-medium underline" href="{{ url_for('main.edit_expense', id=row.id) }}">{{ row.description }}</a></td>
+                        <td>{{ row.category }}</td>
+                        <td>{{ row.wallet }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%.2f'|format(row.reporting_amount) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="p-6 text-center text-xs text-[var(--cds-text-helper)]">No transactions in this group.</td></tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+    {% endfor %}
+</div>
+{% endblock %}

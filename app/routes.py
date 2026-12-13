@@ -236,25 +236,11 @@ def dashboard():
     # Budget alerts
     budgets = Budget.query.filter_by(user_id=current_user.id, is_active=True).all()
     budget_alerts = []
+    budget_progress = []
     for budget in budgets:
-        now = datetime.utcnow()
-        if budget.period == 'weekly':
-            effective_start = now - timedelta(days=now.weekday())
-        elif budget.period == 'monthly':
-            effective_start = datetime(now.year, now.month, 1)
-        elif budget.period == 'yearly':
-            effective_start = datetime(now.year, 1, 1)
-        else:
-            effective_start = budget.start_date
-
-        spent = db.session.query(func.sum(Expense.amount)).filter(
-            Expense.user_id == current_user.id,
-            Expense.category_id == budget.category_id,
-            Expense.transaction_type == 'expense',
-            Expense.date >= effective_start
-        ).scalar() or 0
-
+        spent = budget.spent
         percentage = (spent / budget.amount * 100) if budget.amount > 0 else 0
+        budget_progress.append({'budget': budget, 'percentage': percentage})
         if percentage >= 100:
             budget_alerts.append({'budget': budget, 'spent': spent, 'percentage': percentage, 'level': 'exceeded'})
         elif percentage >= 90:
@@ -367,7 +353,10 @@ def dashboard():
     except Exception:
         pass
 
-    return render_template('dashboard.html',
+    from .finance import summarize
+    from .finance_planning import cash_plan
+    scoped_results = {scope: summarize(current_user.id, scope, datetime(now.year, now.month, 1)) for scope in ('personal', 'projects', 'combined')}
+    return render_template('dashboard.html', scoped_results=scoped_results,cash_planning=cash_plan(current_user.id),
                          wallets=wallets,
                          creditors=creditors,
                          total_debt=total_debt,
@@ -384,7 +373,7 @@ def dashboard():
                          total_wallet_balance=total_wallet_balance,
                          current_date=now,
                          oldest_date=oldest_date,
-                         budget_alerts=budget_alerts,
+                         budget_alerts=budget_alerts, budget_progress=budget_progress,
                          chart_categories=chart_categories,
                          chart_amounts=chart_amounts,
                          trend_labels=trend_labels,

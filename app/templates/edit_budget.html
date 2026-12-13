@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card %}
+
+{% block title %}Edit personal budget{% endblock %}
+{% block header_context %}Budgets &middot; Edit{% endblock %}
+
+{% block page_header %}
+{% call page_header('Edit personal budget', breadcrumbs=[('Budgets', url_for('main.budgets')), ('Edit', '')]) %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+    {% call card(title='Update Budget') %}
+    <form method="post" class="space-y-4">
+        <div><label class="cds-label">Category <select aria-label="Category" name="category" class="cds-input">{% for c in categories %}<option value="{{ c.id }}" {% if c.id==budget.category_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label></div>
+        <div><label class="cds-label">Amount (GHS) <input aria-label="Amount (GHS)" name="amount" type="number" min="0.01" step="0.01" value="{{ budget.amount }}" required class="cds-input tabular-nums font-semibold"></label></div>
+        <div><label class="cds-label">Period <select aria-label="Period" name="period" class="cds-input">{% for p in ['weekly','monthly','yearly'] %}<option {% if p==budget.period %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label></div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-[var(--cds-border-subtle)]">
+            <a href="{{ url_for('main.budgets') }}" class="cds-btn cds-btn-secondary">Cancel</a>
+            <button type="submit" class="cds-btn cds-btn-primary">Save budget</button>
+        </div>
+    </form>
+    {% endcall %}
+</div>
+{% endblock %}

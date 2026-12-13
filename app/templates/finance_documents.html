@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, tabs %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}{{ 'Invoices and receivables' if kind=='invoice' else 'Supplier bills and payables' }}{% endblock %}
+{% block header_context %}Controls &middot; Invoices &amp; Bills{% endblock %}
+
+{% block page_header %}
+{% call page_header('Invoices and receivables' if kind=='invoice' else 'Supplier bills and payables', subtitle='Aging buckets, issued documents, and new document creation.') %}
+    <a class="cds-btn cds-btn-secondary cds-btn-sm" href="{{ url_for('trade.documents',kind=kind,format='csv') }}">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export aging (CSV)
+    </a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+{{ tabs([
+    ('invoice', 'Invoices', url_for('trade.documents', kind='invoice')),
+    ('bill', 'Supplier bills', url_for('trade.documents', kind='bill')),
+    ('basis', 'Cash/accrual reports', url_for('trade.basis_report'))
+], kind) }}
+
+<div class="space-y-5">
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {% for label,amount in aging.totals.items() %}
+        <div class="cds-tile">
+            <div class="text-xs text-[var(--cds-text-helper)]">{{ label }}{% if label!='current' %} days overdue{% endif %}</div>
+            <div class="text-base font-semibold tabular-nums mt-1">GHS {{ '%.2f'|format(amount) }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% call card(title='Documents') %}
+        {% call data_table('Documents') %}
+                <thead><tr><th>Number</th><th>Counterparty</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Paid</th><th class="text-right">Outstanding</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for d in documents %}
+                    {% set st = 'paid' if d.outstanding==0 and d.status=='issued' else d.status %}
+                    <tr>
+                        <td class="font-mono text-xs"><a class="font-semibold underline" href="{{ url_for('trade.document_detail',document_id=d.id) }}">{{ d.number }}</a></td>
+                        <td>{{ d.counterparty }}</td>
+                        <td class="font-mono text-xs">{{ d.due_date }}</td>
+                        <td class="text-right tabular-nums">{{ d.currency }} {{ d.total }}</td>
+                        <td class="text-right tabular-nums">{{ d.paid }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ d.outstanding if d.status!='cancelled' else '—' }}</td>
+                        <td><span class="cds-tag {{ 'cds-tag-green' if st == 'paid' else 'cds-tag-red' if st == 'cancelled' else 'cds-tag-blue' }}">{{ st }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+
+    {% call card(title='Create ' ~ kind) %}
+        <form method="post" action="{{ url_for('trade.create_document') }}" class="space-y-4">
+            <input name="csrf_token" type="hidden" value="{{ csrf_token }}"><input name="kind" type="hidden" value="{{ kind }}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div><label class="cds-label">Customer / supplier <input aria-label="Customer / supplier" name="counterparty" required maxlength="200" class="cds-input"></label></div>
+                <div><label class="cds-label">Project <select aria-label="Project" name="project_id" class="cds-input"><option value="">Personal</option>{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Category for payments <select aria-label="Category for payments" name="category_id" class="cds-input"><option value="">Default invoice / supplier-bill category</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Currency <select aria-label="Currency" name="currency" class="cds-input">{% for code in currencies %}<option {% if code=='GHS' %}selected{% endif %}>{{ code }}</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Issue date <input aria-label="Issue date" type="date" name="issue_date" value="{{ today }}" required class="cds-input"></label></div>
+                <div><label class="cds-label">Due date <input aria-label="Due date" type="date" name="due_date" value="{{ today }}" required class="cds-input"></label></div>
+            </div>
+            <fieldset class="border border-[var(--cds-border-subtle)] rounded-sm p-3">
+                <legend class="text-xs font-semibold px-1">Line items (unused rows may be left empty)</legend>
+                {% for i in range(5) %}
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 my-2">
+                    <div class="sm:col-span-2"><label class="cds-label">Description <input aria-label="Description" name="description" maxlength="300" {% if i==0 %}required{% endif %} class="cds-input"></label></div>
+                    <div><label class="cds-label">Quantity <input aria-label="Quantity" name="quantity" type="number" min="0.0001" step="0.0001" value="1" class="cds-input tabular-nums"></label></div>
+                    <div><label class="cds-label">Unit price <input aria-label="Unit price" name="unit_price" type="number" min="0" step="0.01" value="0" class="cds-input tabular-nums"></label></div>
+                </div>
+                {% endfor %}
+            </fieldset>
+            <div><label class="cds-label">Notes <textarea aria-label="Notes" name="notes" rows="2" class="cds-input"></textarea></label></div>
+            <button type="submit" class="cds-btn cds-btn-primary">Issue {{ kind }}</button>
+        </form>
+    {% endcall %}
+</div>
+{% endblock %}

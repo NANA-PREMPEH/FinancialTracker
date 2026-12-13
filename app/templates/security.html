@@ -3,27 +3,29 @@
 {% block title %}Security - Financial Tracker{% endblock %}
 {% block header_title %}Security{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="space-y-6 max-w-6xl mx-auto">
 
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface p-6 rounded-2xl border border-border">
+    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
         <div>
-            <h1 class="text-2xl font-bold text-text m-0 flex items-center gap-2">
+            <h1 class="cds-page-title">
                 <i data-lucide="shield" class="w-6 h-6 text-primary"></i> Security Center
             </h1>
             <p class="text-sm text-text-muted m-0 mt-1">Monitor account activity, manage sessions, and strengthen security.</p>
         </div>
-        <a href="{{ url_for('security.export_security_csv') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-xl hover:bg-surface-hover transition-colors text-sm shrink-0">
+        <a href="{{ url_for('security.export_security_csv') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm shrink-0">
             <i data-lucide="download" class="w-4 h-4"></i> Export CSV
         </a>
     </div>
 
     <!-- Tabs -->
-    <div class="bg-surface border border-border rounded-2xl p-2 flex flex-wrap gap-2">
+    <div class="cds-panel p-2 flex flex-wrap gap-2">
         {% set tabs = [('overview', 'Overview', 'shield'), ('sessions', 'Sessions', 'monitor'), ('alerts', 'Alerts', 'bell-ring'), ('events', 'Events', 'activity'), ('audit', 'Audit Log', 'file-clock')] %}
         {% for key, label, icon in tabs %}
-        <a href="{{ url_for('security.security_dashboard', tab=key) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors {{ 'bg-background text-text border border-border' if tab == key else 'text-text-muted hover:text-text' }}">
+        <a href="{{ url_for('security.security_dashboard', tab=key) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold transition-colors {{ 'bg-background text-text border border-border' if tab == key else 'text-text-muted hover:text-text' }}">
             <i data-lucide="{{ icon }}" class="w-4 h-4"></i> {{ label }}
             {% if key == 'alerts' and suspicious %}<span class="w-2 h-2 rounded-full bg-danger inline-block"></span>{% endif %}
         </a>
@@ -34,7 +36,7 @@
     <!-- Security Score + Stats -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Score Card -->
-        <div class="bg-surface rounded-2xl border border-border p-6 flex flex-col items-center">
+        <div class="cds-panel p-6 flex flex-col items-center">
             <div class="relative w-36 h-36 mb-4">
                 <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
                     <circle cx="60" cy="60" r="52" fill="none" class="stroke-surface-active" stroke-width="10"></circle>
@@ -64,8 +66,8 @@
 
         <!-- Quick Stats -->
         <div class="space-y-4">
-            <div class="bg-surface border border-border rounded-2xl p-5 flex items-center gap-4">
-                <div class="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center shrink-0">
+            <div class="cds-panel p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-md bg-success/10 flex items-center justify-center shrink-0">
                     <i data-lucide="log-in" class="w-5 h-5 text-success"></i>
                 </div>
                 <div class="flex-1">
@@ -73,8 +75,8 @@
                     <div class="text-xl font-black text-text">{{ login_count }}</div>
                 </div>
             </div>
-            <div class="bg-surface border border-border rounded-2xl p-5 flex items-center gap-4">
-                <div class="w-10 h-10 rounded-xl bg-danger/10 flex items-center justify-center shrink-0">
+            <div class="cds-panel p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-md bg-danger/10 flex items-center justify-center shrink-0">
                     <i data-lucide="x-circle" class="w-5 h-5 text-danger"></i>
                 </div>
                 <div class="flex-1">
@@ -82,8 +84,8 @@
                     <div class="text-xl font-black text-danger">{{ failed_count }}</div>
                 </div>
             </div>
-            <div class="bg-surface border border-border rounded-2xl p-5 flex items-center gap-4">
-                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+            <div class="cds-panel p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
                     <i data-lucide="globe" class="w-5 h-5 text-primary"></i>
                 </div>
                 <div class="flex-1">
@@ -94,13 +96,13 @@
         </div>
 
         <!-- Recommendations -->
-        <div class="bg-surface border border-border rounded-2xl p-6">
+        <div class="cds-panel p-6">
             <h2 class="text-lg font-bold text-text mb-4 flex items-center gap-2">
                 <i data-lucide="clipboard-check" class="w-5 h-5 text-primary"></i> Recommendations
             </h2>
             <div class="space-y-3">
                 {% for rec in recommendations %}
-                <div class="flex items-start gap-3 p-3 rounded-xl border border-border {{ 'bg-success/5' if rec.done else 'bg-surface-active/30' }}">
+                <div class="flex items-start gap-3 p-3 rounded-md border border-border {{ 'bg-success/5' if rec.done else 'bg-surface-active/30' }}">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5
                         {{ 'bg-success/10' if rec.done else 'bg-warning/10' }}">
                         <i data-lucide="{{ 'check-circle' if rec.done else rec.icon }}" class="w-4 h-4 {{ 'text-success' if rec.done else 'text-warning' }}"></i>
@@ -121,7 +123,7 @@
     </div>
 
     <!-- 2FA Card -->
-    <div class="bg-surface rounded-2xl border border-border overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0
@@ -140,13 +142,13 @@
             <form method="POST" action="{{ url_for('auth.disable_2fa') }}" class="shrink-0"
                   onsubmit="return confirm('Disable 2FA? This reduces account security.');">
                 <input type="hidden" name="password" id="disable2faPassword">
-                <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 bg-danger/10 text-danger border border-danger/20 font-bold rounded-xl hover:bg-danger hover:text-white transition-colors text-sm"
+                <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 bg-danger/10 text-danger border border-danger/20 font-bold rounded-md hover:bg-danger hover:text-white transition-colors text-sm"
                     onclick="const pw=prompt('Enter password to disable 2FA:');if(pw){document.getElementById('disable2faPassword').value=pw;this.closest('form').submit();}">
                     <i data-lucide="shield-off" class="w-4 h-4"></i> Disable 2FA
                 </button>
             </form>
             {% else %}
-            <a href="{{ url_for('auth.setup_2fa') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition-colors text-sm shrink-0">
+            <a href="{{ url_for('auth.setup_2fa') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm shrink-0">
                 <i data-lucide="shield" class="w-4 h-4"></i> Enable 2FA
             </a>
             {% endif %}
@@ -156,7 +158,7 @@
 
     {% if tab == 'sessions' %}
     <!-- Active Sessions -->
-    <div class="bg-surface rounded-2xl border border-border overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
             <h2 class="text-xl font-bold text-text m-0 flex items-center gap-2">
                 <i data-lucide="monitor" class="w-5 h-5 text-primary"></i> Login Sessions
@@ -167,8 +169,8 @@
             {% if sessions %}
             <div class="space-y-4">
                 {% for s in sessions %}
-                <div class="flex items-start gap-4 p-4 border border-border rounded-xl hover:bg-surface-hover/30 transition-colors">
-                    <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                <div class="flex items-start gap-4 p-4 border border-border rounded-md hover:bg-surface-hover/30 transition-colors">
+                    <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="{% if 'Mobile' in s.user_agent or 'Android' in s.user_agent or 'iPhone' in s.user_agent %}smartphone{% else %}monitor{% endif %}" class="w-5 h-5 text-primary"></i>
                     </div>
                     <div class="flex-1 min-w-0">
@@ -198,7 +200,7 @@
 
     {% if tab == 'alerts' %}
     <!-- Suspicious Activity Alerts -->
-    <div class="bg-surface rounded-2xl border border-border overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
             <h2 class="text-xl font-bold text-text m-0 flex items-center gap-2">
                 <i data-lucide="bell-ring" class="w-5 h-5 text-danger"></i> Suspicious Activity Alerts
@@ -211,11 +213,11 @@
             {% if suspicious %}
             <div class="space-y-4">
                 {% for alert in suspicious %}
-                <div class="flex items-start gap-4 p-4 rounded-xl border
+                <div class="flex items-start gap-4 p-4 rounded-md border
                     {% if alert.severity == 'high' %}border-danger/30 bg-danger/5
                     {% elif alert.severity == 'medium' %}border-warning/30 bg-warning/5
                     {% else %}border-primary/30 bg-primary/5{% endif %}">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5
+                    <div class="w-10 h-10 rounded-md flex items-center justify-center shrink-0 mt-0.5
                         {% if alert.severity == 'high' %}bg-danger/10
                         {% elif alert.severity == 'medium' %}bg-warning/10
                         {% else %}bg-primary/10{% endif %}">
@@ -253,14 +255,14 @@
 
     {% if tab == 'events' %}
     <!-- Security Events -->
-    <div class="bg-surface rounded-2xl border border-border overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
             <h2 class="text-xl font-bold text-text m-0 flex items-center gap-2">
                 <i data-lucide="activity" class="w-5 h-5 text-primary"></i> Security Events
             </h2>
             <span class="px-3 py-1 bg-surface border border-border rounded-lg text-xs font-bold text-text-muted">{{ events|length }} event(s)</span>
         </div>
-        <div class="overflow-x-auto">
+        <div tabindex="0" class="overflow-x-auto">
             {% if events %}
             <table class="w-full text-left border-collapse min-w-[600px]">
                 <thead>
@@ -305,14 +307,14 @@
 
     {% if tab == 'audit' %}
     <!-- Audit Logs -->
-    <div class="bg-surface rounded-2xl border border-border overflow-hidden">
+    <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
             <h2 class="text-xl font-bold text-text m-0 flex items-center gap-2">
                 <i data-lucide="file-clock" class="w-5 h-5 text-primary"></i> Audit Logs
             </h2>
             <span class="px-3 py-1 bg-surface border border-border rounded-lg text-xs font-bold text-text-muted">{{ audit_logs|length }} log(s)</span>
         </div>
-        <div class="overflow-x-auto">
+        <div tabindex="0" class="overflow-x-auto">
             {% if audit_logs %}
             <table class="w-full text-left border-collapse min-w-[700px]">
                 <thead>
@@ -350,22 +352,8 @@
         </div>
     </div>
 
-    <!-- Danger Zone -->
-    <div class="bg-danger/5 border border-danger/20 rounded-2xl p-6">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-                <h3 class="text-lg font-bold text-danger m-0 mb-1 flex items-center gap-2">
-                    <i data-lucide="alert-triangle" class="w-5 h-5"></i> Danger Zone
-                </h3>
-                <p class="text-sm text-danger/80 m-0">Clear all audit logs permanently. This cannot be undone.</p>
-            </div>
-            <form method="POST" action="{{ url_for('security.clear_logs') }}" class="shrink-0"
-                onsubmit="return confirm('Permanently delete all audit logs?');">
-                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-danger text-white font-bold rounded-xl hover:bg-danger/90 transition-colors text-sm">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Logs
-                </button>
-            </form>
-        </div>
+    <div class="cds-panel p-6">
+        <p class="text-sm text-text-muted">Financial audit history is retained and can be exported for review.</p>
     </div>
     {% endif %}
 

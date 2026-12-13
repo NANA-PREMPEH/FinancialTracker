@@ -1,5 +1,6 @@
 from . import db
 from datetime import datetime
+import secrets
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -98,6 +99,10 @@ class Expense(db.Model):
     transaction_type = db.Column(db.String(20), default='expense')
     original_amount = db.Column(db.Float, nullable=True)
     original_currency = db.Column(db.String(10), nullable=True)
+    reporting_rate = db.Column(db.Numeric(24,10), nullable=True)
+    wallet_exchange_rate = db.Column(db.Numeric(24,10), nullable=True)
+    rate_date = db.Column(db.DateTime, nullable=True)
+    rate_source = db.Column(db.String(30), nullable=True)
     project_type = db.Column(db.String(50), nullable=True)
     # Optional traceability link when this transaction belongs to a specific project.
     project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=True)
@@ -117,7 +122,7 @@ class Budget(db.Model):
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
     amount = db.Column(db.Float, nullable=False)
     period = db.Column(db.String(20), default='monthly')  # weekly, monthly, yearly
-    start_date = db.Column(db.DateTime, nullable=False)
+    start_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     end_date = db.Column(db.DateTime, nullable=True)
     notify_at_75 = db.Column(db.Boolean, default=True)
     notify_at_90 = db.Column(db.Boolean, default=True)
@@ -128,6 +133,34 @@ class Budget(db.Model):
 
     def __repr__(self):
         return f'<Budget {self.category.name} - {self.amount}>'
+
+    @property
+    def spent(self):
+        from .finance import summarize
+        from dateutil.relativedelta import relativedelta
+        now=datetime.utcnow()
+        if self.period=='monthly':
+            start=datetime(now.year,now.month,1)
+            end=start+relativedelta(months=1)
+        elif self.period=='weekly':
+            start=(now-relativedelta(days=now.weekday())).replace(hour=0,minute=0,second=0,microsecond=0)
+            end=start+relativedelta(weeks=1)
+        elif self.period=='yearly':
+            start=datetime(now.year,1,1)
+            end=start+relativedelta(years=1)
+        else:
+            start=self.start_date
+            end=self.end_date
+        # Calendar-period limits recur until deactivated. Older forms populated
+        # end_date with the first cycle's end; it is not a recurring expiry.
+        if self.period in ('weekly','monthly','yearly'):
+            if self.start_date and self.start_date>=end:
+                return 0.
+        else:
+            start=max(start,self.start_date) if self.start_date else start
+            end=min(end,self.end_date) if end and self.end_date else (end or self.end_date)
+        result=summarize(self.user_id,'personal',start,end)
+        return sum(result.converted_amounts[t.id] for t in result.expense_transactions if t.category_id==self.category_id)
 
 class RecurringTransaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -181,11 +214,18 @@ class ProjectCategory(db.Model):
 
     @property
     def total_paid_income(self):
-        return sum(p.paid_income for p in self.projects)
+        return sum(self._realized_cash(p)[0] for p in self.projects)
 
     @property
     def total_paid_expense(self):
-        return sum(p.paid_expense for p in self.projects)
+        return sum(self._realized_cash(p)[1] for p in self.projects)
+
+    def _realized_cash(self,project):
+        from .finance import summarize
+        result=summarize(self.user_id,'projects',project_id=project.id)
+        if result.income_transactions or result.expense_transactions:
+            return result.income,result.expenses
+        return project.paid_income,project.paid_expense
 
     @property
     def total_operational_expense(self):
@@ -421,9 +461,11 @@ class EquityCapital(db.Model):
     @property
     def total_drawings(self): return sum(t.amount for t in self.transactions if t.transaction_type == 'drawing')
     @property
+    def total_distributions(self): return sum(t.amount for t in self.transactions if t.transaction_type == 'distribution')
+    @property
     def contributed_capital(self): return self.initial_capital + self.total_additional_injections + self.total_partner_contributions - self.total_drawings
     @property
-    def retained_earnings(self): return self.category.current_profit if self.category else 0.0
+    def retained_earnings(self): return (self.category.current_profit if self.category else 0.0)-self.total_distributions
     @property
     def total_allocated_to_projects(self): return sum(a.amount for a in self.allocations if a.project_id is not None)
     @property
@@ -1085,6 +1127,235 @@ class AuditLog(db.Model):
         return f'<AuditLog {self.action}: {self.table_name}>'
 
 
+class FinancialPeriod(db.Model):
+    __table_args__ = (db.UniqueConstraint('user_id', 'year', 'month', name='uq_financial_period_owner_month'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    year = db.Column(db.Integer, nullable=False)
+    month = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='open')
+    closed_at = db.Column(db.DateTime)
+    reason = db.Column(db.Text)
+
+
+class MoneyBucket(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
+    project_id = db.Column(db.Integer, db.ForeignKey('project.id'))
+    name = db.Column(db.String(150), nullable=False)
+    purpose = db.Column(db.String(30), nullable=False, default='custom')
+    target_amount = db.Column(db.Numeric(20, 2), nullable=False, default=0)
+    allocated_amount = db.Column(db.Numeric(20, 2), nullable=False, default=0)
+    due_date = db.Column(db.Date)
+    contribution_frequency = db.Column(db.String(20), nullable=False, default='monthly')
+    archived = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    wallet = db.relationship('Wallet')
+    project = db.relationship('Project')
+
+
+class BucketMovement(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    bucket_id = db.Column(db.Integer, db.ForeignKey('money_bucket.id'), nullable=False)
+    amount = db.Column(db.Numeric(20, 2), nullable=False)
+    reason = db.Column(db.String(300), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    bucket = db.relationship('MoneyBucket', backref='movements')
+
+
+class PlanningPreference(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
+    eligible_wallet_ids = db.Column(db.JSON, nullable=False, default=list)
+    essential_category_ids = db.Column(db.JSON, nullable=False, default=list)
+    emergency_target_months = db.Column(db.Integer, nullable=False, default=6)
+
+
+class TradeDocument(db.Model):
+    __table_args__ = (db.UniqueConstraint('user_id', 'number', name='uq_trade_document_owner_number'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    project_id = db.Column(db.Integer, db.ForeignKey('project.id'))
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'))
+    kind = db.Column(db.String(20), nullable=False)  # invoice or bill
+    number = db.Column(db.String(50), nullable=False)
+    counterparty = db.Column(db.String(200), nullable=False)
+    currency = db.Column(db.String(10), nullable=False, default='GHS')
+    reporting_rate = db.Column(db.Numeric(24, 10), nullable=False, default=1)
+    issue_date = db.Column(db.Date, nullable=False)
+    due_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='issued')
+    notes = db.Column(db.Text)
+    attachment_path = db.Column(db.String(255))
+    attachment_name = db.Column(db.String(150))
+    attachment_sha256 = db.Column(db.String(64))
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    project = db.relationship('Project')
+    category = db.relationship('Category')
+    lines = db.relationship('TradeLine', backref='document', cascade='all, delete-orphan')
+    payments = db.relationship('TradePayment', backref='document')
+
+    @property
+    def total(self):
+        from decimal import Decimal, ROUND_HALF_UP
+        return sum((line.total for line in self.lines), Decimal(0)).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+
+    @property
+    def paid(self):
+        from decimal import Decimal
+        return sum((payment.amount for payment in self.payments), Decimal(0))
+
+    @property
+    def outstanding(self):
+        return self.total - self.paid
+
+
+class TradeLine(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    document_id = db.Column(db.Integer, db.ForeignKey('trade_document.id'), nullable=False)
+    description = db.Column(db.String(300), nullable=False)
+    quantity = db.Column(db.Numeric(16,4), nullable=False)
+    unit_price = db.Column(db.Numeric(20,2), nullable=False)
+
+    @property
+    def total(self):
+        from decimal import Decimal,ROUND_HALF_UP
+        return (self.quantity*self.unit_price).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+
+
+class TradePayment(db.Model):
+    __table_args__ = (db.UniqueConstraint('user_id','idempotency_key',name='uq_trade_payment_idempotency'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    document_id = db.Column(db.Integer, db.ForeignKey('trade_document.id'), nullable=False)
+    expense_id = db.Column(db.Integer, db.ForeignKey('expense.id'), nullable=False, unique=True)
+    amount = db.Column(db.Numeric(20,2), nullable=False)  # document currency
+    date = db.Column(db.Date, nullable=False)
+    idempotency_key = db.Column(db.String(64), nullable=False)
+    expense = db.relationship('Expense', backref=db.backref('trade_payment',uselist=False))
+
+
+class StatementImport(db.Model):
+    __table_args__=(db.UniqueConstraint('user_id','wallet_id','file_hash',name='uq_statement_file'),)
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    wallet_id=db.Column(db.Integer,db.ForeignKey('wallet.id'),nullable=False)
+    filename=db.Column(db.String(200),nullable=False)
+    file_hash=db.Column(db.String(64),nullable=False)
+    opening_balance=db.Column(db.Numeric(20,2),nullable=False)
+    closing_balance=db.Column(db.Numeric(20,2),nullable=False)
+    start_date=db.Column(db.Date,nullable=False)
+    end_date=db.Column(db.Date,nullable=False)
+    status=db.Column(db.String(20),nullable=False,default='review')
+    created_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+    wallet=db.relationship('Wallet')
+    lines=db.relationship('StatementLine',backref='statement',cascade='all,delete-orphan')
+
+
+class StatementLine(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    statement_id=db.Column(db.Integer,db.ForeignKey('statement_import.id'),nullable=False)
+    date=db.Column(db.Date,nullable=False)
+    description=db.Column(db.String(300),nullable=False)
+    amount=db.Column(db.Numeric(20,2),nullable=False)
+    status=db.Column(db.String(20),nullable=False,default='unmatched')
+    matches=db.relationship('StatementMatch',backref='line',cascade='all,delete-orphan')
+
+
+class StatementMatch(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    line_id=db.Column(db.Integer,db.ForeignKey('statement_line.id'),nullable=False)
+    expense_id=db.Column(db.Integer,db.ForeignKey('expense.id'),nullable=False,unique=True)
+    expense=db.relationship('Expense',backref=db.backref('statement_match',uselist=False))
+
+
+class FinancialFindingState(db.Model):
+    __table_args__=(db.UniqueConstraint('user_id','finding_key',name='uq_financial_finding_state'),)
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    finding_key=db.Column(db.String(150),nullable=False)
+    status=db.Column(db.String(20),nullable=False)
+    reason=db.Column(db.String(500),nullable=False)
+    updated_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow,onupdate=datetime.utcnow)
+
+
+class SavedFinancialReport(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    name=db.Column(db.String(150),nullable=False)
+    filters=db.Column(db.JSON,nullable=False)
+    created_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+
+
+class ProjectBudgetLine(db.Model):
+    __table_args__=(db.UniqueConstraint('project_id','category_id',name='uq_project_budget_category'),)
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    project_id=db.Column(db.Integer,db.ForeignKey('project.id'),nullable=False)
+    category_id=db.Column(db.Integer,db.ForeignKey('category.id'),nullable=False)
+    amount=db.Column(db.Numeric(20,2),nullable=False)
+    warning_percent=db.Column(db.Integer,nullable=False,default=90)
+    is_overhead=db.Column(db.Boolean,nullable=False,default=False)
+    project=db.relationship('Project')
+    category=db.relationship('Category')
+
+
+class WalletValuation(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    wallet_id=db.Column(db.Integer,db.ForeignKey('wallet.id'),nullable=False)
+    recorded_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+    units=db.Column(db.Numeric(20,2),nullable=False)
+    currency=db.Column(db.String(10),nullable=False)
+    rate=db.Column(db.Numeric(24,10),nullable=False)
+    rate_date=db.Column(db.DateTime,nullable=False)
+    reporting_value=db.Column(db.Numeric(24,2),nullable=False)
+    wallet=db.relationship('Wallet')
+
+
+class ProjectFundingFlow(db.Model):
+    __table_args__=(db.UniqueConstraint('user_id','reference_key',name='uq_project_funding_reference'),)
+    id=db.Column(db.Integer,primary_key=True)
+    user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
+    project_id=db.Column(db.Integer,db.ForeignKey('project.id'),nullable=False)
+    wallet_id=db.Column(db.Integer,db.ForeignKey('wallet.id'),nullable=False)
+    counter_wallet_id=db.Column(db.Integer,db.ForeignKey('wallet.id'))
+    kind=db.Column(db.String(30),nullable=False)
+    mode=db.Column(db.String(20),nullable=False)
+    amount=db.Column(db.Numeric(20,2),nullable=False)
+    currency=db.Column(db.String(10),nullable=False)
+    reporting_rate=db.Column(db.Numeric(24,10),nullable=False)
+    date=db.Column(db.DateTime,nullable=False)
+    counterparty=db.Column(db.String(150))
+    description=db.Column(db.String(300),nullable=False)
+    reference_key=db.Column(db.String(64),nullable=False,default=lambda:secrets.token_urlsafe(24))
+    reversal_of=db.Column(db.Integer,db.ForeignKey('project_funding_flow.id'),unique=True)
+    expense_id=db.Column(db.Integer,db.ForeignKey('expense.id'),nullable=False,unique=True)
+    counter_expense_id=db.Column(db.Integer,db.ForeignKey('expense.id'),unique=True)
+    equity_transaction_id=db.Column(db.Integer,db.ForeignKey('equity_transaction.id'),unique=True)
+    capital_allocation_id=db.Column(db.Integer,db.ForeignKey('capital_allocation.id'),unique=True)
+    creditor_id=db.Column(db.Integer,db.ForeignKey('creditor.id'))
+    project=db.relationship('Project')
+    wallet=db.relationship('Wallet',foreign_keys=[wallet_id])
+    expense=db.relationship('Expense',foreign_keys=[expense_id])
+
+    @property
+    def is_inflow(self):
+        return self.kind in ('owner_contribution','partner_contribution','project_loan')
+
+
+class TransactionClassification(db.Model):
+    """An explicit review decision without modifying the original category."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    expense_id = db.Column(db.Integer, db.ForeignKey('expense.id'), nullable=False, unique=True)
+    scope = db.Column(db.String(20), nullable=False)
+    reviewed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    expense = db.relationship('Expense', backref=db.backref('scope_decision', uselist=False, cascade='all, delete-orphan'))
+
+
 # ===== PHASE 10.3: API Keys =====
 class ApiKey(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -1100,6 +1371,9 @@ class ApiKey(db.Model):
 
     def __repr__(self):
         return f'<ApiKey {self.name}>'
+
+    def set_key(self, key):
+        self.key_hash = generate_password_hash(key)
 
 
 # ===== PHASE 12: Domain-Specific =====

@@ -1,3 +1,4 @@
+from .currencies import CURRENCIES
 from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from . import db
@@ -144,6 +145,7 @@ def register_routes(main):
         return render_template(
             'debtors.html',
             debtors=filtered,
+            currencies=CURRENCIES,
             debtor_totals=debtor_totals,
             wallets=wallets,
             total_expected=total_expected,
@@ -197,7 +199,11 @@ def register_routes(main):
                 flash(f'Insufficient balance in {wallet.name}.', 'error')
                 return redirect(_safe_return_url_debtors())
 
-            currency = (request.form.get('currency') or 'GHS').upper().strip()[:10] or 'GHS'
+            currency = (request.form.get('currency') or wallet.currency or 'GHS').upper().strip()[:10] or 'GHS'
+            if currency != wallet.currency:
+                flash('Choose a source wallet with the same currency as the amount expected.', 'error')
+                return redirect(_safe_return_url_debtors())
+
             description = (request.form.get('description') or '').strip() or None
             debt_type = (request.form.get('debt_type') or 'Money Lent').strip() or 'Money Lent'
 

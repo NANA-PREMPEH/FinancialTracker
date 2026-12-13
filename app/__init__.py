@@ -27,7 +27,9 @@ def create_app(config_name=None):
     mail.init_app(app)
 
     # Add max and min to Jinja2 globals
-    app.jinja_env.globals.update(max=max, min=min)
+    app.jinja_env.globals.update(max=max, min=min, int=int)
+    from .finance import transaction_scope
+    app.jinja_env.globals['transaction_scope'] = transaction_scope
 
     from .oauth import init_oauth
     init_oauth(app)
@@ -102,6 +104,46 @@ def create_app(config_name=None):
     app.register_blueprint(push_bp)
     app.register_blueprint(shared_wallets_bp)
     app.register_blueprint(equity_bp)
+    from .routes_financial_controls import finance_controls_bp
+    from .financial_controls import ClosedPeriodError, LinkedFinancialRecordError
+    app.register_blueprint(finance_controls_bp)
+    from .routes_finance_planning import planning_bp
+    app.register_blueprint(planning_bp)
+    from .routes_finance_trade import trade_bp
+    app.register_blueprint(trade_bp)
+    from .routes_finance_reconciliation import reconciliation_bp
+    app.register_blueprint(reconciliation_bp)
+    from .routes_finance_findings import findings_bp
+    app.register_blueprint(findings_bp)
+    from .routes_finance_reports import finance_reports_bp
+    app.register_blueprint(finance_reports_bp)
+    from .routes_finance_projects import project_finance_bp
+    app.register_blueprint(project_finance_bp)
+    from .routes_finance_rules import rule_review_bp
+    app.register_blueprint(rule_review_bp)
+    from .routes_finance_currency import currency_finance_bp
+    app.register_blueprint(currency_finance_bp)
+    from .routes_finance_funding import funding_bp
+    app.register_blueprint(funding_bp)
+    from .utils import MissingExchangeRateError
+
+    @app.errorhandler(MissingExchangeRateError)
+    def missing_exchange_rate(error):
+        from flask import jsonify,request,render_template
+        db.session.rollback()
+        if request.is_json or request.path.startswith('/api/'):
+            return jsonify(error=str(error),source=error.source,target=error.target),422
+        return render_template('finance_rate_error.html',error=error),422
+
+    @app.errorhandler(ClosedPeriodError)
+    @app.errorhandler(LinkedFinancialRecordError)
+    def closed_period_error(error):
+        from flask import jsonify, request, flash, redirect, url_for
+        db.session.rollback()
+        if request.is_json or request.path.startswith('/api/'):
+            return jsonify(error=str(error)), 409
+        flash(str(error), 'error')
+        return redirect(url_for('finance_controls.review'))
 
     # Serve service worker from root scope
     @app.route('/sw.js')
@@ -114,5 +156,7 @@ def create_app(config_name=None):
     # Register management CLI commands
     from .management import db_commands
     app.cli.add_command(db_commands)
+    from .management.finance import finance_reminders
+    app.cli.add_command(finance_reminders)
 
     return app

@@ -16,7 +16,7 @@ from datetime import datetime
 import requests as http_requests
 
 from . import db
-from .models import AutomationRule, Category, Notification, WebhookEndpoint
+from .models import AutomationRule, Category, Notification, WebhookEndpoint, Project, TransactionClassification
 
 logger = logging.getLogger(__name__)
 
@@ -241,11 +241,33 @@ ACTION_HANDLERS = {
 }
 
 
+def _action_assign_project(user_id,params,context):
+    expense=context.get('_expense_obj')
+    project=Project.query.filter_by(id=params.get('project_id'),user_id=user_id).first()
+    if not expense or expense.user_id!=user_id or not project:
+        raise ValueError('An owned transaction and project are required.')
+    expense.project_id=project.id
+    return f'Assigned project {project.name}'
+
+
+def _action_set_scope(user_id,params,context):
+    expense=context.get('_expense_obj')
+    if not expense or expense.user_id!=user_id or params.get('scope')!='personal':
+        raise ValueError('Choose Personal, or use assign_project with a project ID.')
+    expense.project_id=None
+    expense.scope_decision=expense.scope_decision or TransactionClassification(user_id=user_id)
+    expense.scope_decision.scope='personal'
+    return 'Assigned personal scope'
+
+
+ACTION_HANDLERS.update(assign_project=_action_assign_project,set_scope=_action_set_scope)
+
+
 # ---------------------------------------------------------------------------
 # Main execution entry point
 # ---------------------------------------------------------------------------
 
-def execute_rules(trigger_type, context, user_id):
+def execute_rules(trigger_type, context, user_id, dry_run=False, rule_id=None):
     """
     Query active automation rules matching the trigger type,
     evaluate conditions, and execute actions.
@@ -264,6 +286,8 @@ def execute_rules(trigger_type, context, user_id):
         trigger_type=trigger_type,
         is_active=True,
     ).all()
+    if rule_id is not None:
+        rules=[rule for rule in rules if rule.id==rule_id]
 
     results = []
     for rule in rules:
@@ -303,6 +327,10 @@ def execute_rules(trigger_type, context, user_id):
             })
             continue
 
+        if dry_run:
+            results.append({'rule_name':rule.name,'action':rule.action_type,'result':f'Would execute {rule.action_type}: {json.dumps(params)}','success':True})
+            continue
+
         try:
             result = handler(user_id, params, context)
             results.append({
@@ -321,7 +349,7 @@ def execute_rules(trigger_type, context, user_id):
             })
 
     # Commit any DB changes from actions (tags, categories, notifications)
-    if results:
+    if results and not dry_run:
         try:
             db.session.commit()
         except Exception:
@@ -331,6 +359,65 @@ def execute_rules(trigger_type, context, user_id):
     _log_executions(user_id, results)
 
     return results
+
+
+def transaction_rule_context(expense):
+    category=Category.query.filter_by(id=expense.category_id,user_id=expense.user_id).first() if expense.category_id else None
+    return dict(amount=float(expense.amount or 0),description=expense.description,category=category.name if category else '',
+                category_id=expense.category_id,wallet_id=expense.wallet_id,project_id=expense.project_id or 0,type=expense.transaction_type,
+                tags=expense.tags or '',_expense_obj=expense)
+
+
+def apply_classification_rules(session,expense):
+    """Apply only reversible financial classification actions inside the write."""
+    if getattr(expense,'_classification_rules_applied',False):
+        return
+    expense._classification_rules_applied=True
+    cache=session.info.get('finance_rule_cache',{})
+    if expense.user_id not in cache:
+        cache[expense.user_id]=AutomationRule.query.filter_by(user_id=expense.user_id,trigger_type='transaction_created',is_active=True).order_by(AutomationRule.id).all()
+    rules=cache[expense.user_id]
+    changes={}
+    for rule in rules:
+        if rule.action_type not in ('add_tags','auto_categorize','assign_project','set_scope'):
+            continue
+        context=transaction_rule_context(expense)
+        if not _evaluate_condition(rule.condition,context):
+            continue
+        try:
+            params=json.loads(rule.action_params or '{}')
+            if not isinstance(params,dict):
+                continue
+            proposed={}
+            if rule.action_type=='add_tags':
+                proposed['tags']=','.join(dict.fromkeys([t.strip() for t in (expense.tags or '').split(',')+str(params.get('tags','')).split(',') if t.strip()]))[:200]
+            elif rule.action_type=='auto_categorize':
+                category=Category.query.filter_by(user_id=expense.user_id,name=params.get('category','')).first()
+                if not category:
+                    continue
+                proposed['category_id']=category.id
+            elif rule.action_type=='assign_project':
+                project=Project.query.filter_by(user_id=expense.user_id,id=int(params.get('project_id',0))).first()
+                if not project:
+                    continue
+                proposed['project_id']=project.id
+            elif params.get('scope')=='personal':
+                proposed['project_id']=None
+            else:
+                continue
+            conflict=any(key in changes and changes[key]!=value for key,value in proposed.items() if key!='tags')
+            explicit_scope=expense.scope_decision is not None and 'project_id' in proposed and proposed['project_id']!=expense.project_id
+            if params.get('mode','suggest')!='auto' or conflict or explicit_scope:
+                session.info.setdefault('finance_audit_queue',[]).append((expense,'automation_suggestion',None,{'rule_id':rule.id,'changes':proposed,'conflict':conflict}))
+                continue
+            for key,value in proposed.items():
+                setattr(expense,key,value)
+                changes[key]=value
+            if 'project_id' in proposed:
+                expense.scope_decision=expense.scope_decision or TransactionClassification(user_id=expense.user_id)
+                expense.scope_decision.scope='projects' if expense.project_id else 'personal'
+        except (ValueError,TypeError):
+            continue
 
 
 def _log_executions(user_id, results):

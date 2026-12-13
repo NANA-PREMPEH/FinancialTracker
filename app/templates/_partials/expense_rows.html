@@ -1,71 +1,71 @@
+{% from "_components/layout.html" import tag as status_tag %}
 {% for expense in expenses %}
-<tr id="expense-{{ expense.id }}" class="hover:bg-surface-hover transition-colors">
-    <td class="p-4 text-sm text-text whitespace-nowrap" data-label="Date">{{ expense.date.strftime('%d %b %Y') }}</td>
-    <td class="p-4 text-sm" data-label="Description">
-        <div class="font-medium text-text">{{ expense.description }}</div>
+<tr id="expense-{{ expense.id }}">
+    <td class="whitespace-nowrap font-mono text-xs text-[var(--cds-text-secondary)]" data-label="Date">{{ expense.date.strftime('%d %b %Y') }}</td>
+    <td data-label="Description">
+        <div class="font-medium text-[var(--cds-text-primary)]">{{ expense.description }}</div>
+        <div class="mt-1 flex flex-wrap items-center gap-1">
+            {% set scope_val = transaction_scope(expense) %}
+            {{ status_tag(scope_val|title, 'blue' if scope_val == 'projects' else 'green' if scope_val == 'personal' else 'warning') }}
+            {% if expense.capital_allocation %}
+                {% set allocation = expense.capital_allocation %}
+                <span class="cds-tag cds-tag-blue">
+                    <i data-lucide="landmark" class="w-3 h-3"></i>
+                    Funded by {{ 'Contributed capital' if allocation.funding_source == 'capital' else 'Retained earnings' }}
+                </span>
+            {% endif %}
+            {% if expense.tags %}
+                {% for tag in expense.tags.split(',') %}
+                    {{ status_tag(tag.strip()) }}
+                {% endfor %}
+            {% endif %}
+        </div>
         {% if expense.transaction_type == 'income' and expense.income_source %}
-            <div class="mt-1 text-xs text-text-muted">Source: {{ expense.income_source }}</div>
+            <div class="mt-1 text-[11px] text-[var(--cds-text-helper)]">Source: {{ expense.income_source }}</div>
         {% endif %}
         {% if expense.project_type %}
-            <div class="mt-1 text-xs text-text-muted">Project Type: {{ expense.project_type }}</div>
+            <div class="mt-0.5 text-[11px] text-[var(--cds-text-helper)]">Project Type: {{ expense.project_type }}</div>
         {% endif %}
         {% if expense.project %}
-            <div class="mt-1 text-xs text-text-muted">Project: {{ expense.project.name }}</div>
-        {% endif %}
-        {% if expense.capital_allocation %}
-            {% set allocation = expense.capital_allocation %}
-            <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                <i data-lucide="landmark" class="w-3 h-3"></i>
-                Funded by {{ 'Contributed capital' if allocation.funding_source == 'capital' else 'Retained earnings' }}
-            </div>
-        {% endif %}
-        {% if expense.tags %}
-            <div class="mt-1 flex flex-wrap gap-1">
-                {% for tag in expense.tags.split(',') %}
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-active text-text-secondary">{{ tag.strip() }}</span>
-                {% endfor %}
-            </div>
+            <div class="mt-0.5 text-[11px] text-[var(--cds-text-helper)]">Project: {{ expense.project.name }}</div>
         {% endif %}
     </td>
-    <td class="p-4 text-sm whitespace-nowrap" data-label="Category">
-        <div class="flex items-center gap-2">
-            <span class="text-xl">{{ expense.category.icon }}</span>
-            <span class="text-text font-medium">{{ expense.category.name }}</span>
+    <td class="whitespace-nowrap" data-label="Category">
+        <div class="inline-flex items-center gap-1.5 text-[var(--cds-text-secondary)]">
+            <span aria-hidden="true">{% if expense.category.icon %}{{ expense.category.icon }}{% else %}<i data-lucide="tag" class="w-4 h-4"></i>{% endif %}</span>
+            <span class="font-medium text-[var(--cds-text-primary)]">{{ expense.category.name }}</span>
         </div>
     </td>
-    <td class="p-4 text-sm text-right whitespace-nowrap" data-label="Amount">
+    <td class="text-right whitespace-nowrap tabular-nums" data-label="Amount">
         {% set display_amount = expense.original_amount if expense.original_amount is not none else expense.amount %}
         {% set display_currency = expense.original_currency or (expense.wallet.currency if expense.wallet else 'GHS') %}
         {% set converted_currency = expense.wallet.currency if expense.wallet else display_currency %}
         {% set show_converted_amount = expense.original_currency and converted_currency and expense.original_currency != converted_currency %}
-        <div class="font-bold text-text">
-            <div class="flex items-center justify-end gap-1">
-                {% if expense.transaction_type in ['expense', 'transfer_out'] %}
-                    <i data-lucide="arrow-down" class="w-4 h-4 text-danger-text"></i>
-                {% elif expense.transaction_type in ['income', 'liability', 'transfer_in'] %}
-                    <i data-lucide="arrow-up" class="w-4 h-4 text-success-text"></i>
-                {% elif expense.transaction_type == 'transfer' %}
-                    <i data-lucide="arrow-right-left" class="w-4 h-4 text-text-muted"></i>
-                {% endif %}
-                {{ "%.2f"|format(display_amount) }} <span class="text-xs text-text-muted font-normal">{{ display_currency }}</span>
-            </div>
-            {% if show_converted_amount %}
-                <div class="text-xs text-text-muted mt-1">Stored as {{ converted_currency }} {{ "%.2f"|format(expense.amount) }}</div>
+        <div class="inline-flex items-center justify-end gap-1 font-semibold">
+            {% if expense.transaction_type in ['expense', 'transfer_out'] %}
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 text-[var(--cds-support-error-text)]"></i>
+            {% elif expense.transaction_type in ['income', 'liability', 'transfer_in'] %}
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 text-[var(--cds-support-success-text)]"></i>
+            {% elif expense.transaction_type == 'transfer' %}
+                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 text-[var(--cds-text-helper)]"></i>
             {% endif %}
-            {% if expense.receipt_path %}
-                <div class="text-xs text-text-muted mt-1 flex items-center justify-end gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i> Receipt</div>
-            {% endif %}
+            <span>{{ "%.2f"|format(display_amount) }}</span>
+            <span class="text-[11px] font-normal text-[var(--cds-text-helper)]">{{ display_currency }}</span>
         </div>
+        {% if show_converted_amount %}
+            <div class="text-[11px] text-[var(--cds-text-helper)]">Stored as {{ converted_currency }} {{ "%.2f"|format(expense.amount) }}</div>
+        {% endif %}
+        {% if expense.receipt_path %}
+            <div class="text-[11px] text-[var(--cds-text-helper)] inline-flex items-center justify-end gap-1 ml-2"><i data-lucide="paperclip" class="w-3 h-3"></i> Receipt</div>
+        {% endif %}
     </td>
     {% if show_balance_column %}
-    <td class="p-4 text-sm text-right whitespace-nowrap" data-label="Balance">
-        <div class="font-bold text-text">
-            {{ "%.2f"|format(expense.running_balance) }} <span class="text-xs text-text-muted font-normal">{{ display_currency }}</span>
-        </div>
+    <td class="text-right whitespace-nowrap tabular-nums font-semibold" data-label="Balance">
+        {{ "%.2f"|format(expense.running_balance) }} <span class="text-[11px] font-normal text-[var(--cds-text-helper)]">{{ display_currency }}</span>
     </td>
     {% endif %}
-    <td class="p-4 text-sm text-right whitespace-nowrap" data-label="Actions">
-        <a href="{{ url_for('main.edit_expense', id=expense.id) }}" class="inline-flex items-center px-3 py-1.5 bg-surface text-text text-xs font-medium rounded-md border border-border hover:bg-surface-hover transition-colors shadow-sm">Edit</a>
+    <td class="text-right whitespace-nowrap" data-label="Actions">
+        <a href="{{ url_for('main.edit_expense', id=expense.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">Edit</a>
     </td>
 </tr>
 {% endfor %}

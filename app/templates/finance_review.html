@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% from "_components/forms.html" import modal_shell %}
+
+{% block title %}Financial review{% endblock %}
+{% block header_context %}Controls &middot; Financial Review{% endblock %}
+
+{% block page_header %}
+{% call page_header('Review financial classifications', subtitle='Assign scopes to legacy project-category entries, restore deleted transactions, and manage closed periods.') %}
+    <a href="{{ url_for('finance_controls.monthly_close') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Guided Monthly Close
+    </a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Unclassified legacy records', subtitle='Showing up to 200 records with a project category but no assigned project') %}
+        {% if rows %}
+            <div class="divide-y divide-[var(--cds-border-subtle)]">
+                {% for row in rows %}
+                <form method="post" action="{{ url_for('finance_controls.classify', expense_id=row.id) }}" class="py-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="md:col-span-5 text-xs">
+                        <div class="font-medium text-[var(--cds-text-primary)]">{{ row.description }}</div>
+                        <div class="font-mono text-[var(--cds-text-helper)] mt-0.5">{{ row.date.strftime('%Y-%m-%d') }} &middot; {{ row.wallet.currency }} {{ '%.2f'|format(row.amount) }}</div>
+                    </div>
+                    <div class="md:col-span-3"><label class="cds-label">Scope <select aria-label="Scope" name="scope" class="cds-input"><option value="personal">Personal</option><option value="projects">Project</option></select></label></div>
+                    <div class="md:col-span-3"><label class="cds-label">Project <select aria-label="Project" name="project_id" class="cds-input"><option value="">Choose for project scope</option>{% for project in projects %}<option value="{{ project.id }}">{{ project.name }}</option>{% endfor %}</select></label></div>
+                    <div class="md:col-span-1"><button class="cds-btn cds-btn-primary cds-btn-sm w-full" type="submit">Save</button></div>
+                </form>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty_state('No unclassified transactions remain', 'All project-category records have an assigned scope.', 'check-circle-2') }}
+        {% endif %}
+    {% endcall %}
+
+    {% call card(title='Restore deleted ordinary transactions', subtitle='Restoration recreates the original entry and restores its wallet effect') %}
+        {% if deleted_transactions %}
+            <div class="divide-y divide-[var(--cds-border-subtle)]">
+                {% for row in deleted_transactions %}
+                <form method="post" action="{{ url_for('finance_controls.restore_transaction',audit_id=row.id) }}" class="py-3 flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="flex-1 min-w-[200px] text-xs"><span class="font-mono">{{ row.date }}</span> &middot; <strong>{{ row.description }}</strong> &middot; <span class="tabular-nums">{{ row.amount }}</span></div>
+                    <div><label class="cds-label">Reason <input aria-label="Reason" name="reason" required class="cds-input"></label></div>
+                    <button type="submit" class="cds-btn cds-btn-secondary cds-btn-sm">Restore once</button>
+                </form>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] m-0">No eligible deleted transactions.</p>
+        {% endif %}
+    {% endcall %}
+
+    {% call card(title='Financial periods', subtitle='Closing a month protects its transactions from changes; reopening requires an audit reason') %}
+        <form id="reopen-period" method="post" onsubmit="event.preventDefault(); document.getElementById('reopen-period-confirm').showModal()" action="{{ url_for('finance_controls.period_action') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end mb-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="reopen">
+            <div><label class="cds-label">Month <input aria-label="Month" name="month" type="month" required class="cds-input"></label></div>
+            <div class="sm:col-span-2"><label class="cds-label">Reopen reason <input aria-label="Reopen reason" name="reason" required maxlength="1000" class="cds-input"></label></div>
+            <div><button class="cds-btn cds-btn-primary w-full" type="submit">Update period</button></div>
+        </form>
+        {% call modal_shell('reopen-period-confirm', 'Reopen this month?') %}
+            <p class="mb-4">Reopening allows edits to transactions in this month.</p>
+            <button type="button" class="cds-btn cds-btn-secondary" onclick="this.closest('dialog').close()" autofocus>Cancel</button>
+            <button type="button" class="cds-btn cds-btn-primary" onclick="this.closest('dialog').close(); document.getElementById('reopen-period').submit()">Reopen month</button>
+        {% endcall %}
+        {% if periods %}
+        <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+            {% for period in periods %}
+            <div class="py-2 flex flex-wrap items-center justify-between gap-2">
+                <span><strong class="font-mono">{{ period.year }}-{{ '%02d'|format(period.month) }}</strong> &mdash; {{ period.reason }}</span>
+                <span class="cds-tag {{ 'cds-tag-green' if period.status == 'open' else 'cds-tag-amber' }}">{{ period.status }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

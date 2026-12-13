@@ -33,6 +33,7 @@ def user(app):
         user.set_password('secret123')
         db.session.add(user)
         db.session.commit()
+        db.session.refresh(user)
         return user
 
 
@@ -55,6 +56,7 @@ def ghs_wallet(app, user):
         )
         db.session.add(wallet)
         db.session.commit()
+        db.session.refresh(wallet)
         return wallet
 
 
@@ -68,6 +70,7 @@ def food_category(app, user):
         )
         db.session.add(category)
         db.session.commit()
+        db.session.refresh(category)
         return category
 
 
@@ -81,6 +84,7 @@ def project_category(app, user):
         )
         db.session.add(category)
         db.session.commit()
+        db.session.refresh(category)
         return category
 
 
@@ -95,6 +99,7 @@ def usd_wallet(app, user):
         )
         db.session.add(wallet)
         db.session.commit()
+        db.session.refresh(wallet)
         return wallet
 
 
@@ -296,6 +301,7 @@ def test_edit_expense_supports_currency_selection_and_conversion(authenticated_c
         )
         db.session.add(expense)
         ghs_wallet.balance = 1880.0
+        db.session.add(ghs_wallet)
         db.session.commit()
 
         edit_page = authenticated_client.get(f'/edit/{expense.id}')

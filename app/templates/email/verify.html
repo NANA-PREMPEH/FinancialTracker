@@ -1,33 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <title>Verify your FinTracker email</title>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; margin: 0; padding: 2rem; }
-        .container { max-width: 480px; margin: 0 auto; background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-        .header { text-align: center; margin-bottom: 1.5rem; }
-        .header h1 { color: #6366f1; margin: 0; font-size: 1.5rem; }
-        .btn { display: inline-block; background: #6366f1; color: white; padding: 0.75rem 2rem; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 1.5rem 0; }
-        .footer { text-align: center; color: #94a3b8; font-size: 0.8rem; margin-top: 1.5rem; }
-        .code { background: #f1f5f9; padding: 0.5rem 1rem; border-radius: 6px; font-family: monospace; font-size: 0.9rem; word-break: break-all; }
+        body { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f4f4; color: #161616; margin: 0; padding: 24px; }
+        .container { max-width: 500px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
+        .top-bar { background: #161616; color: #f4f4f4; padding: 16px 24px; font-weight: 600; font-size: 16px; }
+        .body { padding: 24px; font-size: 14px; line-height: 1.5; }
+        .btn { display: inline-block; background: #2f54eb; color: #ffffff; padding: 10px 20px; border-radius: 4px; text-decoration: none; font-weight: 600; margin: 16px 0; }
+        .btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+        .code { background: #f4f4f4; border: 1px solid #e0e0e0; padding: 10px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; word-break: break-all; color: #161616; }
+        .footer { padding: 16px 24px; border-top: 1px solid #e0e0e0; color: #6f6f6f; font-size: 12px; }
+        .helper { font-size: 12px; color: #525252; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #161616; color: #f4f4f4; }
+            .container, .footer, .code { border-color: #525252; }
+            .container { background: #262626; }
+            .code { background: #393939; color: #f4f4f4; }
+            .helper, .footer { color: #c6c6c6; }
+            .btn { background: #78a9ff; color: #161616; }
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <h1>FinTracker</h1>
+        <div class="top-bar">FinTracker</div>
+        <div class="body">
+            <p>Hi {{ user.name }},</p>
+            <p>Thank you for creating your FinTracker account. Please verify your email address:</p>
+            <p><a href="{{ url_for('auth.verify_email', token=token, _external=True) }}" class="btn">Verify Email Address</a></p>
+            <p class="helper">If the button doesn't work, copy and paste this link:</p>
+            <div class="code">{{ url_for('auth.verify_email', token=token, _external=True) }}</div>
+            <p class="helper" style="margin-top: 16px;">This link expires in 24 hours.</p>
         </div>
-        <p>Hi {{ user.name }},</p>
-        <p>Thank you for creating your FinTracker account. Please verify your email address by clicking the button below:</p>
-        <div style="text-align: center;">
-            <a href="{{ url_for('auth.verify_email', token=token, _external=True) }}" class="btn">Verify Email Address</a>
-        </div>
-        <p style="font-size: 0.875rem; color: #64748b;">If the button doesn't work, copy and paste this link into your browser:</p>
-        <div class="code">{{ url_for('auth.verify_email', token=token, _external=True) }}</div>
-        <p style="font-size: 0.875rem; color: #64748b;">This link expires in 24 hours.</p>
-        <div class="footer">
-            <p>If you didn't create a FinTracker account, you can safely ignore this email.</p>
-        </div>
+        <div class="footer">If you didn't create a FinTracker account, you can safely ignore this email.</div>
     </div>
 </body>
 </html>

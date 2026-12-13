@@ -108,24 +108,24 @@ class TestPasswordReset:
     
     def test_request_reset_get(self, client):
         """Test password reset request page loads."""
-        response = client.get('/auth/request_reset')
+        response = client.get('/auth/reset-password')
         assert response.status_code == 200
     
     def test_request_reset_valid_email(self, client, app, test_user, db):
         """Test password reset request with valid email."""
         with app.app_context():
-            response = client.post('/auth/request_reset', data={
+            response = client.post('/auth/reset-password', data={
                 'email': test_user.email
-            })
+            },follow_redirects=True)
             
             # Should show success message (even if email doesn't actually send in test)
             assert response.status_code == 200
     
     def test_request_reset_invalid_email(self, client):
         """Test password reset request with invalid email."""
-        response = client.post('/auth/request_reset', data={
+        response = client.post('/auth/reset-password', data={
             'email': 'nonexistent@example.com'
-        })
+        },follow_redirects=True)
         
         # Should still show success (to prevent email enumeration)
         assert response.status_code == 200
@@ -136,13 +136,13 @@ class TestTwoFactor:
     
     def test_setup_2fa_get(self, authenticated_client):
         """Test 2FA setup page loads for authenticated user."""
-        response = authenticated_client.get('/auth/setup_2fa')
+        response = authenticated_client.get('/auth/setup-2fa')
         # Should either load or redirect if already set up
         assert response.status_code in [200, 302]
     
     def test_verify_2fa_get(self, client):
         """Test 2FA verification page loads."""
-        response = authenticated_client.get('/auth/verify_2fa')
+        response = client.get('/auth/verify-2fa')
         assert response.status_code in [200, 302]
 
 

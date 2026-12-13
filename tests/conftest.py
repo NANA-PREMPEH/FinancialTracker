@@ -30,7 +30,7 @@ def app():
 
 
 @pytest.fixture(scope='function')
-def client(app):
+def client(app, db):
     """Create a test client for the Flask application."""
     return app.test_client()
 
@@ -54,22 +54,14 @@ def session(db):
 
 
 @pytest.fixture
-def authenticated_client(client, app):
+def authenticated_client(client, app, db, test_user):
     """Create an authenticated test client with a logged-in user."""
     from app.models import User
     from app import db
     
     with app.app_context():
         # Create test user
-        user = User(
-            email='test@example.com',
-            username='testuser',
-            first_name='Test',
-            last_name='User'
-        )
-        user.set_password('testpassword123')
-        db.session.add(user)
-        db.session.commit()
+        user = test_user
         
         # Login the user
         with client.session_transaction() as sess:
@@ -87,9 +79,7 @@ def test_user(app, db):
     with app.app_context():
         user = User(
             email='test@example.com',
-            username='testuser',
-            first_name='Test',
-            last_name='User'
+            name='Test User'
         )
         user.set_password('testpassword123')
         db.session.add(user)
@@ -111,10 +101,12 @@ def test_wallet(app, test_user):
             user_id=test_user.id,
             name='Test Wallet',
             balance=1000.00,
-            currency='USD'
+            currency='GHS'
         )
-        app.db.session.add(wallet)
-        app.db.session.commit()
+        from app import db
+        db.session.add(wallet)
+        db.session.commit()
+        db.session.refresh(wallet)
         
         return wallet
 
@@ -131,8 +123,10 @@ def test_category(app, test_user):
             icon='💰',
             is_custom=True
         )
-        app.db.session.add(category)
-        app.db.session.commit()
+        from app import db
+        db.session.add(category)
+        db.session.commit()
+        db.session.refresh(category)
         
         return category
 
@@ -153,8 +147,10 @@ def test_expense(app, test_user, test_wallet, test_category):
             wallet_id=test_wallet.id,
             date=datetime.utcnow()
         )
-        app.db.session.add(expense)
-        app.db.session.commit()
+        from app import db
+        db.session.add(expense)
+        db.session.commit()
+        db.session.refresh(expense)
         
         return expense
 

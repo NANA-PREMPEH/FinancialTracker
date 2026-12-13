@@ -124,131 +124,21 @@ def calc_savings_goal(target, current, annual_rate, years):
 
 
 def calc_debt_payoff_strategies(creditors_data, extra_payment=0):
-    """Compare snowball (smallest balance first) vs avalanche (highest rate first)."""
+    """Use the shared debt simulation for both calculator and planning views."""
+    from .finance_forecasting import debt_schedule
     if not creditors_data:
         return None
-
-    def simulate(debts, order_key):
-        debts = [dict(d) for d in debts]
-        debts.sort(key=lambda d: d[order_key])
-        total_interest = 0
-        months = 0
-        min_payments = sum(d['min_payment'] for d in debts)
-        monthly_budget = min_payments + extra_payment
-        timeline = []
-
-        while any(d['balance'] > 0 for d in debts) and months < 1200:
-            months += 1
-            remaining_budget = monthly_budget
-
-            # Pay minimums first
-            for d in debts:
-                if d['balance'] <= 0:
-                    continue
-                interest = d['balance'] * (d['rate'] / 100 / 12)
-                total_interest += interest
-                d['balance'] += interest
-                payment = min(d['min_payment'], d['balance'])
-                d['balance'] -= payment
-                remaining_budget -= payment
-
-            # Apply extra to priority debt
-            for d in debts:
-                if d['balance'] <= 0:
-                    continue
-                extra = min(remaining_budget, d['balance'])
-                d['balance'] -= extra
-                remaining_budget -= extra
-                if remaining_budget <= 0:
-                    break
-
-            total_remaining = sum(max(d['balance'], 0) for d in debts)
-            if months % 3 == 0 or total_remaining == 0:
-                timeline.append({'month': months, 'remaining': round(total_remaining, 2)})
-
-            if total_remaining <= 0.01:
-                break
-
-        return {
-            'months': months,
-            'total_interest': round(total_interest, 2),
-            'total_paid': round(sum(d['original'] for d in debts) + total_interest, 2),
-            'timeline': timeline
-        }
-
-    debts = []
-    for c in creditors_data:
-        debts.append({
-            'name': c['name'],
-            'balance': c['balance'],
-            'original': c['balance'],
-            'rate': c['rate'],
-            'min_payment': c['min_payment']
-        })
-
-    snowball = simulate(debts, 'balance')
-    avalanche = simulate(debts, lambda d: -d['rate'] if callable else 'balance')
-
-    # Redo avalanche properly with correct sort
-    debts_aval = []
-    for c in creditors_data:
-        debts_aval.append({
-            'name': c['name'],
-            'balance': c['balance'],
-            'original': c['balance'],
-            'rate': c['rate'],
-            'min_payment': c['min_payment']
-        })
-    debts_aval.sort(key=lambda d: -d['rate'])
-
-    total_interest_aval = 0
-    months_aval = 0
-    min_payments = sum(d['min_payment'] for d in debts_aval)
-    monthly_budget = min_payments + extra_payment
-    timeline_aval = []
-
-    while any(d['balance'] > 0 for d in debts_aval) and months_aval < 1200:
-        months_aval += 1
-        remaining_budget = monthly_budget
-        for d in debts_aval:
-            if d['balance'] <= 0:
-                continue
-            interest = d['balance'] * (d['rate'] / 100 / 12)
-            total_interest_aval += interest
-            d['balance'] += interest
-            payment = min(d['min_payment'], d['balance'])
-            d['balance'] -= payment
-            remaining_budget -= payment
-        for d in debts_aval:
-            if d['balance'] <= 0:
-                continue
-            extra = min(remaining_budget, d['balance'])
-            d['balance'] -= extra
-            remaining_budget -= extra
-            if remaining_budget <= 0:
-                break
-        total_remaining = sum(max(d['balance'], 0) for d in debts_aval)
-        if months_aval % 3 == 0 or total_remaining == 0:
-            timeline_aval.append({'month': months_aval, 'remaining': round(total_remaining, 2)})
-        if total_remaining <= 0.01:
-            break
-
-    avalanche = {
-        'months': months_aval,
-        'total_interest': round(total_interest_aval, 2),
-        'total_paid': round(sum(c['balance'] for c in creditors_data) + total_interest_aval, 2),
-        'timeline': timeline_aval
-    }
-
-    savings = round(snowball['total_interest'] - avalanche['total_interest'], 2)
-
-    return {
-        'snowball': snowball,
-        'avalanche': avalanche,
-        'interest_savings': savings,
-        'recommendation': 'avalanche' if savings > 0 else 'snowball',
-        'debts': [{'name': c['name'], 'balance': c['balance'], 'rate': c['rate']} for c in creditors_data]
-    }
+    debts=[dict(id=i,name=c['name'],balance=c['balance'],rate=c['rate'],minimum=c['min_payment']) for i,c in enumerate(creditors_data)]
+    def simulate(strategy):
+        result=debt_schedule(debts,extra_payment,strategy)
+        return dict(months=result['months'],total_interest=result['interest'],
+            total_paid=sum(row['payment'] for row in result['schedule']),paid_off=result['paid_off'],
+            timeline=[dict(month=row['month'],remaining=row['remaining']) for row in result['schedule'] if row['month']%3==0 or row['remaining']==0])
+    snowball,avalanche=simulate('snowball'),simulate('avalanche')
+    savings=round(snowball['total_interest']-avalanche['total_interest'],2)
+    return dict(snowball=snowball,avalanche=avalanche,interest_savings=savings,
+        recommendation='avalanche' if savings>0 else 'snowball',
+        debts=[dict(name=c['name'],balance=c['balance'],rate=c['rate']) for c in creditors_data])
 
 
 def calc_net_worth_projection(current_assets, current_debts, monthly_savings, annual_return, years):
@@ -335,7 +225,24 @@ def calculator_view():
 @login_required
 def calculator_compute():
     """Server-side calculation endpoint returning JSON results with breakdowns."""
-    data = request.get_json()
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict):
+        return jsonify(error='JSON object required'),400
+    try:
+        numeric_keys=('principal','monthly_contrib','rate','years','target','current','extra_payment','assets','debts','monthly_savings')
+        for key in numeric_keys:
+            if key in data:
+                value=float(data[key])
+                if not math.isfinite(value) or value<0 or value>1e17:
+                    raise ValueError('Inputs must be finite and nonnegative.')
+        if data.get('type')!='debt_payoff' and not 0<float(data.get('years',0))<=100:
+            raise ValueError('Choose a duration greater than 0 and up to 100 years.')
+        return _compute_calculator_result(data)
+    except (ValueError,TypeError,OverflowError,ZeroDivisionError) as error:
+        return jsonify(error=str(error)),400
+
+
+def _compute_calculator_result(data):
     calc_type = data.get('type')
 
     if calc_type == 'loan':

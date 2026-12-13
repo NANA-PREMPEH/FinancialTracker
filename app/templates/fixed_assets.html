@@ -3,13 +3,15 @@
 {% block title %}Fixed Assets - Financial Tracker{% endblock %}
 {% block header_title %}Fixed Assets{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
     <div>
-        <h1 class="text-2xl font-bold font-heading text-text m-0">Fixed Assets</h1>
+        <h1 class="cds-page-title">Fixed Assets</h1>
         <p class="text-text-muted mt-1 text-sm">Manage your long-term assets like vehicles, property, and equipment.</p>
     </div>
-    <button onclick="document.getElementById('addAssetModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+    <button onclick="document.getElementById('addAssetModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> Add Asset
     </button>
 </div>
@@ -17,9 +19,9 @@
 <!-- Summary Cards -->
 {% if assets %}
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
                 <i data-lucide="DollarSign" class="w-6 h-6 text-primary"></i>
             </div>
             <div>
@@ -28,9 +30,9 @@
             </div>
         </div>
     </div>
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center">
                 <i data-lucide="TrendingUp" class="w-6 h-6 text-success"></i>
             </div>
             <div>
@@ -39,9 +41,9 @@
             </div>
         </div>
     </div>
-    <div class="bg-surface rounded-xl border border-border p-5 shadow-sm">
+    <div class="cds-panel p-5">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-md bg-warning/10 flex items-center justify-center">
                 <i data-lucide="MinusCircle" class="w-6 h-6 text-warning"></i>
             </div>
             <div>
@@ -63,7 +65,7 @@
     {% endfor %}
     
     {% for cat, val in category_values.items() %}
-    <div class="bg-surface rounded-xl border border-border p-4 shadow-sm">
+    <div class="cds-panel p-4">
         <p class="text-sm text-text-muted">{{ cat }}</p>
         <p class="text-lg font-bold text-text">{{ val | round(2) }}</p>
     </div>
@@ -71,8 +73,8 @@
 </div>
 
 <!-- Assets Table -->
-<div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
-    <div class="overflow-x-auto">
+<div class="cds-panel overflow-hidden">
+    <div tabindex="0" class="overflow-x-auto">
         <table class="w-full">
             <thead>
                 <tr class="border-b border-border bg-surface-active/50">
@@ -128,7 +130,7 @@
     </div>
 </div>
 {% else %}
-<div class="bg-surface rounded-2xl border border-border shadow-sm p-8 text-center">
+<div class="cds-panel p-8 text-center">
     <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
         <i data-lucide="home" class="w-8 h-8 text-text-muted"></i>
     </div>
@@ -145,11 +147,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Asset Name</span></label>
-                    <input type="text" name="name" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Name" type="text" name="name" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Category</span></label>
-                    <select name="asset_category" class="select select-bordered bg-surface border-border text-text">
+                    <select aria-label="Asset category" name="asset_category" class="select select-bordered bg-surface border-border text-text">
                         {% for cat in categories %}
                         <option value="{{ cat }}">{{ cat }}</option>
                         {% endfor %}
@@ -157,23 +159,23 @@
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Purchase Date</span></label>
-                    <input type="date" name="purchase_date" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Purchase date" type="date" name="purchase_date" class="input input-bordered bg-surface border-border text-text">
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Purchase Price</span></label>
-                    <input type="number" name="purchase_price" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Purchase price" type="number" name="purchase_price" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Current Value</span></label>
-                    <input type="number" name="current_value" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
+                    <input aria-label="Current value" type="number" name="current_value" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Location</span></label>
-                    <input type="text" name="location" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Location" type="text" name="location" class="input input-bordered bg-surface border-border text-text">
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Condition</span></label>
-                    <select name="condition" class="select select-bordered bg-surface border-border text-text">
+                    <select aria-label="Condition" name="condition" class="select select-bordered bg-surface border-border text-text">
                         {% for cond in conditions %}
                         <option value="{{ cond }}">{{ cond }}</option>
                         {% endfor %}
@@ -181,12 +183,12 @@
                 </div>
                 <div class="form-control">
                     <label class="label"><span class="label-text text-text">Depreciation Rate (%)</span></label>
-                    <input type="number" name="depreciation_rate" step="0.1" value="0" class="input input-bordered bg-surface border-border text-text">
+                    <input aria-label="Depreciation rate" type="number" name="depreciation_rate" step="0.1" value="0" class="input input-bordered bg-surface border-border text-text">
                 </div>
             </div>
             <div class="form-control mt-4">
                 <label class="label"><span class="label-text text-text">Notes</span></label>
-                <textarea name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
+                <textarea aria-label="Notes" name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
                 <button type="button" class="btn btn-ghost" onclick="document.getElementById('addAssetModal').close()">Cancel</button>

@@ -4,10 +4,24 @@ from datetime import datetime
 from . import db
 from .models import ExchangeRate, Wallet, Category
 import requests
+import math
 
 
-WALLET_OUTFLOW_TRANSACTION_TYPES = {'expense', 'transfer', 'transfer_out'}
-WALLET_INFLOW_TRANSACTION_TYPES = {'income', 'liability', 'debt_recovery', 'transfer_in'}
+class MissingExchangeRateError(ValueError):
+    def __init__(self,source,target):
+        self.source,self.target=source,target
+        super().__init__(f'No verified exchange rate is available for {source}/{target}. Add a rate before converting these amounts.')
+
+
+def _valid_rate(value):
+    try:
+        return math.isfinite(float(value)) and float(value)>0
+    except (ValueError,TypeError):
+        return False
+
+
+WALLET_OUTFLOW_TRANSACTION_TYPES = {'expense', 'transfer', 'transfer_out', 'capital_out'}
+WALLET_INFLOW_TRANSACTION_TYPES = {'income', 'liability', 'debt_recovery', 'transfer_in', 'capital_in'}
 
 
 def to_float(value, default=0.0):
@@ -52,10 +66,11 @@ def get_exchange_rate(from_currency, to_currency='GHS'):
         return 1.0
         
     # Get exchange rate from DB
-    rate = ExchangeRate.query.filter_by(
+    candidates = ExchangeRate.query.filter_by(
         from_currency=from_currency, 
         to_currency=to_currency
-    ).order_by(ExchangeRate.date.desc()).first()
+    ).order_by(ExchangeRate.date.desc()).limit(20).all()
+    rate=next((quote for quote in candidates if _valid_rate(quote.rate)),None)
     
     # If rate exists and is recent (e.g., within 24 hours), use it
     if rate and (datetime.utcnow() - rate.date).days < 1:
@@ -69,7 +84,8 @@ def get_exchange_rate(from_currency, to_currency='GHS'):
             data = response.json()
             current_rate = data.get('rates', {}).get(to_currency, 0)
             
-            if current_rate > 0:
+            if _valid_rate(current_rate):
+                current_rate=float(current_rate)
                 # Save new rate
                 new_rate = ExchangeRate(
                     from_currency=from_currency,
@@ -77,7 +93,9 @@ def get_exchange_rate(from_currency, to_currency='GHS'):
                     rate=current_rate
                 )
                 db.session.add(new_rate)
-                db.session.commit()
+                # The caller owns the transaction. Rate lookup must never commit
+                # a partially completed payment, import, or financial edit.
+                db.session.flush()
                 return current_rate
     except Exception as e:
         print(f"Error fetching rate fo {from_currency}: {e}")
@@ -86,7 +104,11 @@ def get_exchange_rate(from_currency, to_currency='GHS'):
     if rate:
         return rate.rate
         
-    return 1.0 # Default fallback if nothing works
+    inverse=ExchangeRate.query.filter_by(from_currency=to_currency,to_currency=from_currency).order_by(ExchangeRate.date.desc()).limit(20).all()
+    inverse=next((quote for quote in inverse if _valid_rate(quote.rate)),None)
+    if inverse:
+        return 1/float(inverse.rate)
+    raise MissingExchangeRateError(from_currency,to_currency)
 
 def initialize_user_data(user):
     """Create default wallet and categories for a new user."""

@@ -1,73 +1,25 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Email - Financial Tracker</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        const savedTheme = localStorage.getItem('theme');
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        if (savedTheme === 'dark' || (!savedTheme && systemTheme === 'dark')) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-            document.documentElement.setAttribute('data-theme', 'light');
-        }
-    </script>
-</head>
-<body>
-    <div class="login-page-wrapper">
-        <div class="login-bg-blobs">
-            <div class="blob blob-1"></div>
-            <div class="blob blob-2"></div>
-            <div class="blob blob-3"></div>
-        </div>
+{% extends "auth/_auth_base.html" %}
+{% block title %}Verify Email - Financial Tracker{% endblock %}
+{% block auth_heading %}Check your email{% endblock %}
+{% block auth_subheading %}We sent an activation link to your inbox.{% endblock %}
 
-        <div class="login-glass-card">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <i data-lucide="mail-check"></i>
-                    <h1>Check Your Email</h1>
-                </div>
-                <p style="color: rgba(255,255,255,0.7);">We've sent a verification link to your email</p>
-            </div>
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        {% set alert_color = 'primary' if category == 'message' else 'error' if category == 'error' else category %}
-                        <div class="alert alert-{{ category }}" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: var(--radius-md); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-left: 4px solid var(--color-{{ alert_color }});">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-
-            <div style="text-align: center; padding: 1.5rem 0;">
-                <div style="width: 80px; height: 80px; margin: 0 auto 1.5rem; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                    <i data-lucide="inbox" style="width: 36px; height: 36px; color: white;"></i>
-                </div>
-                <p style="color: rgba(255,255,255,0.7); margin-bottom: 2rem;">
-                    Please check your inbox and click the verification link to activate your account. The link expires in 24 hours.
-                </p>
-                <form method="POST" action="{{ url_for('auth.resend_verification') }}">
-                    <input type="hidden" name="email" value="{{ email }}">
-                    <button type="submit" class="btn login-btn-premium" style="width: 100%;">
-                        <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
-                        Resend Verification Email
-                    </button>
-                </form>
-            </div>
-
-            <div class="auth-footer" style="text-align: center; margin-top: 1rem; border-top-color: rgba(255,255,255,0.1);">
-                <p style="color: rgba(255,255,255,0.5);">Already verified? <a href="{{ url_for('auth.login') }}" class="auth-link" style="color: var(--color-primary); font-weight: 600;">Sign in</a></p>
-            </div>
-        </div>
+{% block auth_body %}
+<div class="text-center py-4 space-y-4">
+    <div class="w-12 h-12 rounded-md bg-[var(--cds-interactive-subtle)] text-[var(--cds-interactive-text)] flex items-center justify-center mx-auto">
+        <i data-lucide="mail-check" class="w-6 h-6"></i>
     </div>
-
-    <script>
-        lucide.createIcons();
-    </script>
-</body>
-</html>
+    <p class="text-xs text-[var(--cds-text-secondary)] leading-relaxed">
+        Please click the verification link in your email to activate your account. The link expires in 24 hours.
+    </p>
+    <form method="POST" action="{{ url_for('auth.resend_verification') }}">
+        <input type="hidden" name="email" value="{{ email }}">
+        <button type="submit" class="cds-btn cds-btn-primary w-full">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Resend Verification Email</span>
+        </button>
+    </form>
+</div>
+<div class="mt-5 pt-4 border-t border-[var(--cds-border-subtle)] text-center text-xs text-[var(--cds-text-helper)]">
+    Already verified? <a href="{{ url_for('auth.login') }}" class="font-semibold">Sign in</a>
+</div>
+{% endblock %}

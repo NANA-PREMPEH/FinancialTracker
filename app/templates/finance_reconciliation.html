@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+
+{% block title %}Statement reconciliation{% endblock %}
+{% block header_context %}Controls &middot; Reconciliation{% endblock %}
+
+{% block page_header %}
+{% call page_header('Bank and mobile-money reconciliation', subtitle='Upload CSV statements (Date YYYY-MM-DD, Description, signed Amount) to stage rows for ledger matching.') %}{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Stage new CSV statement') %}
+        <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div><label class="cds-label">Wallet <select aria-label="Wallet" name="wallet_id" required class="cds-input">{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">CSV statement <input aria-label="CSV statement" name="file" type="file" accept=".csv" required class="cds-input"></label></div>
+            <div><label class="cds-label">Opening balance <input aria-label="Opening balance" name="opening_balance" type="number" step="0.01" required class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Closing balance <input aria-label="Closing balance" name="closing_balance" type="number" step="0.01" required class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Start date <input aria-label="Start date" name="start_date" type="date" required class="cds-input"></label></div>
+            <div><label class="cds-label">End date <input aria-label="End date" name="end_date" type="date" required class="cds-input"></label></div>
+            <div class="sm:col-span-2 lg:col-span-3 flex justify-end"><button type="submit" class="cds-btn cds-btn-primary">Preview statement</button></div>
+        </form>
+    {% endcall %}
+
+    {% call card(title='Statement history') %}
+        {% if statements %}
+            <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+                {% for s in statements %}
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <a class="font-medium underline" href="{{ url_for('reconciliation.detail',statement_id=s.id) }}">{{ s.wallet.name }} &middot; {{ s.filename }} &middot; {{ s.start_date }} – {{ s.end_date }}</a>
+                    <span class="cds-tag {{ 'cds-tag-green' if s.status == 'reconciled' else 'cds-tag-amber' }}">{{ s.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty_state('No staged statements', 'Upload a CSV statement above to begin reconciliation.', 'list-checks') }}
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

@@ -1,11 +1,15 @@
 // Service Worker for FinTracker PWA
 const CACHE_NAME = 'fintracker-v1';
-const STATIC_CACHE = 'fintracker-static-v1';
-const DYNAMIC_CACHE = 'fintracker-dynamic-v1';
+const STATIC_CACHE = 'fintracker-static-v4';
+const DYNAMIC_CACHE = 'fintracker-dynamic-v2';
 
 // Assets to cache immediately
 const STATIC_ASSETS = [
   '/static/style.css',
+  '/static/js/theme.js',
+  '/static/vendor/utilities.css',
+  '/static/vendor/lucide.min.js',
+  '/static/vendor/chart.umd.js',
   '/static/manifest.json',
   '/static/offline.html',
   '/static/icons/icon-192.png',

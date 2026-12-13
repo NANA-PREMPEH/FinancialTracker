@@ -19,9 +19,7 @@ class TestUserModel:
         with app.app_context():
             user = User(
                 email='test@example.com',
-                username='testuser',
-                first_name='Test',
-                last_name='User'
+                name='Test User'
             )
             user.set_password('securepassword123')
             db.session.add(user)
@@ -29,7 +27,7 @@ class TestUserModel:
             
             assert user.id is not None
             assert user.email == 'test@example.com'
-            assert user.username == 'testuser'
+            assert user.name == 'Test User'
             assert user.password_hash is not None
             assert user.check_password('securepassword123')
             assert not user.check_password('wrongpassword')
@@ -39,7 +37,7 @@ class TestUserModel:
         with app.app_context():
             user = User(
                 email='test@example.com',
-                username='testuser'
+                name='Test User'
             )
             user.set_password('password123')
             
@@ -47,8 +45,9 @@ class TestUserModel:
             user.set_password('password123')
             hash2 = user.password_hash
             
-            # Same password should produce same hash
-            assert hash1 == hash2
+            # Password hashing uses a fresh salt on every call.
+            assert hash1 != hash2
+            assert user.check_password('password123')
             
             # Different password should produce different hash
             user.set_password('different')
@@ -59,7 +58,7 @@ class TestUserModel:
         with app.app_context():
             user = User(
                 email='test@example.com',
-                username='testuser'
+                name='Test User'
             )
             user.set_password('password')
             db.session.add(user)
@@ -130,10 +129,11 @@ class TestCategoryModel:
             assert category.icon == '🍕'
             assert category.is_custom is True
     
-    def test_default_category(self, app, db):
+    def test_default_category(self, app, db, test_user):
         """Test creating a default (non-custom) category."""
         with app.app_context():
             category = Category(
+                user_id=test_user.id,
                 name='General',
                 icon='📁',
                 is_custom=False
@@ -141,7 +141,7 @@ class TestCategoryModel:
             db.session.add(category)
             db.session.commit()
             
-            assert category.user_id is None
+            assert category.user_id == test_user.id
             assert category.is_custom is False
 
 

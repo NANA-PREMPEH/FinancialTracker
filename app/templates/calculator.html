@@ -1,25 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Advanced Calculator - FinTracker{% endblock %}
-{% block header_title %}Advanced Financial Calculator{% endblock %}
+{% from "_components/layout.html" import page_header %}
+{% block page_header %}{{ page_header('Advanced Financial Calculator', subtitle='Calculate loan payments, investment returns, savings targets, and debt payoff timelines.') }}{% endblock %}
 {% block content %}
 <div class="calc-wrap">
-  <section class="calc-hero">
-    <p class="eyebrow">Finance Toolkit</p>
-    <h2>Plan money decisions before you commit.</h2>
-    <p>Use one screen for quick math, loan planning, ROI checks, savings targets, and debt payoff timelines.</p>
-  </section>
-
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="standard"><i data-lucide="calculator"></i>Standard</button>
-    <button class="tab" data-tab="loan"><i data-lucide="landmark"></i>Loan</button>
-    <button class="tab" data-tab="compound"><i data-lucide="trending-up"></i>Compound</button>
-    <button class="tab" data-tab="roi"><i data-lucide="percent"></i>ROI</button>
-    <button class="tab" data-tab="savings"><i data-lucide="target"></i>Savings Goal</button>
-    <button class="tab" data-tab="debt"><i data-lucide="wallet-cards"></i>Debt Payoff</button>
-    <button class="tab" data-tab="networth"><i data-lucide="bar-chart-3"></i>Net Worth</button>
+  <div class="tabs" role="tablist" aria-label="Calculator">
+    <button class="tab active" role="tab" id="tab-standard" aria-controls="panel-standard" aria-selected="true" tabindex="0" data-tab="standard"><i data-lucide="calculator"></i>Standard</button>
+    <button class="tab" role="tab" id="tab-loan" aria-controls="panel-loan" aria-selected="false" tabindex="-1" data-tab="loan"><i data-lucide="landmark"></i>Loan</button>
+    <button class="tab" role="tab" id="tab-compound" aria-controls="panel-compound" aria-selected="false" tabindex="-1" data-tab="compound"><i data-lucide="trending-up"></i>Compound</button>
+    <button class="tab" role="tab" id="tab-roi" aria-controls="panel-roi" aria-selected="false" tabindex="-1" data-tab="roi"><i data-lucide="percent"></i>ROI</button>
+    <button class="tab" role="tab" id="tab-savings" aria-controls="panel-savings" aria-selected="false" tabindex="-1" data-tab="savings"><i data-lucide="target"></i>Savings Goal</button>
+    <button class="tab" role="tab" id="tab-debt" aria-controls="panel-debt" aria-selected="false" tabindex="-1" data-tab="debt"><i data-lucide="wallet-cards"></i>Debt Payoff</button>
+    <button class="tab" role="tab" id="tab-networth" aria-controls="panel-networth" aria-selected="false" tabindex="-1" data-tab="networth"><i data-lucide="bar-chart-3"></i>Net Worth</button>
   </div>
 
-  <section id="panel-standard" class="panel active">
+  <section role="tabpanel" aria-labelledby="tab-standard" id="panel-standard" class="panel active">
     <div class="std-card">
       <div class="std-display">
         <div id="std-history" class="history"></div>
@@ -28,7 +23,7 @@
       <div class="keys">
         <button onclick="stdClear()">C</button>
         <button onclick="stdCE()">CE</button>
-        <button onclick="stdBack()"><i data-lucide="delete"></i></button>
+        <button aria-label="Delete last digit" onclick="stdBack()"><i data-lucide="delete"></i></button>
         <button class="op" onclick="stdPush('/')">/</button>
         <button onclick="stdPush('7')">7</button>
         <button onclick="stdPush('8')">8</button>
@@ -51,14 +46,14 @@
     </div>
   </section>
 
-  <section id="panel-loan" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-loan" id="panel-loan" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>Loan Inputs</h3>
-        <label>Loan amount</label><input id="loan-amount" type="number" min="0" step="100" placeholder="250000">
-        <label>Annual rate (%)</label><input id="loan-rate" type="number" min="0" step="0.01" placeholder="6.5">
-        <label>Term (years)</label><input id="loan-years" type="number" min="1" step="1" placeholder="30">
-        <button class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-4" onclick="fetchLoanSchedule()"><i data-lucide="table"></i> View Amortization Schedule</button>
+        <label for="loan-amount" class="cds-label">Loan amount</label><input class="cds-input" id="loan-amount" type="number" min="0" step="100" placeholder="250000">
+        <label for="loan-rate" class="cds-label">Annual rate (%)</label><input class="cds-input" id="loan-rate" type="number" min="0" step="0.01" placeholder="6.5">
+        <label for="loan-years" class="cds-label">Term (years)</label><input class="cds-input" id="loan-years" type="number" min="1" step="1" placeholder="30">
+        <button class="cds-btn cds-btn-primary w-full mt-4" onclick="fetchLoanSchedule()"><i data-lucide="table"></i> View Amortization Schedule</button>
       </div>
       <div class="card result primary">
         <h3><i data-lucide="receipt-text"></i>Loan Result</h3>
@@ -80,15 +75,15 @@
     </div>
   </section>
 
-  <section id="panel-compound" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-compound" id="panel-compound" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>Growth Inputs</h3>
-        <label>Starting principal</label><input id="ci-principal" type="number" min="0" step="100" placeholder="10000">
-        <label>Monthly contribution</label><input id="ci-contrib" type="number" min="0" step="10" placeholder="500">
-        <label>Annual return (%)</label><input id="ci-rate" type="number" min="0" step="0.01" placeholder="8">
-        <label>Years</label><input id="ci-years" type="number" min="1" step="1" placeholder="10">
-        <button class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-4" onclick="fetchCompoundBreakdown()"><i data-lucide="table"></i> View Yearly Breakdown</button>
+        <label for="ci-principal" class="cds-label">Starting principal</label><input class="cds-input" id="ci-principal" type="number" min="0" step="100" placeholder="10000">
+        <label for="ci-contrib" class="cds-label">Monthly contribution</label><input class="cds-input" id="ci-contrib" type="number" min="0" step="10" placeholder="500">
+        <label for="ci-rate" class="cds-label">Annual return (%)</label><input class="cds-input" id="ci-rate" type="number" min="0" step="0.01" placeholder="8">
+        <label for="ci-years" class="cds-label">Years</label><input class="cds-input" id="ci-years" type="number" min="1" step="1" placeholder="10">
+        <button class="cds-btn cds-btn-primary w-full mt-4" onclick="fetchCompoundBreakdown()"><i data-lucide="table"></i> View Yearly Breakdown</button>
       </div>
       <div class="card result success">
         <h3><i data-lucide="sparkles"></i>Future Value</h3>
@@ -110,13 +105,13 @@
     </div>
   </section>
 
-  <section id="panel-roi" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-roi" id="panel-roi" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>ROI Inputs</h3>
-        <label>Amount invested</label><input id="roi-invested" type="number" min="0" step="100" placeholder="5000">
-        <label>Current value</label><input id="roi-current" type="number" min="0" step="100" placeholder="6500">
-        <label>Years (optional)</label><input id="roi-years" type="number" min="0" step="0.1" placeholder="2">
+        <label for="roi-invested" class="cds-label">Amount invested</label><input class="cds-input" id="roi-invested" type="number" min="0" step="100" placeholder="5000">
+        <label for="roi-current" class="cds-label">Current value</label><input class="cds-input" id="roi-current" type="number" min="0" step="100" placeholder="6500">
+        <label for="roi-years" class="cds-label">Years (optional)</label><input class="cds-input" id="roi-years" type="number" min="0" step="0.1" placeholder="2">
       </div>
       <div id="roi-card" class="card result primary">
         <h3><i data-lucide="pie-chart"></i>ROI</h3>
@@ -129,15 +124,15 @@
     </div>
   </section>
 
-  <section id="panel-savings" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-savings" id="panel-savings" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>Savings Inputs</h3>
-        <label>Target amount</label><input id="sg-target" type="number" min="0" step="100" placeholder="50000">
-        <label>Current savings</label><input id="sg-current" type="number" min="0" step="100" placeholder="7000">
-        <label>Annual return (%)</label><input id="sg-rate" type="number" min="0" step="0.01" placeholder="5">
-        <label>Years to goal</label><input id="sg-years" type="number" min="0.1" step="0.1" placeholder="5">
-        <button class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-4" onclick="fetchSavingsBreakdown()"><i data-lucide="table"></i> View Progress Breakdown</button>
+        <label for="sg-target" class="cds-label">Target amount</label><input class="cds-input" id="sg-target" type="number" min="0" step="100" placeholder="50000">
+        <label for="sg-current" class="cds-label">Current savings</label><input class="cds-input" id="sg-current" type="number" min="0" step="100" placeholder="7000">
+        <label for="sg-rate" class="cds-label">Annual return (%)</label><input class="cds-input" id="sg-rate" type="number" min="0" step="0.01" placeholder="5">
+        <label for="sg-years" class="cds-label">Years to goal</label><input class="cds-input" id="sg-years" type="number" min="0.1" step="0.1" placeholder="5">
+        <button class="cds-btn cds-btn-primary w-full mt-4" onclick="fetchSavingsBreakdown()"><i data-lucide="table"></i> View Progress Breakdown</button>
       </div>
       <div class="card result warn">
         <h3><i data-lucide="target"></i>Savings Plan</h3>
@@ -160,13 +155,13 @@
     </div>
   </section>
 
-  <section id="panel-debt" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-debt" id="panel-debt" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>Debt Inputs</h3>
-        <label>Current balance</label><input id="debt-balance" type="number" min="0" step="100" placeholder="12000">
-        <label>Annual rate (%)</label><input id="debt-rate" type="number" min="0" step="0.01" placeholder="18">
-        <label>Monthly payment</label><input id="debt-payment" type="number" min="0" step="10" placeholder="400">
+        <label for="debt-balance" class="cds-label">Current balance</label><input class="cds-input" id="debt-balance" type="number" min="0" step="100" placeholder="12000">
+        <label for="debt-rate" class="cds-label">Annual rate (%)</label><input class="cds-input" id="debt-rate" type="number" min="0" step="0.01" placeholder="18">
+        <label for="debt-payment" class="cds-label">Monthly payment</label><input class="cds-input" id="debt-payment" type="number" min="0" step="10" placeholder="400">
       </div>
       <div class="card result danger">
         <h3><i data-lucide="timer"></i>Payoff Projection</h3>
@@ -192,8 +187,8 @@
         {% endfor %}
       </div>
       <label>Extra monthly payment (above minimums)</label>
-      <input id="debt-extra" type="number" min="0" step="50" placeholder="200" value="0">
-      <button class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-4" onclick="fetchDebtStrategy()"><i data-lucide="zap"></i> Compare Strategies</button>
+      <input aria-label="Extra monthly payment (above minimums)" id="debt-extra" type="number" min="0" step="50" placeholder="200" value="0">
+      <button class="cds-btn cds-btn-primary w-full mt-4" onclick="fetchDebtStrategy()"><i data-lucide="zap"></i> Compare Strategies</button>
       <div id="debt-strategy-result" style="display:none">
         <div class="grid" style="margin-top:.8rem">
           <div class="card result success" style="padding:.8rem">
@@ -219,16 +214,16 @@
     {% endif %}
   </section>
 
-  <section id="panel-networth" class="panel">
+  <section role="tabpanel" aria-labelledby="tab-networth" id="panel-networth" class="panel">
     <div class="grid">
       <div class="card">
         <h3><i data-lucide="settings-2"></i>Net Worth Inputs</h3>
-        <label>Total assets (GHS)</label><input id="nw-assets" type="number" min="0" step="1000" placeholder="50000" value="{{ '{:.0f}'.format(total_assets) }}">
-        <label>Total debts (GHS)</label><input id="nw-debts" type="number" min="0" step="1000" placeholder="10000" value="{{ '{:.0f}'.format(total_debts) }}">
-        <label>Monthly savings (GHS)</label><input id="nw-savings" type="number" min="0" step="100" placeholder="2000" value="{{ '{:.0f}'.format(monthly_savings) }}">
-        <label>Expected annual return (%)</label><input id="nw-rate" type="number" min="0" step="0.5" placeholder="8" value="8">
-        <label>Projection years</label><input id="nw-years" type="number" min="1" max="50" step="1" placeholder="10" value="10">
-        <button class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary-hover transition-colors shadow-md mt-4" onclick="fetchNetWorth()"><i data-lucide="bar-chart-3"></i> Project Net Worth</button>
+        <label for="nw-assets" class="cds-label">Total assets (GHS)</label><input class="cds-input" id="nw-assets" type="number" min="0" step="1000" placeholder="50000" value="{{ '{:.0f}'.format(total_assets) }}">
+        <label for="nw-debts" class="cds-label">Total debts (GHS)</label><input class="cds-input" id="nw-debts" type="number" min="0" step="1000" placeholder="10000" value="{{ '{:.0f}'.format(total_debts) }}">
+        <label for="nw-savings" class="cds-label">Monthly savings (GHS)</label><input class="cds-input" id="nw-savings" type="number" min="0" step="100" placeholder="2000" value="{{ '{:.0f}'.format(monthly_savings) }}">
+        <label for="nw-rate" class="cds-label">Expected annual return (%)</label><input class="cds-input" id="nw-rate" type="number" min="0" step="0.5" placeholder="8" value="8">
+        <label for="nw-years" class="cds-label">Projection years</label><input class="cds-input" id="nw-years" type="number" min="1" max="50" step="1" placeholder="10" value="10">
+        <button class="cds-btn cds-btn-primary w-full mt-4" onclick="fetchNetWorth()"><i data-lucide="bar-chart-3"></i> Project Net Worth</button>
       </div>
       <div class="card result success">
         <h3><i data-lucide="trending-up"></i>Net Worth Projection</h3>
@@ -252,42 +247,38 @@
 </div>
 
 <style>
-.calc-wrap{max-width:1200px;margin:0 auto;display:grid;gap:1rem;animation:fade .35s ease}
-.calc-hero{border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.3rem;background:radial-gradient(900px 260px at 92% -20%,color-mix(in srgb,var(--color-primary) 24%,transparent),transparent 50%),var(--color-surface)}
-.eyebrow{margin:0 0 .4rem;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--color-primary)}
-.calc-hero h2{margin:0 0 .5rem;font-size:1.4rem;color:var(--color-text)}
-.calc-hero p{margin:0;color:var(--color-text-muted)}
+.calc-wrap{grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;max-width:1200px;margin:0 auto;display:grid;gap:1rem}
 .tabs{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:.55rem;overflow-x:auto;padding-bottom:.2rem}
 .tab{height:44px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-surface);color:var(--color-text-muted);font-weight:600;display:flex;align-items:center;justify-content:center;gap:.4rem;cursor:pointer}
 .tab.active{color:var(--color-text);border-color:color-mix(in srgb,var(--color-primary) 65%,var(--color-border));box-shadow:0 8px 14px color-mix(in srgb,var(--color-primary) 22%,transparent)}
 .tab i{width:16px;height:16px}
 .panel{display:none;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:.9rem;background:var(--color-surface)}
 .panel.active{display:block}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.calc-wrap .grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
 
-.result{color:#f8fafc;border-color:transparent}
-.primary{background:linear-gradient(145deg,color-mix(in srgb,var(--color-primary) 80%,#0f172a),#1e293b)}
-.success{background:linear-gradient(145deg,#059669,#047857)}
-.warn{background:linear-gradient(145deg,#d97706,#b45309)}
-.danger{background:linear-gradient(145deg,#b91c1c,#7f1d1d)}
+.result{color:var(--cds-text-primary);background:var(--cds-layer-01);border-inline-start:3px solid var(--metric-accent)}
+.primary{--metric-accent:var(--cds-interactive)}
+.success{--metric-accent:var(--cds-support-success)}
+.warn{--metric-accent:var(--cds-support-warning)}
+.danger{--metric-accent:var(--cds-support-error)}
 .big{font-size:2.1rem;font-weight:700;letter-spacing:-.02em;margin:.2rem 0 1rem}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
-.stats>div{border:1px solid rgba(255,255,255,.24);border-radius:var(--radius-md);padding:.55rem;background:rgba(15,23,42,.14);display:grid;gap:.2rem}
-.stats span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(248,250,252,.72)}
+.stats>div{border:1px solid var(--cds-border-subtle);border-radius:var(--radius-md);padding:.55rem;background:var(--cds-layer-02);display:grid;gap:.2rem}
+.stats span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--cds-text-secondary)}
 .stats strong{font-size:1rem}
-.note{margin:.7rem 0 0;padding:.55rem;border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-md);background:rgba(15,23,42,.15);font-size:.82rem;min-height:2.5rem}
+.note{margin:.7rem 0 0;padding:.55rem;border:1px solid var(--cds-border-subtle);border-radius:var(--radius-md);background:var(--cds-layer-02);font-size:.82rem;min-height:2.5rem}
 .std-card{max-width:420px;margin:0 auto;display:grid;gap:.7rem}
-.std-display{border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-background);padding:.8rem .9rem;min-height:104px;display:grid;align-content:space-between}
+.std-display{border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--cds-background);padding:.8rem .9rem;min-height:104px;display:grid;align-content:space-between}
 .history{min-height:1rem;font-size:.88rem;color:var(--color-text-muted);text-align:right}
 .std-value{font-size:2.1rem;text-align:right;color:var(--color-text);overflow-wrap:anywhere}
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
 .keys button{height:50px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-text);font-weight:600;cursor:pointer}
 .keys button:hover{background:var(--color-surface-hover)}
-.keys .op{color:var(--color-primary)}
-.keys .eq{background:var(--color-primary);border-color:transparent;color:#fff}
+.keys .op{color:var(--cds-interactive-text)}
+.keys .eq{background:var(--color-primary);border-color:transparent;color:var(--cds-text-on-color)}
 .hint{margin:0;text-align:center;font-size:.8rem;color:var(--color-text-muted)}
 
-.breakdown-table{margin-top:.9rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;background:var(--color-background)}
+.breakdown-table{margin-top:.9rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;background:var(--cds-background)}
 .breakdown-table h3{margin:0 0 .7rem;font-size:.95rem;display:flex;gap:.4rem;align-items:center;color:var(--color-text)}
 .breakdown-table h3 i{width:16px;height:16px}
 .table-scroll{max-height:400px;overflow-y:auto;border-radius:var(--radius-md)}
@@ -295,10 +286,10 @@
 .table-scroll th{position:sticky;top:0;background:var(--color-surface);padding:.5rem .6rem;text-align:left;font-weight:700;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;font-size:.72rem;border-bottom:2px solid var(--color-border)}
 .table-scroll td{padding:.45rem .6rem;border-bottom:1px solid var(--color-border);color:var(--color-text)}
 .table-scroll tr:hover td{background:var(--color-surface-hover)}
-.strategy-section{margin-top:.9rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;background:var(--color-background)}
+.strategy-section{margin-top:.9rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;background:var(--cds-background)}
 .strategy-section h3{margin:0 0 .4rem;font-size:1rem;display:flex;gap:.4rem;align-items:center;color:var(--color-text)}
 .strategy-section h3 i{width:16px;height:16px}
-.strategy-section h4{color:#f8fafc}
+.strategy-section h4{color:var(--cds-text-primary)}
 .creditor-list{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
 .creditor-chip{display:inline-flex;gap:.5rem;align-items:center;padding:.35rem .7rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:.8rem}
 .creditor-name{font-weight:600;color:var(--color-text)}
@@ -307,13 +298,34 @@
 .progress-bar{width:100%;height:6px;background:var(--color-surface-active);border-radius:3px;overflow:hidden}
 .progress-bar-fill{height:100%;border-radius:3px;background:var(--color-primary);transition:width .3s}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (max-width:920px){.grid{grid-template-columns:1fr}.tabs{grid-template-columns:repeat(7,140px)}}
+@media (max-width:920px){.calc-wrap .grid{grid-template-columns:1fr}.tabs{grid-template-columns:repeat(7,140px)}}
 @media (max-width:640px){.stats{grid-template-columns:1fr}.keys button{height:46px}.big{font-size:1.8rem}}
 </style>
 
 <script>
 const tabBtns=[...document.querySelectorAll('.tab')],panels=[...document.querySelectorAll('.panel')];
-tabBtns.forEach(b=>b.addEventListener('click',()=>{tabBtns.forEach(x=>x.classList.toggle('active',x===b));panels.forEach(p=>p.classList.toggle('active',p.id===`panel-${b.dataset.tab}`));}));
+function activateCalculator(tab) {
+  for (const button of tabBtns) {
+    const active = button === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+  }
+  for (const panel of panels) {
+    panel.classList.toggle('active', panel.id === tab.getAttribute('aria-controls'));
+  }
+}
+tabBtns.forEach((tab, index) => {
+  tab.addEventListener('click', () => activateCalculator(tab));
+  tab.addEventListener('keydown', event => {
+    const positions = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabBtns.length - 1};
+    if (!(event.key in positions)) return;
+    event.preventDefault();
+    const next = tabBtns[(positions[event.key] + tabBtns.length) % tabBtns.length];
+    activateCalculator(next);
+    next.focus();
+  });
+});
 const money=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'0.00';
 const num=id=>parseFloat(document.getElementById(id)?.value);
 
@@ -326,7 +338,7 @@ function stdClear(){exp='';hist='';show('0');}
 function stdCE(){exp=exp.replace(/[0-9.]+$/,'');show(exp?'':'0');}
 function stdSign(){const m=exp.match(/(-?\d*\.?\d+)$/);if(!m){exp='-';return show();}const v=m[0],s=exp.slice(0,-v.length);exp=s+(v.startsWith('-')?v.slice(1):`-${v}`);show();}
 function stdEval(){if(!exp)return;while(isOp(exp.slice(-1)))exp=exp.slice(0,-1);if(!exp)return;try{const s=exp.replace(/\s+/g,'');if(!/^[0-9+\-*/().]+$/.test(s))throw Error('bad');const r=Function(`"use strict";return (${s});`)();if(!Number.isFinite(r))throw Error('bad');hist=`${exp} =`;exp=String(parseFloat(r.toFixed(10)));show();}catch(_){show('Error');exp='';}}
-document.addEventListener('keydown',e=>{if(!document.getElementById('panel-standard').classList.contains('active'))return;if(['INPUT','TEXTAREA','SELECT'].includes((e.target?.tagName||'')))return;if(/^[0-9]$/.test(e.key)){stdPush(e.key);e.preventDefault();}else if(['+','-','*','/'].includes(e.key)){stdPush(e.key);e.preventDefault();}else if(e.key==='.'){stdPush('.');e.preventDefault();}else if(e.key==='Enter'||e.key==='='){stdEval();e.preventDefault();}else if(e.key==='Backspace'){stdBack();e.preventDefault();}else if(e.key==='Escape'){stdClear();e.preventDefault();}});
+document.addEventListener('keydown',e=>{if(!document.getElementById('panel-standard').classList.contains('active'))return;if(e.defaultPrevented || (e.key==='Enter' && e.target.closest('button,a')))return;if(['INPUT','TEXTAREA','SELECT'].includes((e.target?.tagName||'')))return;if(/^[0-9]$/.test(e.key)){stdPush(e.key);e.preventDefault();}else if(['+','-','*','/'].includes(e.key)){stdPush(e.key);e.preventDefault();}else if(e.key==='.'){stdPush('.');e.preventDefault();}else if(e.key==='Enter'||e.key==='='){stdEval();e.preventDefault();}else if(e.key==='Backspace'){stdBack();e.preventDefault();}else if(e.key==='Escape'){stdClear();e.preventDefault();}});
 
 function calcLoan(){const p=num('loan-amount'),r=num('loan-rate'),y=num('loan-years');if(!Number.isFinite(p)||!Number.isFinite(r)||!Number.isFinite(y)||p<=0||y<=0){document.getElementById('loan-monthly').textContent='0.00';document.getElementById('loan-total').textContent='0.00';document.getElementById('loan-interest').textContent='0.00';return;}const m=r/100/12,n=y*12,pay=m===0?p/n:p*(m*Math.pow(1+m,n))/(Math.pow(1+m,n)-1),tot=pay*n;document.getElementById('loan-monthly').textContent=money(pay);document.getElementById('loan-total').textContent=money(tot);document.getElementById('loan-interest').textContent=money(tot-p);}
 function calcCompound(){const p=num('ci-principal')||0,c=num('ci-contrib')||0,r=num('ci-rate'),y=num('ci-years');if(!Number.isFinite(r)||!Number.isFinite(y)||y<=0){document.getElementById('ci-future').textContent='0.00';document.getElementById('ci-total-contrib').textContent='0.00';document.getElementById('ci-growth').textContent='0.00';return;}const i=r/100/12,n=Math.round(y*12),fvP=p*Math.pow(1+i,n),fvC=i===0?c*n:c*((Math.pow(1+i,n)-1)/i),fv=fvP+fvC,tc=p+c*n;document.getElementById('ci-future').textContent=money(fv);document.getElementById('ci-total-contrib').textContent=money(tc);document.getElementById('ci-growth').textContent=money(fv-tc);}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FinTracker{% endblock %}</title>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/utilities.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+
+</head>
+<body>
+    <main class="cds-auth-shell">
+        <aside class="cds-auth-aside">
+            <div class="relative z-10 flex items-center gap-3">
+                <span class="cds-header-brand-mark" aria-hidden="true">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                </span>
+                <span class="text-base font-semibold tracking-tight text-white">FinTracker</span>
+            </div>
+
+            <div class="relative z-10 max-w-md space-y-4">
+                <h2 class="text-3xl font-semibold tracking-tight text-white leading-snug">
+                    {% block auth_aside_title %}Unified personal &amp; project financial control.{% endblock %}
+                </h2>
+                <p class="text-sm text-[#c6c6c6] leading-relaxed">
+                    {% block auth_aside_desc %}Track multi-currency cash flows, project allocations, statements, and reconciliation in one structured ledger.{% endblock %}
+                </p>
+                <div class="grid grid-cols-2 gap-3 pt-4 border-t border-[#262626] text-xs text-[#a8a8a8]">
+                    <div><span class="block text-white font-semibold mb-0.5">Scoped Ledgers</span>Personal vs. project isolation</div>
+                    <div><span class="block text-white font-semibold mb-0.5">Multi-Currency</span>Live FX &amp; basis reporting</div>
+                </div>
+            </div>
+
+            <div class="relative z-10 text-xs text-[#8d8d8d]">
+                &copy; 2026 FinTracker &middot; Structured Financial Operations
+            </div>
+        </aside>
+
+        <section class="cds-auth-panel">
+            <div class="cds-auth-card">
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2 lg:hidden">
+                            <span class="cds-header-brand-mark" aria-hidden="true">
+                                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-sm font-semibold text-[var(--cds-text-primary)]">FinTracker</span>
+                        </div>
+                        <button type="button" data-theme-toggle class="cds-btn cds-btn-ghost cds-btn-sm ml-auto" aria-label="Toggle theme">
+                            <i data-lucide="sun" class="w-4 h-4 theme-icon-light"></i>
+                            <i data-lucide="moon" class="w-4 h-4 theme-icon-dark"></i>
+                        </button>
+                    </div>
+                    <h1 class="text-xl font-semibold text-[var(--cds-text-primary)] m-0">{% block auth_heading %}Sign in{% endblock %}</h1>
+                    <p class="text-xs text-[var(--cds-text-helper)] mt-1 mb-0">{% block auth_subheading %}{% endblock %}</p>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="mb-4 space-y-2">
+                        {% for category, message in messages %}
+                            {% set norm_cat = 'info' if category == 'message' else category %}
+                            <div class="cds-notification cds-notification-{{ norm_cat }}" role="status">
+                                <i data-lucide="{{ 'check-circle-2' if norm_cat == 'success' else 'alert-circle' if norm_cat in ['error', 'danger'] else 'info' }}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                                <div>{{ message }}</div>
+                            </div>
+                        {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block auth_body %}{% endblock %}
+            </div>
+        </section>
+    </main>
+
+    <script>
+        if (window.lucide && typeof window.lucide.createIcons === 'function') lucide.createIcons();
+    </script>
+</body>
+</html>

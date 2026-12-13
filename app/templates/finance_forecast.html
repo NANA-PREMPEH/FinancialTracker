@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile, view_tabs %}
+
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}Cash forecasts and scenarios{% endblock %}
+{% block header_context %}Planning &middot; Forecasts{% endblock %}
+
+{% block page_header %}
+{% call page_header('Cash forecasts and scenarios', subtitle='Forecasts use active recurring transactions, commitments, minimum debt payments, and open invoices/bills. All amounts are GHS equivalent.') %}
+    <a href="{{ url_for('planning.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Cash Planning</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Scenario parameters', subtitle='Scenario adjustments apply to this simulation only without modifying ledger records') %}
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div><label class="cds-label">Forecast horizon <select aria-label="Forecast horizon" name="days" class="cds-input">{% for d in [30,60,90] %}<option value="{{ d }}" {% if days==d %}selected{% endif %}>{{ d }} days</option>{% endfor %}</select></label></div>
+            <div><label class="cds-label">Recurring income change (%) <input aria-label="Recurring income change (%)" name="income_change_percent" type="number" min="-100" max="1000" step="0.01" value="{{ scenario.income_change_percent }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Income delay (days) <input aria-label="Income delay (days)" name="income_delay_days" type="number" min="0" max="365" value="{{ scenario.income_delay_days }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">One-time purchase (GHS) <input aria-label="One-time purchase (GHS)" name="one_time_expense" type="number" min="0" step="0.01" value="{{ scenario.one_time_expense }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Retained equipment value (GHS) <input aria-label="Retained equipment value (GHS)" name="retained_asset_value" type="number" min="0" step="0.01" value="{{ scenario.retained_asset_value }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">New loan principal (GHS) <input aria-label="New loan principal (GHS)" name="loan_amount" type="number" min="0" step="0.01" value="{{ scenario.loan_amount }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Loan annual interest (%) <input aria-label="Loan annual interest (%)" name="loan_annual_rate" type="number" min="0" max="1000" step="0.01" value="{{ scenario.loan_annual_rate }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Loan duration (months) <input aria-label="Loan duration (months)" name="loan_months" type="number" min="1" max="600" value="{{ scenario.loan_months }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Additional monthly expense (GHS) <input aria-label="Additional monthly expense (GHS)" name="additional_monthly_expense" type="number" min="0" step="0.01" value="{{ scenario.additional_monthly_expense }}" class="cds-input tabular-nums"></label></div>
+            <div><label class="cds-label">Monthly savings transfer (GHS) <input aria-label="Monthly savings transfer (GHS)" name="monthly_savings_transfer" type="number" min="0" step="0.01" value="{{ scenario.monthly_savings_transfer }}" class="cds-input tabular-nums"></label></div>
+            <div class="lg:col-span-5 flex justify-end">
+                <button type="submit" class="cds-btn cds-btn-primary">Calculate scenario</button>
+            </div>
+        </form>
+    {% endcall %}
+
+    {% set view = request.args.get('view') if request.args.get('view') in ['compare', 'baseline', 'scenario'] else 'compare' %}
+    {{ view_tabs([('compare', 'Compare'), ('baseline', 'Baseline'), ('scenario', 'Scenario')], view, 'Forecast comparison') }}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for title, result in [('Baseline', baseline), ('Scenario', modeled)] if view == 'compare' or view == title|lower %}
+        {% call card(title=title) %}
+            <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm border border-[var(--cds-border-subtle)]">
+                    <span class="text-[var(--cds-text-helper)]">Opening</span>
+                    <div class="text-sm font-semibold tabular-nums mt-0.5">GHS {{ '%.2f'|format(result.opening) }}</div>
+                </div>
+                <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm border border-[var(--cds-border-subtle)]">
+                    <span class="text-[var(--cds-text-helper)]">Closing</span>
+                    <div class="text-sm font-semibold tabular-nums mt-0.5">GHS {{ '%.2f'|format(result.closing) }}</div>
+                </div>
+                <div class="p-3 bg-[var(--cds-layer-02)] rounded-sm border border-[var(--cds-border-subtle)]">
+                    <span class="text-[var(--cds-text-helper)]">Lowest balance</span>
+                    <div class="text-sm font-semibold tabular-nums mt-0.5">GHS {{ '%.2f'|format(result.minimum_balance) }}</div>
+                </div>
+            </div>
+            {% if result.first_shortfall %}
+                <p class="mt-3 mb-0 text-xs font-semibold text-[var(--cds-support-error-text)]">Predicted shortfall from {{ result.first_shortfall }}</p>
+            {% endif %}
+        {% endcall %}
+        {% endfor %}
+    </div>
+
+    {% call card(title='Scenario impact summary') %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs mb-3">
+            <div class="p-2.5 bg-[var(--cds-layer-02)] rounded-sm">Cash delta vs baseline: <strong class="tabular-nums">GHS {{ '%+.2f'|format(modeled.cash_change) }}</strong></div>
+            <div class="p-2.5 bg-[var(--cds-layer-02)] rounded-sm">Net-worth delta: <strong class="tabular-nums">GHS {{ '%+.2f'|format(modeled.net_worth_change) }}</strong></div>
+            <div class="p-2.5 bg-[var(--cds-layer-02)] rounded-sm">Loan remaining: <strong class="tabular-nums">GHS {{ '%.2f'|format(modeled.scenario_loan_balance) }}</strong></div>
+            <div class="p-2.5 bg-[var(--cds-layer-02)] rounded-sm">Monthly loan payment: <strong class="tabular-nums">GHS {{ '%.2f'|format(modeled.scenario_loan_payment) }}</strong> (interest {{ '%.2f'|format(modeled.scenario_interest) }})</div>
+        </div>
+        <p class="text-xs text-[var(--cds-text-helper)] m-0">Savings transfers are treated as assets outside these wallets with no assumed investment return. New loans offset cash with a liability; only modeled costs, interest, and income changes affect relative net worth.</p>
+    {% endcall %}
+
+    {% call card(title='Scenario events') %}
+        {% call data_table('Scenario events') %}
+                <thead><tr><th>Date</th><th>Event</th><th>Source</th><th>Status</th><th class="text-right">GHS</th></tr></thead>
+                <tbody>
+                    {% for e in modeled.events %}
+                    <tr>
+                        <td class="font-mono text-xs whitespace-nowrap">{{ e.date }}</td>
+                        <td>{{ e.description }}</td>
+                        <td><span class="cds-tag">{{ e.source }}</span></td>
+                        <td>{{ e.certainty }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(e.amount) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="p-6 text-center text-xs text-[var(--cds-text-helper)]">No scheduled events. Add recurring entries or commitments to improve the forecast.</td></tr>
+                    {% endfor %}
+                </tbody>
+            {% endcall %}
+    {% endcall %}
+
+    {% call card(title='Goal and bucket funding plans', subtitle='Projected personal availability at horizon: baseline GHS ' ~ ('%.2f'|format(baseline.personal_available_closing)) ~ ' · scenario GHS ' ~ ('%.2f'|format(modeled.personal_available_closing))) %}
+        <div tabindex="0" class="cds-table-wrap mb-4">
+            <table class="cds-table">
+                <thead><tr><th>Plan</th><th>Scope</th><th>Target date</th><th class="text-right">Remaining GHS</th><th class="text-right">Monthly contribution GHS</th></tr></thead>
+                <tbody>
+                    {% for row in modeled.planned_reservations %}
+                    <tr>
+                        <td class="font-medium">{{ row.name }} ({{ row.source }})</td>
+                        <td><span class="cds-tag">{{ row.scope }}</span></td>
+                        <td class="font-mono text-xs">{{ row.due or 'No target date' }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.remaining) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(row.monthly_required) if row.monthly_required is not none else 'Target date needed' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="p-6 text-center text-xs text-[var(--cds-text-helper)]">No active goal or bucket funding plans.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <details class="text-xs">
+            <summary class="cursor-pointer font-medium text-[var(--cds-interactive-text)]">Daily forecast balances</summary>
+            <div tabindex="0" class="cds-table-wrap mt-3">
+                <table class="cds-table">
+                    <thead><tr><th>Date</th><th class="text-right">Baseline</th><th class="text-right">Scenario</th></tr></thead>
+                    <tbody>{% for row in modeled.timeline %}<tr><td class="font-mono">{{ row.date }}</td><td class="text-right tabular-nums">{{ '%.2f'|format(baseline.timeline[loop.index0].balance) }}</td><td class="text-right tabular-nums">{{ '%.2f'|format(row.balance) }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </details>
+    {% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% from "_components/layout.html" import page_header, card, kpi_tile, notification, empty_state %}
+
+{% block title %}Cash planning{% endblock %}
+{% block header_context %}Finance &middot; Cash Planning{% endblock %}
+
+{% block page_header %}
+{% call page_header('Cash planning', subtitle='30-day personal spendable liquidity, money buckets, sinking funds, and emergency reserve.') %}
+    <a href="{{ url_for('planning.insights') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Goals &amp; Health</a>
+    <a href="{{ url_for('planning.forecast_page') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Forecasts</a>
+    <a href="{{ url_for('planning.debt_plan') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Debt Planner</a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% if plan.unclassified_reserve > 0 %}
+        {{ notification('Unclassified receipts held out of personal availability: GHS ' ~ ('%.2f'|format(plan.unclassified_reserve)) ~ '. Classify the underlying records to release or assign these funds.', tone='warning', title='Unclassified hold active') }}
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {{ kpi_tile(label='Estimated available to spend (30 days)', value='GHS ' ~ '%.2f'|format(plan.available), sublabel='Eligible cash minus holds & obligations', tone='primary', icon='wallet-cards') }}
+        {{ kpi_tile(label='Emergency fund', value='GHS ' ~ '%.2f'|format(plan.emergency), sublabel=('%.1f'|format(plan.emergency_months) ~ ' months of essential spending' if plan.emergency_months is not none else 'Select essential categories below'), tone='success', icon='shield') }}
+        {{ kpi_tile(label='Unclassified receipts hold', value='GHS ' ~ '%.2f'|format(plan.unclassified_reserve), sublabel='Project reserve: GHS ' ~ '%.2f'|format(plan.project_reserve), tone='warning', icon='alert-triangle') }}
+    </div>
+
+    {% call card(title='Availability formula & wallet breakdown', subtitle='Project reserves use classified receipts and spending. Commitments are recorded in GHS.') %}
+        <p class="text-xs font-mono bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm p-3 mb-4 text-[var(--cds-text-secondary)]">
+            Eligible cash {{ '%.2f'|format(plan.cash) }} &minus; reservations {{ '%.2f'|format(plan.reserved) }} &minus; unreserved project surplus {{ '%.2f'|format(plan.project_reserve) }} &minus; unclassified receipts {{ '%.2f'|format(plan.unclassified_reserve) }} &minus; commitments {{ '%.2f'|format(plan.commitments) }} &minus; min debt payments {{ '%.2f'|format(plan.debt_payments) }} &minus; supplier bills {{ '%.2f'|format(plan.payables) }}.
+        </p>
+        <div tabindex="0" class="cds-table-wrap mb-4">
+            <table class="cds-table">
+                <thead>
+                    <tr>
+                        <th>Wallet</th>
+                        <th class="text-right">Balance (GHS)</th>
+                        <th class="text-right">Reserved</th>
+                        <th class="text-right">Project reserve</th>
+                        <th class="text-right">Unclassified hold</th>
+                        <th class="text-right">Unallocated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in plan.wallets %}
+                    <tr>
+                        <td class="font-medium">{{ w.name }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(w.balance) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(w.reserved) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(w.project_reserve) }}</td>
+                        <td class="text-right tabular-nums">{{ '%.2f'|format(w.unclassified_reserve) }}</td>
+                        <td class="text-right tabular-nums font-semibold">{{ '%.2f'|format(w.unallocated) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <details class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                <summary class="font-medium cursor-pointer">Commitments and debt payments</summary>
+                <div class="mt-2 space-y-1">
+                    {% for row in plan.commitments_detail + plan.debt_detail %}<p class="m-0 tabular-nums">{{ row.name }}: GHS {{ '%.2f'|format(row.amount) }}</p>{% else %}<p class="m-0 text-[var(--cds-text-helper)]">No deductions recorded.</p>{% endfor %}
+                </div>
+            </details>
+            <details class="p-3 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm">
+                <summary class="font-medium cursor-pointer">Supplier bills included</summary>
+                <div class="mt-2 space-y-1">
+                    {% for row in plan.payables_detail %}<p class="m-0 tabular-nums"><a class="underline" href="{{ url_for('trade.document_detail',document_id=row.id) }}">{{ row.number }}</a>: GHS {{ '%.2f'|format(row.amount) }}</p>{% else %}<p class="m-0 text-[var(--cds-text-helper)]">No unpaid bills due in the next 30 days.</p>{% endfor %}
+                </div>
+            </details>
+        </div>
+    {% endcall %}
+
+    {% call card(title='Money buckets and sinking funds', subtitle='Reserve funds inside wallets for specific targets') %}
+        <div class="divide-y divide-[var(--cds-border-subtle)] mb-5">
+            {% for b in plan.buckets %}
+            <article class="py-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-semibold m-0">{{ b.name }}{% if b.project %} &middot; {{ b.project }}{% endif %}</h3>
+                        <p class="text-xs text-[var(--cds-text-secondary)] mt-0.5 mb-0 tabular-nums">
+                            {{ b.currency }} {{ '%.2f'|format(b.allocated) }} reserved / {{ '%.2f'|format(b.target) }} target &middot; {{ b.status }}
+                            {% if b.due_date %} &middot; due {{ b.due_date }} &middot; monthly needed {{ '%.2f'|format(b.monthly_required) }}{% endif %}
+                            {% if b.periodic_required is not none %} &middot; {{ b.frequency|title }} needed: {{ b.currency }} {{ '%.2f'|format(b.periodic_required) }}{% endif %}
+                        </p>
+                    </div>
+                    {% if not b.allocated %}
+                    <form method="post" action="{{ url_for('planning.archive', bucket_id=b.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="cds-btn cds-btn-ghost cds-btn-sm">Archive empty bucket</button>
+                    </form>
+                    {% endif %}
+                </div>
+
+                <details class="text-xs">
+                    <summary class="cursor-pointer font-medium text-[var(--cds-interactive-text)]">Edit target and schedule</summary>
+                    <form method="post" action="{{ url_for('planning.edit_bucket',bucket_id=b.id) }}" class="grid sm:grid-cols-5 gap-3 mt-2 items-end">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <div><label class="cds-label">Name <input aria-label="Name" name="name" value="{{ b.name }}" required class="cds-input"></label></div>
+                        <div><label class="cds-label">Target <input aria-label="Target" name="target_amount" type="number" min="0" step="0.01" value="{{ b.target }}" required class="cds-input tabular-nums"></label></div>
+                        <div><label class="cds-label">Due <input aria-label="Due" name="due_date" type="date" value="{{ b.due_date or '' }}" class="cds-input"></label></div>
+                        <div><label class="cds-label">Frequency <select aria-label="Frequency" name="contribution_frequency" class="cds-input">{% for f in ['weekly','monthly','yearly'] %}<option {% if b.frequency==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></label></div>
+                        <div><button type="submit" class="cds-btn cds-btn-secondary w-full">Save target</button></div>
+                    </form>
+                </details>
+
+                <form method="post" action="{{ url_for('planning.allocate', bucket_id=b.id) }}" class="grid sm:grid-cols-3 gap-3 items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div><label class="cds-label">Amount (+ reserve, &minus; release) <input aria-label="Amount (+ reserve, &minus; release)" name="amount" type="number" step="0.01" required class="cds-input tabular-nums"></label></div>
+                    <div><label class="cds-label">Reason <input aria-label="Reason" name="reason" required maxlength="300" class="cds-input"></label></div>
+                    <div><button type="submit" class="cds-btn cds-btn-primary w-full">Update allocation</button></div>
+                </form>
+            </article>
+            {% else %}
+                {{ empty_state('No buckets yet', 'Create a bucket below to reserve money for a specific purpose.', 'piggy-bank') }}
+            {% endfor %}
+        </div>
+
+        <div class="pt-4 border-t border-[var(--cds-border-subtle)]">
+            <h3 class="text-sm font-semibold mb-3">Create new bucket</h3>
+            <form method="post" action="{{ url_for('planning.create_bucket') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div><label class="cds-label">Name <input aria-label="Name" name="name" required maxlength="150" class="cds-input"></label></div>
+                <div><label class="cds-label">Wallet <select aria-label="Wallet" name="wallet_id" required class="cds-input">{% for w in wallets %}<option value="{{ w.id }}">{{ w.name }} ({{ w.currency }})</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Purpose <select aria-label="Purpose" name="purpose" class="cds-input">{% for purpose in ['custom','emergency','sinking','tax','project'] %}<option>{{ purpose }}</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Project <select aria-label="Project" name="project_id" class="cds-input"><option value="">Personal</option>{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label></div>
+                <div><label class="cds-label">Target (wallet currency) <input aria-label="Target (wallet currency)" name="target_amount" type="number" min="0" step="0.01" value="0" required class="cds-input tabular-nums"></label></div>
+                <div><label class="cds-label">Due date <input aria-label="Due date" name="due_date" type="date" class="cds-input"></label></div>
+                <div><label class="cds-label">Contribution frequency <select aria-label="Contribution frequency" name="contribution_frequency" class="cds-input"><option>weekly</option><option selected>monthly</option><option>yearly</option></select></label></div>
+                <div><button type="submit" class="cds-btn cds-btn-primary w-full">Create bucket</button></div>
+            </form>
+        </div>
+    {% endcall %}
+
+    {% call card(title='Planning preferences', subtitle='Configure eligible spending wallets and essential expense categories') %}
+        <form method="post" action="{{ url_for('planning.preferences') }}" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <fieldset class="border border-[var(--cds-border-subtle)] rounded-sm p-3">
+                <legend class="text-xs font-semibold px-1">Eligible spending wallets</legend>
+                <div class="flex flex-wrap gap-3">
+                    {% for w in wallets %}
+                    <label class="inline-flex items-center gap-1.5 text-xs m-0 cursor-pointer">
+                        <input aria-label="{{ w.name }}" type="checkbox" name="wallet_ids" value="{{ w.id }}" class="w-4 h-4 accent-[var(--cds-interactive)]" {% if (preferences and w.id in preferences.eligible_wallet_ids) or (not preferences and w.wallet_type in ['cash','bank','ewallet']) %}checked{% endif %}>
+                        <span>{{ w.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <fieldset class="border border-[var(--cds-border-subtle)] rounded-sm p-3">
+                <legend class="text-xs font-semibold px-1">Essential spending categories</legend>
+                <div class="flex flex-wrap gap-3">
+                    {% for c in categories %}
+                    <label class="inline-flex items-center gap-1.5 text-xs m-0 cursor-pointer">
+                        <input aria-label="{{ c.name }}" type="checkbox" name="essential_category_ids" value="{{ c.id }}" class="w-4 h-4 accent-[var(--cds-interactive)]" {% if preferences and c.id in preferences.essential_category_ids %}checked{% endif %}>
+                        <span>{{ c.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">Save preferences</button>
+        </form>
+    {% endcall %}
+
+    {% call card(title='Recent allocation history') %}
+        {% if movements %}
+            <div class="divide-y divide-[var(--cds-border-subtle)] text-xs">
+                {% for m in movements %}
+                <div class="py-2 flex flex-wrap items-center justify-between gap-2">
+                    <span><span class="font-mono text-[var(--cds-text-helper)]">{{ m.created_at.strftime('%Y-%m-%d') }}</span> &middot; <strong>{{ m.bucket.name }}</strong> &middot; {{ m.reason }}</span>
+                    <span class="font-mono tabular-nums font-semibold">{{ m.amount }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-[var(--cds-text-helper)] m-0">No allocation movements yet.</p>
+        {% endif %}
+    {% endcall %}
+</div>
+{% endblock %}

@@ -3,18 +3,20 @@
 {% block title %}Push Notifications - Financial Tracker{% endblock %}
 {% block header_title %}Push Notifications{% endblock %}
 
+{% block page_header %}{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-8">
 
     <!-- Header -->
-    <div class="bg-surface p-6 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div class="cds-panel p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold font-heading text-text m-0">Push Notifications</h1>
+            <h1 class="cds-page-title">Push Notifications</h1>
             <p class="text-text-muted mt-1 text-sm">Manage which events trigger push and in-app notifications.</p>
         </div>
         <div class="flex items-center gap-2">
             <form method="POST" action="{{ url_for('push.test_push') }}">
-                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors text-sm">
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
                     <i data-lucide="bell-ring" class="w-4 h-4"></i> Send Test
                 </button>
             </form>
@@ -23,17 +25,17 @@
 
     <!-- Status Card -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-surface rounded-2xl border border-border p-5 text-center">
+        <div class="cds-panel p-5 text-center">
             <div class="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Subscribed Devices</div>
             <div class="text-2xl font-extrabold {{ 'text-success' if sub_count else 'text-text-muted' }}">{{ sub_count }}</div>
             <div class="text-xs text-text-muted mt-0.5">{{ 'active' if sub_count else 'none registered' }}</div>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-5 text-center">
+        <div class="cds-panel p-5 text-center">
             <div class="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Events Enabled</div>
             <div class="text-2xl font-extrabold text-primary">{{ prefs.values()|select|list|length }}</div>
             <div class="text-xs text-text-muted mt-0.5">of {{ prefs|length }} event types</div>
         </div>
-        <div class="bg-surface rounded-2xl border border-border p-5 text-center">
+        <div class="cds-panel p-5 text-center">
             <div class="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Recent Alerts</div>
             <div class="text-2xl font-extrabold text-warning">{{ recent_notifs|length }}</div>
             <div class="text-xs text-text-muted mt-0.5">notifications</div>
@@ -42,15 +44,15 @@
 
     <!-- Browser Push Setup -->
     {% if not sub_count %}
-    <div class="bg-warning/5 border border-warning/20 rounded-2xl p-6">
+    <div class="bg-warning/5 border border-warning/20 rounded-md p-6">
         <div class="flex items-start gap-4">
-            <div class="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center text-warning shrink-0">
+            <div class="w-10 h-10 rounded-md bg-warning/10 flex items-center justify-center text-warning shrink-0">
                 <i data-lucide="bell-off" class="w-5 h-5"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-text m-0 mb-1">Push Notifications Not Enabled</h3>
                 <p class="text-xs text-text-muted m-0 mb-3">Your browser hasn't registered for push notifications yet. You'll still receive in-app notifications, but push alerts require browser permission.</p>
-                <button onclick="requestPushPermission()" class="inline-flex items-center gap-2 px-4 py-2 bg-warning text-white font-bold rounded-xl hover:bg-warning/90 transition-colors text-sm">
+                <button onclick="requestPushPermission()" class="inline-flex items-center gap-2 px-4 py-2 bg-warning text-white font-bold rounded-md hover:bg-warning/90 transition-colors text-sm">
                     <i data-lucide="bell-plus" class="w-4 h-4"></i> Enable Push Notifications
                 </button>
             </div>
@@ -59,9 +61,9 @@
     {% endif %}
 
     <!-- Notification Preferences -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <div class="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
                 <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
             </div>
             <div>
@@ -72,9 +74,9 @@
         <div class="p-6">
             <form method="POST" action="{{ url_for('push.save_push_preferences') }}" class="space-y-3">
                 {% for key, (label, desc, icon) in event_labels.items() %}
-                <label class="flex items-center gap-4 p-4 border border-border rounded-xl cursor-pointer hover:bg-surface-hover transition-colors">
-                    <input type="checkbox" name="{{ key }}" {{ 'checked' if prefs.get(key, true) }} class="w-5 h-5 accent-primary shrink-0">
-                    <div class="w-10 h-10 rounded-xl bg-surface-active flex items-center justify-center shrink-0">
+                <label class="flex items-center gap-4 p-4 border border-border rounded-md cursor-pointer hover:bg-surface-hover transition-colors">
+                    <input aria-label="{{ label }}" type="checkbox" name="{{ key }}" {{ 'checked' if prefs.get(key, true) }} class="w-5 h-5 accent-primary shrink-0">
+                    <div class="w-10 h-10 rounded-md bg-surface-active flex items-center justify-center shrink-0">
                         <i data-lucide="{{ icon }}" class="w-5 h-5 text-text-muted"></i>
                     </div>
                     <div class="flex-1 min-w-0">
@@ -88,7 +90,7 @@
                 {% endfor %}
 
                 <div class="pt-4 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-xl hover:bg-primary-hover transition-colors text-sm">
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Preferences
                     </button>
                 </div>
@@ -97,10 +99,10 @@
     </div>
 
     <!-- Recent Notifications -->
-    <div class="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden text-text">
+    <div class="cds-panel overflow-hidden text-text">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center text-warning">
+                <div class="w-10 h-10 rounded-md bg-warning/10 flex items-center justify-center text-warning">
                     <i data-lucide="bell" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -110,7 +112,7 @@
             </div>
             {% if recent_notifs %}
             <form method="POST" action="{{ url_for('push.clear_notifications') }}">
-                <button type="submit" class="inline-flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-xl text-xs font-bold text-text-muted hover:bg-surface-hover transition-colors">
+                <button type="submit" class="inline-flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-md text-xs font-bold text-text-muted hover:bg-surface-hover transition-colors">
                     <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Mark All Read
                 </button>
             </form>
