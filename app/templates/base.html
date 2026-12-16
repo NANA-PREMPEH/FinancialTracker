@@ -49,7 +49,7 @@
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     <span>Transaction</span>
                 </a>
-                <button id="searchToggle" type="button" onclick="openCommandSearch()" aria-label="Quick navigation search (Ctrl+K)" title="Search pages (Ctrl+K)" class="cds-header-icon-btn">
+                <button id="searchToggle" type="button" onclick="openCommandSearch()" aria-label="Search pages and records (Ctrl+K)" title="Search pages and records (Ctrl+K)" class="cds-header-icon-btn">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </button>
                 <button type="button" popovertarget="notificationPanel" id="notificationToggle" aria-label="Notifications" class="cds-header-icon-btn">
@@ -365,11 +365,11 @@
     </div>
 
     <!-- Global Quick Navigation Command Palette (Ctrl+K) -->
-    <dialog id="commandSearchModal" class="cds-command-dialog" aria-label="Quick navigation search">
+    <dialog id="commandSearchModal" class="cds-command-dialog" aria-label="Search pages and records">
         <div class="modal-content max-w-lg p-0 overflow-hidden">
             <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--cds-border-subtle)] bg-[var(--cds-layer-02)]">
                 <i data-lucide="search" class="w-4 h-4 text-[var(--cds-text-helper)] shrink-0"></i>
-                <input type="search" id="commandSearchInput" placeholder="Jump to any page or module..." aria-label="Jump to page" class="w-full bg-transparent border-0 outline-none text-sm text-[var(--cds-text-primary)] p-0 min-h-0">
+                <input type="search" id="commandSearchInput" maxlength="120" placeholder="Search pages, transactions, debtors, or project items" aria-label="Search pages and records" class="w-full bg-transparent border-0 outline-none text-sm text-[var(--cds-text-primary)] p-0 min-h-0">
                 <button type="button" onclick="closeCommandSearch()" class="cds-btn cds-btn-ghost cds-btn-sm text-xs" aria-label="Close search">Esc</button>
             </div>
             <div id="commandSearchResults" class="max-h-72 overflow-y-auto divide-y divide-[var(--cds-border-subtle)]"></div>
@@ -425,8 +425,9 @@
             const input = document.getElementById('commandSearchInput');
             if (!modal) return;
             if (!modal.open) modal.showModal();
+            input.value = '';
+            input.focus();
             renderCommandResults('');
-            setTimeout(() => { if (input) { input.value = ''; input.focus(); } }, 20);
         }
 
         function closeCommandSearch() {
@@ -434,24 +435,71 @@
             if (modal && modal.open) modal.close();
         }
 
+        let searchTimer;
+        let activeSearch;
+
+        function resetRecordSearch() {
+            clearTimeout(searchTimer);
+            activeSearch?.abort();
+        }
+
+        function searchLink(label, detail, kind, href) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.className = 'flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--cds-layer-hover)]';
+            const text = document.createElement('span');
+            text.textContent = label;
+            if (detail) {
+                const subtitle = document.createElement('small');
+                subtitle.className = 'block text-[var(--cds-text-helper)]';
+                subtitle.textContent = detail;
+                text.append(subtitle);
+            }
+            const tag = document.createElement('span');
+            tag.className = 'cds-tag shrink-0';
+            tag.textContent = kind;
+            link.append(text, tag);
+            return link;
+        }
+
         function renderCommandResults(query) {
+            resetRecordSearch();
             const container = document.getElementById('commandSearchResults');
-            if (!container) return;
-            const q = (query || '').trim().toLowerCase();
-            const links = Array.from(document.querySelectorAll('#sidebar .cds-nav-link'));
-            const filtered = links.filter(a => !q || a.textContent.toLowerCase().includes(q)).slice(0, 14);
-            if (!filtered.length) {
-                container.innerHTML = '<div class="p-4 text-xs text-[var(--cds-text-helper)] text-center">No matching pages found.</div>';
+            const term = query.trim();
+            const pages = Array.from(document.querySelectorAll('#sidebar .cds-nav-link'))
+                .filter(link => link.textContent.toLowerCase().includes(term.toLowerCase())).slice(0, 14);
+            container.replaceChildren(...pages.map(link => searchLink(link.textContent.trim(), '',
+                link.closest('.cds-nav-group').querySelector('.cds-nav-group-btn span').textContent.trim(), link.href)));
+
+            const status = document.createElement('div');
+            status.className = 'p-4 text-xs text-[var(--cds-text-helper)]';
+            status.setAttribute('role', 'status');
+            container.append(status);
+            if (term.length < 2) {
+                status.textContent = 'Enter at least two characters to search records.';
                 return;
             }
-            container.innerHTML = filtered.map(a => {
-                const group = a.closest('.cds-nav-group')?.querySelector('.cds-nav-group-btn span')?.textContent || '';
-                const label = a.textContent.trim();
-                return '<a href="' + a.getAttribute('href') + '" class="flex items-center justify-between px-4 py-2.5 text-sm text-[var(--cds-text-primary)] hover:bg-[var(--cds-layer-hover)]">' +
-                    '<span>' + label + '</span>' +
-                    '<span class="cds-tag">' + group + '</span>' +
-                    '</a>';
-            }).join('');
+            status.textContent = 'Searching records?';
+            const controller = new AbortController();
+            activeSearch = controller;
+            searchTimer = setTimeout(async () => {
+                try {
+                    const response = await fetch({{ url_for('main.search_records')|tojson }}, {
+                        method: 'POST', body: new URLSearchParams({q: term}), signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error();
+                    const records = await response.json();
+                    if (controller.signal.aborted) return;
+                    const hideBalances = localStorage.getItem('debtorFiguresHidden') === 'true';
+                    const links = records.map(record => searchLink(record.label,
+                        [record.detail, !hideBalances && record.balance].filter(Boolean).join(' ? '), record.kind, record.href));
+                    container.prepend(...links);
+                    if (records.length || pages.length) status.remove();
+                    else status.textContent = 'No matching pages or records.';
+                } catch (error) {
+                    if (!controller.signal.aborted) status.textContent = 'Record search is unavailable. Try again.';
+                }
+            }, 200);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -483,6 +531,7 @@
             }
             const cmdModal = document.getElementById('commandSearchModal');
             if (cmdModal) {
+                cmdModal.addEventListener('close', resetRecordSearch);
                 cmdModal.addEventListener('click', (e) => {
                     if (e.target === cmdModal) closeCommandSearch();
                 });

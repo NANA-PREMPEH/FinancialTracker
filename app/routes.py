@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from . import db
 from .models import (Expense, Category, Wallet, Budget, FinancialSummary,
                      Creditor, WalletShare, ProjectItem, ProjectItemPayment,
-                     DebtorPayment, ContractPayment)
+                     Debtor, DebtorPayment, Project, ContractPayment)
 from .utils import get_exchange_rate
 from datetime import datetime, timedelta
 from sqlalchemy import func, or_
@@ -44,6 +44,46 @@ def can_access_wallet(user_id, wallet_id):
     ).filter(WalletShare.permission.in_(["contribute", "manage"])).first()
 
     return share is not None
+
+
+@main.post('/search/records')
+@login_required
+def search_records():
+    term = request.form.get('q', '').strip()
+    results = []
+    if 2 <= len(term) <= 120:
+        user_id = current_user.id
+
+        def matches(*columns):
+            return or_(*(column.icontains(term, autoescape=True) for column in columns))
+
+        expenses = Expense.query.filter(
+            Expense.user_id == user_id, matches(Expense.description, Expense.notes, Expense.tags)
+        ).order_by(Expense.date.desc(), Expense.id.desc()).limit(5)
+        for expense in expenses:
+            results.append(dict(kind='Transaction', label=expense.description,
+                                detail=expense.date.strftime('%d %b %Y'),
+                                href=url_for('main.edit_expense', id=expense.id)))
+
+        debtors = Debtor.query.filter(
+            Debtor.user_id == user_id, matches(Debtor.name, Debtor.description)
+        ).order_by(Debtor.updated_at.desc(), Debtor.id.desc()).limit(5)
+        for debtor in debtors:
+            results.append(dict(kind='Debtor', label=debtor.name, detail=debtor.description or '',
+                                balance=f'{debtor.currency or "GHS"} {debtor.amount:,.2f}',
+                                href=url_for('main.debtors', _anchor=f'debtor-{debtor.id}')))
+
+        items = db.session.query(ProjectItem, Project.name).join(Project, ProjectItem.project_id == Project.id).filter(
+            Project.user_id == user_id, ProjectItem.user_id == user_id,
+            matches(ProjectItem.item_name, ProjectItem.description, Project.name)
+        ).order_by(ProjectItem.created_date.desc(), ProjectItem.id.desc()).limit(5)
+        for item, project_name in items:
+            results.append(dict(kind='Project item', label=item.item_name, detail=project_name,
+                                href=url_for('main.project_details', id=item.project_id, _anchor=f'item-{item.id}')))
+
+    response = jsonify(results)
+    response.cache_control.no_store = True
+    return response
 
 
 # ===== DASHBOARD =====
