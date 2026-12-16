@@ -201,66 +201,63 @@
         <!-- Right Side: Items List -->
         <div class="lg:col-span-2">
             <div class="bg-surface rounded-md border border-border shadow-sm overflow-hidden flex flex-col">
-                <div class="p-6 border-b border-white/5 bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-6">
-                    <h3 class="text-xl font-black font-heading m-0 text-text flex items-center gap-3">
+                <div class="p-4 border-b border-border bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-6">
+                    <h3 class="text-lg font-semibold font-heading m-0 text-text flex items-center gap-3">
                         <i data-lucide="list" class="w-6 h-6 text-primary"></i> Project Items
                     </h3>
                     <div class="relative w-full sm:w-72">
                         <i data-lucide="search" class="w-5 h-5 text-text-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
                         <input type="text" id="searchProjectItems" aria-label="Search project items" onkeyup="filterProjectItems()" placeholder="Search project items..."
-                            class="w-full h-12 pl-12 pr-4 bg-surface/30 border border-white/10 rounded-md text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
+                            class="w-full h-10 pl-12 pr-4 bg-surface/30 border border-border rounded-md text-sm font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm">
                     </div>
                 </div>
 
-                <div class="p-0 sm:p-5">
+                <div class="p-4">
                     {% if project.items %}
                     <div class="space-y-4">
                         {% for item in project.items %}
                         {% set is_income = item.item_type == 'income' %}
                         {% set is_overhead = item.item_type == 'overhead' %}
-                        <div class="project-item-card bg-surface rounded-[2.5rem] border border-border shadow-sm overflow-hidden flex flex-col group/item hover:shadow-primary/10 transition-all duration-500 relative mb-8" id="item-{{ item.id }}">
-                            <!-- Side accent bar -->
-                            <div class="absolute left-0 top-6 bottom-6 w-1.5 {% if is_income %}bg-success{% elif is_overhead %}bg-warning{% else %}bg-danger{% endif %} rounded-r-full shadow-[2px_0_10px_rgba(0,0,0,0.1)] opacity-80"></div>
-                            
-                            <div class="p-8 sm:p-10 relative z-10">
+                        <div class="project-item-card bg-surface rounded-md border border-border overflow-hidden" id="item-{{ item.id }}">
+                            <div class="p-4 sm:p-5">
                                 <!-- Item Header Section -->
-                                <div class="flex flex-col md:flex-row justify-between items-start gap-6 mb-8">
+                                <div class="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
                                     <div class="flex-1">
-                                        <div class="flex items-center gap-4 mb-2">
-                                            <h4 class="text-2xl font-black font-heading text-text m-0 tracking-tight group-hover/item:text-primary transition-colors duration-300">{{ item.item_name }}</h4>
-                                            <span class="inline-flex items-center px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest {% if is_income %}bg-success/10 text-success{% elif is_overhead %}bg-warning/10 text-warning{% else %}bg-danger/10 text-danger{% endif %} border border-current/20">
+                                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                                            <h4 class="text-lg font-semibold font-heading text-text m-0 tracking-tight break-words">{{ item.item_name }}</h4>
+                                            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold  {% if is_income %}bg-success/10 text-success{% elif is_overhead %}bg-warning/10 text-warning{% else %}bg-danger/10 text-danger{% endif %} border border-current/20">
                                                 {{ item.item_type }}
                                             </span>
                                         </div>
                                         {% if item.description %}
-                                        <p class="text-base font-medium text-text-muted m-0 mb-4 leading-relaxed">{{ item.description }}</p>
+                                        <p class="text-sm text-text-muted m-0 mb-2">{{ item.description }}</p>
                                         {% endif %}
-                                        <div class="flex items-center gap-2 text-sm font-bold text-text-muted bg-surface-active/30 px-3 py-1.5 rounded-full border border-black/5 w-fit">
+                                        <div class="flex items-center gap-2 text-xs text-text-muted">
                                             <i data-lucide="calendar" class="w-4 h-4"></i>
                                             <span>Added {{ item.created_date.strftime('%b %d, %Y') }}</span>
                                         </div>
                                     </div>
                                     
-                                    <div class="text-right flex flex-col items-end gap-5 min-w-[200px]">
+                                    <div class="flex flex-wrap items-start gap-4 md:text-right">
                                         <div>
-                                            <p class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1.5">Item Amount</p>
-                                            <p class="text-2xl font-black font-heading {% if is_income %}text-success{% elif is_overhead %}text-warning{% else %}text-danger{% endif %} m-0 tracking-tight">
+                                            <p class="text-xs font-semibold text-text-muted  mb-1.5">Item Amount</p>
+                                            <p class="text-lg font-semibold font-heading {% if is_income %}text-success{% elif is_overhead %}text-warning{% else %}text-danger{% endif %} m-0 tracking-tight">
                                                 {{ '+' if is_income else '' }}{{ current_user.default_currency }} {{ "{:,.2f}".format(item.cost) }}
                                             </p>
                                         </div>
                                         <div>
-                                            <p class="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1.5">Remaining Balance</p>
-                                            <p class="text-xl font-black font-heading text-text m-0 tracking-tight">
+                                            <p class="text-xs font-semibold text-text-muted  mb-1.5">Remaining Balance</p>
+                                            <p class="text-lg font-semibold font-heading text-text m-0 tracking-tight">
                                                 {{ current_user.default_currency }} {{ "{:,.2f}".format(item.cost - item.total_paid) }}
                                             </p>
                                         </div>
                                         <div class="flex items-center gap-3 mt-1">
                                             <a aria-label="Edit project item" href="{{ url_for('main.edit_project_item', project_id=project.id, item_id=item.id) }}" 
-                                                class="w-10 h-10 flex items-center justify-center rounded-md bg-surface-active/50 border border-white/10 text-text-muted hover:text-primary transition-all shadow-sm">
+                                                class="btn-secondary w-9 h-9 flex items-center justify-center rounded-md text-text-muted hover:text-primary transition-all shadow-sm">
                                                 <i data-lucide="edit-3" class="w-5 h-5"></i>
                                             </a>
                                             <form method="POST" action="{{ url_for('main.delete_project_item', project_id=project.id, item_id=item.id) }}" class="m-0" onsubmit="return confirm('Delete this item?');">
-                                                <button aria-label="Delete project item" type="submit" class="w-10 h-10 flex items-center justify-center rounded-md bg-surface-active/50 border border-white/10 text-text-muted hover:text-danger transition-all shadow-sm">
+                                                <button aria-label="Delete project item" type="submit" class="btn-secondary w-9 h-9 flex items-center justify-center rounded-md text-text-muted hover:text-danger transition-all shadow-sm">
                                                     <i data-lucide="trash-2" class="w-5 h-5"></i>
                                                 </button>
                                             </form>
@@ -269,55 +266,52 @@
                                 </div>
                 
                                 <!-- Progress Section -->
-                                <div class="mb-10 pt-8 border-t border-black/5">
+                                <div class="mb-4 pt-4 border-t border-border">
                                     <div class="flex justify-between items-end mb-3">
-                                        <span class="text-xs font-black text-text-muted uppercase tracking-widest">Payment Progress</span>
-                                        <span class="text-sm font-black text-text font-heading">
+                                        <span class="text-xs font-semibold text-text-muted ">Payment Progress</span>
+                                        <span class="text-sm font-semibold text-text font-heading">
                                             {{ current_user.default_currency }} {{ "{:,.2f}".format(item.total_paid) }}
                                             <span class="text-text-muted mx-1.5">/</span>
                                             <span class="text-primary">{{ "{:,.2f}".format(item.cost) }}</span>
                                         </span>
                                     </div>
                                     {% set item_progress = (item.total_paid / item.cost * 100) if item.cost > 0 else 0 %}
-                                    <div class="w-full bg-surface-active/30 rounded-full h-3 overflow-hidden border border-black/5 p-0.5 shadow-inner">
-                                        <div class="bg-primary h-2 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(99,102,241,0.3)]" style="width: {{ item_progress }}%"></div>
+                                    <div class="w-full bg-surface-active/30 rounded-full h-2 overflow-hidden">
+                                        <div class="bg-primary h-2 rounded-full transition-all duration-1000 ease-out" style="width: {{ item_progress }}%"></div>
                                     </div>
                                 </div>
                 
                                 <!-- Item Payments History -->
-                                <div class="bg-surface-active/10 rounded-md border border-black/5 overflow-hidden">
-                                    <div class="px-6 py-4 border-b border-black/5 flex items-center justify-between">
-                                        <h4 class="text-xs font-black text-text-muted uppercase tracking-[0.2em] m-0">Payments Handled</h4>
+                                <div class="bg-surface-active/10 rounded-md border border-border overflow-hidden">
+                                    <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+                                        <h4 class="text-xs font-semibold text-text-muted  m-0">Payments Handled</h4>
                                     </div>
-                                    <div class="divide-y divide-black/5">
+                                    <div class="divide-y divide-border">
                                         {% if item.payments %}
                                             {% for payment in item.sorted_payments %}
-                                            <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 hover:bg-white/40 transition-all group/pay">
-                                                <div class="flex items-center gap-5 flex-1 min-w-0">
+                                            <div class="px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                                <div class="flex items-center gap-2 flex-1 min-w-0">
                                                     <label class="relative flex items-center group cursor-pointer shrink-0">
                                                         <input aria-label="Mark payment {{ payment.id }} as paid" type="checkbox" onchange="handleTogglePayment(this)"
                                                             data-project-id="{{ project.id }}" 
                                                             data-item-id="{{ item.id }}" 
                                                             data-payment-id="{{ payment.id }}"
-                                                            {% if payment.is_paid %}checked{% endif %} class="peer sr-only">
-                                                        <div class="w-8 h-8 rounded-md border-2 border-primary/20 bg-surface peer-checked:bg-primary peer-checked:border-primary flex items-center justify-center transition-all group-hover:scale-105 shadow-sm">
-                                                            <i data-lucide="check" class="w-5 h-5 text-white opacity-0 peer-checked:opacity-100 transition-all"></i>
-                                                        </div>
+                                                            {% if payment.is_paid %}checked{% endif %} class="w-4 h-4 accent-primary cursor-pointer">
                                                     </label>
                                                     <div class="flex flex-col flex-1 min-w-0">
-                                                        <span class="text-base font-bold text-text truncate w-full {% if payment.is_paid %}opacity-40 line-through{% endif %}">{{ payment.description or 'Payment' }}</span>
+                                                        <span class="text-sm font-semibold text-text truncate w-full {% if payment.is_paid %}text-text-muted line-through{% endif %}">{{ payment.description or 'Payment' }}</span>
                                                         <div class="flex items-center gap-2 mt-0.5">
-                                                            <span class="text-[10px] text-text-muted font-black uppercase tracking-widest">
+                                                            <span class="text-xs text-text-muted font-semibold ">
                                                                 {{ payment.payment_date.strftime('%d %b %Y') if payment.payment_date else 'No Date' }}
                                                             </span>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="flex items-center gap-8 w-full sm:w-auto justify-between sm:justify-end">
-                                                    <span class="text-xl font-black font-heading text-text {% if payment.is_paid %}opacity-40{% endif %}">
+                                                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                                                    <span class="text-lg font-semibold font-heading text-text {% if payment.is_paid %}text-text-muted{% endif %}">
                                                         {{ current_user.default_currency }} {{ "{:,.2f}".format(payment.amount) }}
                                                     </span>
-                                                    <div class="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover/pay:opacity-100 transition-all">
+                                                    <div class="flex items-center gap-2 ">
                                                         <button onclick="openEditPaymentModal(this)"
                                                             data-project-id="{{ project.id }}"
                                                             data-item-id="{{ item.id }}"
@@ -334,7 +328,7 @@
                                             </div>
                                             {% endfor %}
                                         {% else %}
-                                            <div class="p-10 text-center">
+                                            <div class="p-4 text-center">
                                                 <p class="text-text-muted font-medium italic m-0">No payment history yet.</p>
                                             </div>
                                         {% endif %}
@@ -343,40 +337,40 @@
                 
                                 <!-- Add Payment Toggle -->
                                 <details class="group mt-6 bg-surface/40 border border-primary/10 rounded-md overflow-hidden shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/20">
-                                    <summary class="flex justify-between items-center px-6 py-4 cursor-pointer font-black text-sm text-primary uppercase tracking-widest hover:bg-primary/5 transition-all list-none">
+                                    <summary class="flex justify-between items-center px-4 py-3 cursor-pointer font-semibold text-sm text-primary  hover:bg-primary/5 transition-all list-none">
                                         <div class="flex items-center gap-3">
                                             <i data-lucide="plus-circle" class="w-5 h-5"></i>
                                             Add Payment Record
                                         </div>
                                         <i data-lucide="chevron-down" class="w-5 h-5 text-primary transition-transform group-open:rotate-180"></i>
                                     </summary>
-                                    <div class="p-8 border-t border-primary/10 bg-surface/30">
+                                    <div class="p-4 border-t border-primary/10 bg-surface/30">
                                         <form method="POST" action="{{ url_for('main.add_project_item_payment', project_id=project.id, item_id=item.id) }}" class="flex flex-col gap-6">
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                                 <div class="space-y-2">
-                                                    <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Amount</label>
-                                                    <div class="flex items-center w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all shadow-sm">
-                                                        <span class="text-primary font-black text-base mr-3">{{ current_user.default_currency }}</span>
+                                                    <label class="text-xs font-semibold text-text-muted  pl-1">Amount</label>
+                                                    <div class="flex items-center w-full h-10 px-5 bg-surface/50 border border-border rounded-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all shadow-sm">
+                                                        <span class="text-primary font-semibold text-base mr-3">{{ current_user.default_currency }}</span>
                                                         <input aria-label="Payment amount" type="number" name="payment_amount" step="0.01" min="0" required placeholder="0.00"
-                                                            class="flex-1 w-full bg-transparent text-lg text-text focus:outline-none font-black appearance-none">
+                                                            class="flex-1 w-full bg-transparent text-lg text-text focus:outline-none font-semibold appearance-none">
                                                     </div>
                                                 </div>
                                                 <div class="space-y-2">
-                                                    <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Date</label>
-                                                    <div class="relative h-14">
+                                                    <label class="text-xs font-semibold text-text-muted  pl-1">Date</label>
+                                                    <div class="relative h-10">
                                                         <i data-lucide="calendar" class="w-5 h-5 text-text-muted absolute left-5 top-1/2 -translate-y-1/2"></i>
                                                         <input aria-label="Payment date" type="date" name="payment_date" required
-                                                            class="w-full h-full pl-14 pr-5 bg-surface/50 border border-white/10 rounded-md text-sm text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 font-black uppercase tracking-widest"
+                                                            class="w-full h-full pl-14 pr-5 bg-surface/50 border border-border rounded-md text-sm text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 font-semibold "
                                                             style="padding-left: 3.5rem !important;">
                                                     </div>
                                                 </div>
                                             </div>
                                             <div class="space-y-2">
-                                                <label class="text-[10px] font-black text-text-muted uppercase tracking-widest pl-1">Description</label>
+                                                <label class="text-xs font-semibold text-text-muted  pl-1">Description</label>
                                                 <input aria-label="Description" type="text" name="payment_description" placeholder="Description (e.g., Deposit, Final Installment)"
-                                                    class="w-full h-14 px-5 bg-surface/50 border border-white/10 rounded-md text-base font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm">
+                                                    class="w-full h-10 px-5 bg-surface/50 border border-border rounded-md text-base font-semibold text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm">
                                             </div>
-                                            <button type="submit" class="w-full sm:w-auto self-end px-12 py-4 bg-primary text-primary-content text-sm font-black uppercase tracking-widest rounded-md hover:bg-primary-hover hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
+                                            <button type="submit" class="w-full sm:w-auto self-end px-12 py-4 bg-primary text-primary-content text-sm font-semibold  rounded-md hover:bg-primary-hover hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
                                                 Save Payment Record
                                             </button>
                                         </form>
