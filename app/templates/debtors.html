@@ -315,7 +315,7 @@
                 </button>
                 {% endif %}
                 <button class="flex-1 btn-secondary flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
-                        onclick="showEditDebtorModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`, `{{ debtor.amount }}`, `{{ debtor.description|default('', true)|replace('`', '') }}`, `{{ debtor.original_amount or '' }}`, `{{ debtor.created_at.strftime('%Y-%m-%d') if debtor.created_at else '' }}`, `{{ debtor.wallet_id or '' }}`)">
+                        data-currency="{{ debtor.currency or 'GHS' }}" onclick="showEditDebtorModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`, `{{ debtor.amount }}`, `{{ debtor.description|default('', true)|replace('`', '') }}`, `{{ debtor.original_amount or '' }}`, `{{ debtor.created_at.strftime('%Y-%m-%d') if debtor.created_at else '' }}`, `{{ debtor.wallet_id or '' }}`, this.dataset.currency)">
                     <i data-lucide="pencil" class="w-4 h-4"></i> Edit
                 </button>
 
@@ -534,11 +534,13 @@
             </div>
             <div class="form-group mb-0">
                 <label class="text-sm font-semibold text-text mb-1 block">Amount Expected</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span class="text-text-muted font-medium font-heading">GHS</span>
-                    </div>
-                    <input aria-label="Amount" type="number" name="amount" id="edit_amount" step="0.01" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" style="padding-left: 3.5rem !important;" required>
+                <div class="flex items-center gap-2">
+                    <select data-edit-currency name="currency" aria-label="Amount expected currency" class="rounded-md border border-border bg-surface text-text px-2 py-3">
+                        {% for code in currencies|sort %}
+                        <option value="{{ code }}">{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                    <input aria-label="Amount" type="number" name="amount" id="edit_amount" step="0.01" class="form-control min-w-0 rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading font-bold" required>
                 </div>
             </div>
             <div class="form-group mb-0">
@@ -562,11 +564,13 @@
                         <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-text text-surface text-xs rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all text-center z-10 shadow-lg">Used to calculate collection progress percentage</span>
                     </span>
                 </label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span class="text-text-muted font-medium font-heading">GHS</span>
-                    </div>
-                    <input aria-label="Original amount" type="number" name="original_amount" id="edit_original_amount" step="0.01" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading" style="padding-left: 3.5rem !important;">
+                <div class="flex items-center gap-2">
+                    <select data-edit-currency aria-label="Original amount currency" class="rounded-md border border-border bg-surface text-text px-2 py-3">
+                        {% for code in currencies|sort %}
+                        <option value="{{ code }}">{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                    <input aria-label="Original amount" type="number" name="original_amount" id="edit_original_amount" step="0.01" class="form-control min-w-0 rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all font-heading">
                 </div>
             </div>
             <div class="form-group mb-0">
@@ -763,7 +767,21 @@
         collectModal.style.display = 'none';
     }
 
-    function showEditDebtorModal(id, name, amount, description, original_amount, date, wallet_id) {
+    const editCurrencies = editForm.querySelectorAll('[data-edit-currency]');
+    function setEditCurrency(currency) {
+        for (const select of editCurrencies) {
+            if (!Array.from(select.options).some(option => option.value === currency)) {
+                select.add(new Option(currency, currency));
+            }
+            select.value = currency;
+        }
+    }
+    for (const select of editCurrencies) {
+        select.addEventListener('change', () => setEditCurrency(select.value));
+    }
+
+    function showEditDebtorModal(id, name, amount, description, original_amount, date, wallet_id, currency) {
+        setEditCurrency(currency);
         document.getElementById('edit_name').value = name;
         document.getElementById('edit_amount').value = amount;
         document.getElementById('edit_description').value = description;
