@@ -1348,3 +1348,29 @@ input:focus, select:focus, textarea:focus {
 .peer:checked ~ .cds-choice-success { color: var(--cds-support-success-text); background: var(--cds-support-success-bg); }
 .peer:checked ~ .cds-choice-warning { color: var(--cds-support-warning-text); background: var(--cds-support-warning-bg); }
 .bg-surface-active { background-color: var(--cds-layer-02); }
+
+.mobile-shortcuts {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    .mobile-shortcuts {
+        display: flex;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--cds-border-subtle);
+    }
+
+    .mobile-shortcuts a {
+        flex: 1 0 auto;
+        padding: .75rem .5rem;
+        text-align: center;
+        font-size: .875rem;
+        color: var(--cds-text-primary);
+    }
+
+    .mobile-shortcuts a[aria-current="page"] {
+        box-shadow: inset 0 -2px var(--cds-interactive);
+        font-weight: 600;
+    }
+}

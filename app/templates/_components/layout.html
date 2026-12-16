@@ -1,17 +1,21 @@
-{% macro page_header(title, subtitle='', breadcrumbs=[], badge='') %}
-<div class="cds-page-header">
-    <div class="min-w-0">
-        {% if breadcrumbs %}
+{% macro breadcrumb(links) %}
         <nav aria-label="Breadcrumb" class="cds-breadcrumb">
-            {% for label, href in breadcrumbs %}
+            {% for label, href in links %}
                 {% if href %}
                     <a href="{{ href }}" class="hover:underline text-[var(--cds-text-helper)] hover:text-[var(--cds-text-primary)]">{{ label }}</a>
                 {% else %}
-                    <span class="text-[var(--cds-text-primary)] font-medium">{{ label }}</span>
+                    <span aria-current="page" class="text-[var(--cds-text-primary)] font-medium">{{ label }}</span>
                 {% endif %}
                 {% if not loop.last %}<span aria-hidden="true">/</span>{% endif %}
             {% endfor %}
         </nav>
+{% endmacro %}
+
+{% macro page_header(title, subtitle='', breadcrumbs=[], badge='') %}
+<div class="cds-page-header">
+    <div class="min-w-0">
+        {% if breadcrumbs %}
+        {{ breadcrumb(breadcrumbs) }}
         {% endif %}
         <div class="flex flex-wrap items-center gap-2.5">
             <h1 class="cds-page-title">{{ title }}</h1>

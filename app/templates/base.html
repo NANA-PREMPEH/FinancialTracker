@@ -1,4 +1,4 @@
-{% from "_components/layout.html" import notification %}
+{% from "_components/layout.html" import notification, breadcrumb %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,6 +23,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    {% set project_children = {'main.project_details': 'Project details', 'main.edit_project': 'Edit project', 'main.edit_project_item': 'Edit item', 'main.category_projects': 'Category projects', 'main.add_project': 'Add project'} %}
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div id="offlineBanner" class="offline-banner">You are offline. Changes will sync when reconnected.</div>
 
@@ -218,7 +219,7 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.projects') }}" class="cds-nav-link {% if request.endpoint == 'main.projects' %}active{% endif %}">
+                        <a href="{{ url_for('main.projects') }}" class="cds-nav-link {% if request.endpoint == 'main.projects' or (request.endpoint in project_children and request.endpoint != 'main.add_project') %}active{% endif %}">
                             <i data-lucide="briefcase"></i><span>Projects</span>
                         </a>
                         <a href="{{ url_for('main.add_project') }}" class="cds-nav-link {% if request.endpoint == 'main.add_project' %}active{% endif %}">
@@ -323,6 +324,18 @@
         <!-- Main Workspace -->
         <div class="cds-main-wrap">
             <main id="main-content" class="cds-main-inner">
+                <nav class="mobile-shortcuts" aria-label="Quick links">
+                    {% for endpoint, label in [('main.dashboard', 'Dashboard'), ('main.all_expenses', 'Transactions'), ('main.wallets', 'Wallets'), ('main.projects', 'Projects')] %}
+                    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+                    {% endfor %}
+                </nav>
+                {% if request.endpoint in project_children %}
+                    {% set trail = [('Dashboard', url_for('main.dashboard')), ('Projects', url_for('main.projects'))] %}
+                    {% if request.endpoint in ['main.edit_project_item', 'main.edit_project'] %}
+                        {% set trail = trail + [(project.name, url_for('main.project_details', id=project.id))] %}
+                    {% endif %}
+                    {{ breadcrumb(trail + [(project.name if request.endpoint == 'main.project_details' else project_children[request.endpoint], '')]) }}
+                {% endif %}
                 {% block page_header %}
                 <div class="cds-page-header">
                     <div class="min-w-0">
