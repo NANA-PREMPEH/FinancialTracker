@@ -125,24 +125,27 @@ def get_weekly_heatmap(user_id):
     now = datetime.utcnow()
     three_months_ago = now - timedelta(days=90)
 
-    # Normalize both databases to Sunday=1 through Saturday=7.
-    weekday = func.dayofweek(Expense.date)
-    if db.engine.dialect.name == 'sqlite':
+    # PostgreSQL and SQLite expose a Sunday-zero weekday, MySQL uses Sunday-one.
+    dialect = db.engine.dialect.name
+    if dialect == 'postgresql':
+        weekday = extract('dow', Expense.date) + 1
+    elif dialect == 'sqlite':
         weekday = func.cast(func.strftime('%w', Expense.date), db.Integer) + 1
+    else:
+        weekday = func.dayofweek(Expense.date)
     daily_spending = db.session.query(
-        weekday.label('dow'),
+        weekday.label('weekday_number'),
         func.sum(Expense.amount),
         func.count(Expense.id)
     ).filter(
         Expense.user_id == user_id,
         Expense.transaction_type == 'expense',
         Expense.date >= three_months_ago
-    ).group_by(weekday).all()
+    ).group_by('weekday_number').all()
 
     day_names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     heatmap = []
     for i, name in enumerate(day_names):
-        # MySQL DAYOFWEEK is 1 (Sun) - 7 (Sat)
         match = next((row for row in daily_spending if int(row[0]) == i + 1), None)
         heatmap.append({
             'day': name,
@@ -414,7 +417,7 @@ def get_spending_insights(user_id):
     return insights
 
 
-@ai_insights_bp.route('/ai-insights')
+@ai_insights_bp.route('/ai-insights', strict_slashes=False)
 @login_required
 def ai_insights():
     # Summary stats
