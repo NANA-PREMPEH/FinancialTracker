@@ -1,7 +1,19 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Backup & Recovery - Financial Tracker{% endblock %}
-{% block header_title %}Backup & Recovery{% endblock %}
+{% block header_context %}System &middot; Backup &amp; Recovery{% endblock %}
+
+{% block page_header %}
+{% call page_header('Backup & Recovery', subtitle='Create full database snapshots, verify SHA-256 checksums, and export portable archives.') %}
+    <a href="{{ url_for('settings.export_data_csv') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export CSV
+    </a>
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="cds-panel p-4 mb-6"><p>JSON exports include an archive of linked financial evidence for inspection. To recover invoices, funding, allocations, reconciliation links, and audit history, use the complete server SQL backup with its private-document archive. Legacy JSON restore is blocked when it would lose this evidence.</p></div>
@@ -82,8 +94,8 @@
                     
                     <form method="POST" action="{{ url_for('backup.create_backup') }}" id="backupForm">
                         <input type="hidden" name="backup_type" value="manual">
-                        <button type="submit" id="backupBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-primary text-primary-content font-bold text-lg rounded-md hover:bg-primary-hover transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 shadow-lg shadow-primary/10 group active:scale-[0.98]">
-                            <i data-lucide="hard-drive-download" class="w-6 h-6 group-hover:scale-110 transition-transform"></i>
+                        <button type="submit" id="backupBtn" class="cds-btn cds-btn-primary cds-btn-lg w-full">
+                            <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
                             Generate & Download Backup
                         </button>
                     </form>
@@ -173,7 +185,7 @@
                                 </div>
                             </div>
 
-                            <button type="button" id="restoreBtn" class="w-full h-16 inline-flex items-center justify-center gap-3 bg-warning text-white font-bold text-lg rounded-md hover:brightness-110 active:scale-95 transition-all focus:outline-none focus:ring-4 focus:ring-warning/20 shadow-lg shadow-warning/10">
+                            <button type="button" id="restoreBtn" class="cds-btn cds-btn-ghost w-full h-16 inline-flex items-center justify-center gap-3 text-lg hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-warning/20">
                                 <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
                                 Begin Data Restoration
                             </button>

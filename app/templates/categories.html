@@ -1,28 +1,23 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Categories - Financial Tracker{% endblock %}
-{% block header_title %}Manage Categories{% endblock %}
+{% block header_context %}Management &middot; Categories{% endblock %}
+
+{% block page_header %}
+{% call page_header('Categories', subtitle='Organize your expenses and income for better tracking.', badge=(categories|length) ~ ' total') %}
+    <a href="{{ url_for('main.all_expenses') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="list" class="w-4 h-4"></i> Transactions
+    </a>
+    <button type="button" onclick="document.getElementById('addCategoryModal').classList.remove('hidden'); document.getElementById('addCategoryModal').style.display='flex';" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Category
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto space-y-8">
-    
-    <!-- Header Section -->
-    <div class="cds-panel p-6 sm:p-8">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-8">
-            <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                    <i data-lucide="tags" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <h2 class="text-2xl font-bold font-heading m-0 text-text">Categories</h2>
-                    <p class="text-sm font-medium text-text-muted m-0">Organize your expenses and income for better tracking.</p>
-                </div>
-            </div>
-            
-            <button onclick="document.getElementById('addCategoryModal').classList.remove('hidden'); document.getElementById('addCategoryModal').style.display='flex';" class="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
-                <i data-lucide="plus" class="w-5 h-5"></i> Add Category
-            </button>
-        </div>
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="cds-panel p-6">
 
         <!-- Categories Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -42,7 +37,7 @@
                 
                 {% if category.is_custom %}
                 <form method="POST" action="{{ url_for('main.delete_category', id=category.id) }}" class="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity" onsubmit="return confirm('Are you sure you want to delete this custom category?');">
-                    <button type="submit" class="w-8 h-8 bg-danger text-white rounded-full flex items-center justify-center shadow-md hover:bg-danger/90 transition-colors focus:outline-none focus:ring-2 focus:ring-danger/50" title="Delete Category">
+                    <button type="submit" class="cds-btn cds-btn-danger w-8 h-8 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-danger/50" title="Delete Category">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -61,7 +56,7 @@
             <h2 class="text-xl font-bold font-heading text-text m-0 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-5 h-5 text-primary"></i> Add New Category
             </h2>
-            <button onclick="hideAddCategoryModal()" class="text-text-muted hover:text-text transition-colors p-1 rounded-lg hover:bg-surface-hover">
+            <button onclick="hideAddCategoryModal()" class="cds-btn cds-btn-ghost hover:text-text p-1">
                 <i data-lucide="x" class="w-6 h-6"></i>
             </button>
         </div>
@@ -86,10 +81,10 @@
 
                 <!-- Modal Footer -->
                 <div class="pt-6 border-t border-border flex justify-end gap-3 mt-2">
-                    <button type="button" onclick="hideAddCategoryModal()" class="px-5 py-2.5 font-semibold text-text bg-surface border border-border rounded-md hover:bg-surface-hover transition-colors">
+                    <button type="button" onclick="hideAddCategoryModal()" class="cds-btn cds-btn-secondary">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 font-bold text-primary-content bg-primary rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-2">
+                    <button type="submit" class="cds-btn cds-btn-primary">
                         Add Category <i data-lucide="check" class="w-4 h-4"></i>
                     </button>
                 </div>

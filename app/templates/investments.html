@@ -1,9 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Investments - Financial Tracker{% endblock %}
-{% block header_title %}Investment Portfolio{% endblock %}
+{% block header_context %}Wealth &middot; Investment Portfolio{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Investments & Ownership', subtitle='Track investments, businesses, partnerships, shareholding, and jobs.') %}
+    <a href="{{ url_for('investments.insurance_policies') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="shield" class="w-4 h-4"></i> Insurance Policies
+    </a>
+    <a href="{{ url_for('investments.pensions_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="shield-check" class="w-4 h-4"></i> Pensions
+    </a>
+    <a href="{{ url_for('investments.add_investment') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Investment
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% macro render_investment_card(inv) %}
 <div class="cds-panel p-6 hover:shadow-md transition-all relative group">
@@ -17,7 +30,7 @@
                 <span class="text-xs font-semibold text-primary/80 bg-primary/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ inv.investment_type }}</span>
             </div>
         </div>
-        <a href="{{ url_for('investments.edit_investment', id=inv.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-md hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
+        <a href="{{ url_for('investments.edit_investment', id=inv.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="Edit">
             <i data-lucide="pencil" class="w-4 h-4"></i>
         </a>
     </div>
@@ -56,7 +69,7 @@
                 <span class="text-xs font-semibold text-success/80 bg-success/10 px-2.5 py-1 rounded-lg inline-block mt-1.5">{{ entity.entity_type }} ({{ entity.ownership_percent }}%)</span>
             </div>
         </div>
-        <a href="{{ url_for('domain.edit_entity', id=entity.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-md hover:bg-surface-hover opacity-0 group-hover:opacity-100" title="Edit">
+        <a href="{{ url_for('domain.edit_entity', id=entity.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="Edit">
             <i data-lucide="pencil" class="w-4 h-4"></i>
         </a>
     </div>
@@ -77,29 +90,24 @@
 {% endmacro %}
 
 {% block content %}
-<div class="mb-8">
-    <h1 class="cds-page-title">Investments & Ownership</h1>
-    <p class="text-text-muted mt-2 text-base">Track investments, businesses, partnerships, shareholding and jobs</p>
-</div>
-
 <!-- Tab Navigation -->
 <div tabindex="0" class="cds-panel p-1.5 flex gap-1 mb-6 overflow-x-auto no-scrollbar">
-    <button onclick="showTab('all')" id="tab-all" class="tab-btn active transition-all px-6 py-2.5 font-medium rounded-md whitespace-nowrap bg-background text-text shadow-sm ring-1 ring-border">
+    <button onclick="showTab('all')" id="tab-all" class="cds-btn cds-btn-ghost tab-btn active whitespace-nowrap ring-1 ring-border">
         All
     </button>
-    <button onclick="showTab('investments')" id="tab-investments" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('investments')" id="tab-investments" class="cds-btn cds-btn-ghost tab-btn hover:text-text whitespace-nowrap">
         Investments
     </button>
-    <button onclick="showTab('businesses')" id="tab-businesses" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('businesses')" id="tab-businesses" class="cds-btn cds-btn-ghost tab-btn hover:text-text whitespace-nowrap">
         Businesses
     </button>
-    <button onclick="showTab('partnerships')" id="tab-partnerships" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('partnerships')" id="tab-partnerships" class="cds-btn cds-btn-ghost tab-btn hover:text-text whitespace-nowrap">
         Partnerships
     </button>
-    <button onclick="showTab('shareholding')" id="tab-shareholding" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('shareholding')" id="tab-shareholding" class="cds-btn cds-btn-ghost tab-btn hover:text-text whitespace-nowrap">
         Shareholding
     </button>
-    <button onclick="showTab('jobs')" id="tab-jobs" class="tab-btn transition-all px-6 py-2.5 font-medium text-text-muted rounded-md hover:text-text hover:bg-surface-hover whitespace-nowrap">
+    <button onclick="showTab('jobs')" id="tab-jobs" class="cds-btn cds-btn-ghost tab-btn hover:text-text whitespace-nowrap">
         Jobs
     </button>
 </div>
@@ -159,7 +167,7 @@
             <a href="{{ url_for('domain.global_finance') }}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface text-text border border-border font-medium rounded-md hover:bg-surface-hover transition-colors shadow-sm w-full sm:w-auto">
                 <i data-lucide="globe" class="w-4 h-4"></i> Global Finance
             </a>
-            <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md w-full sm:w-auto">
+            <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="cds-btn cds-btn-danger inline-flex items-center justify-center gap-2 w-full sm:w-auto">
                 <i data-lucide="plus" class="w-4 h-4"></i> Add Investment
             </button>
         </div>
@@ -182,7 +190,7 @@
         </div>
         <h3 class="text-lg font-bold text-text mb-2">No assets tracked yet</h3>
         <p class="text-text-muted mb-6">Start building your portfolio to track your wealth.</p>
-        <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md">
+        <button onclick="document.getElementById('addInvestmentModal').classList.remove('hidden')" class="cds-btn cds-btn-danger inline-flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i> Add Your First Asset
         </button>
     </div>
@@ -476,7 +484,7 @@
                         <h3 class="text-xl font-bold text-text m-0">New Investment</h3>
                     </div>
                 </div>
-                <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="text-text-muted hover:text-text bg-surface-hover rounded-full p-2 transition-colors">
+                <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="cds-btn cds-btn-ghost hover:text-text p-2">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -525,10 +533,10 @@
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 pt-6 mt-2">
-                    <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="inline-flex items-center justify-center px-6 py-3 bg-surface hover:bg-surface-hover text-text border border-border font-semibold rounded-md transition-colors shadow-sm w-full sm:w-1/3">
+                    <button type="button" onclick="document.getElementById('addInvestmentModal').classList.add('hidden')" class="cds-btn cds-btn-ghost inline-flex items-center justify-center w-full sm:w-1/3">
                         Cancel
                     </button>
-                    <button type="submit" class="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-content font-semibold rounded-md hover:bg-primary-hover hover:shadow-lg hover:-translate-y-0.5 transition-all w-full sm:w-2/3">
+                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center justify-center hover:-translate-y-0.5 w-full sm:w-2/3">
                         Save Investment
                     </button>
                 </div>

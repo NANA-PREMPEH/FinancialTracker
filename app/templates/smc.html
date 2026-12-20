@@ -1,28 +1,20 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header, empty_state %}
 
 {% block title %}SMC Contracts - Financial Tracker{% endblock %}
-{% block header_title %}SMC Contracts{% endblock %}
+{% block header_context %}Domain &middot; SMC Contracts{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('SMC Contracts', subtitle='Manage construction and service management contracts.') %}
+    <a href="{{ url_for('domain.construction_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="hard-hat" class="w-4 h-4"></i> Construction
+    </a>
+    <a href="{{ url_for('main.projects') }}" class="cds-btn cds-btn-ghost cds-btn-sm">
+        <i data-lucide="briefcase" class="w-4 h-4"></i> Projects
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">SMC Contracts</h1>
-        <p class="text-text-muted mt-1 text-sm">Manage construction and service management contracts.</p>
-    </div>
-    <div class="flex gap-3 w-full sm:w-auto">
-        <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> New Contract
-        </button>
-    </div>
-</div>
-
-<div class="cds-panel p-8 text-center">
-    <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
-        <i data-lucide="file-signature" class="w-8 h-8 text-text-muted"></i>
-    </div>
-    <h3 class="text-lg font-bold text-text mb-2">No SMC contracts found</h3>
-    <p class="text-text-muted max-w-sm mx-auto">Track large service contracts and payments efficiently from this portal.</p>
-</div>
+{{ empty_state('No SMC contracts found', 'Track large service contracts and milestone payments from your Projects and Trade documents workspace.', 'file-text', action_href=url_for('main.add_project'), action_label='Create Contract Project') }}
 {% endblock %}

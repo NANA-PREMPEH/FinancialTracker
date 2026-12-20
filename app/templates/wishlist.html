@@ -1,28 +1,29 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Wishlist - Financial Tracker{% endblock %}
-{% block header_title %}Wishlist{% endblock %}
+{% block header_context %}Workspace &middot; Wishlist{% endblock %}
+
+{% block page_header %}
+{% call page_header('Wishlist (To-Do)', subtitle='Track items you plan to purchase in the future and convert them into transactions.') %}
+    <a href="{{ url_for('goals.goals') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="target" class="w-4 h-4"></i> Goals
+    </a>
+    <button type="button" onclick="document.getElementById('addModal').classList.remove('hidden')" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Item
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h2 class="text-xl font-bold font-heading text-text m-0 flex items-center gap-2">
-                <i data-lucide="sparkles" class="w-6 h-6 text-primary"></i> Wishlist (To-Do)
-            </h2>
-            <p class="text-sm font-medium text-text-muted mt-1 mb-0">Track items you plan to purchase in the future.</p>
-        </div>
-        <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm text-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Add Item
-        </button>
-    </div>
+<div class="max-w-7xl mx-auto space-y-6">
 
     <!-- Add/Edit Modal -->
     <div id="addModal" class="hidden fixed inset-0 bg-background/80 z-[100] flex items-center justify-center p-4">
         <div class="cds-panel w-full max-w-lg shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-200">
             <div class="flex justify-between items-center p-6 border-b border-border bg-surface-active/30">
                 <h2 id="modalTitle" class="text-lg font-bold font-heading m-0 text-text">Add Wishlist Item</h2>
-                <button onclick="document.getElementById('addModal').classList.add('hidden')" class="text-text-muted hover:text-text transition-colors p-1 rounded-lg hover:bg-surface-hover">
+                <button onclick="document.getElementById('addModal').classList.add('hidden')" class="cds-btn cds-btn-ghost hover:text-text p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -64,10 +65,10 @@
                 </div>
 
                 <div class="pt-4 border-t border-border flex justify-end gap-3">
-                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="px-5 py-2.5 bg-surface-active border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-border">
+                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="cds-btn cds-btn-ghost focus:outline-none focus:ring-2 focus:ring-border">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm flex items-center gap-2">
+                    <button type="submit" class="cds-btn cds-btn-primary focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Item
                     </button>
                 </div>
@@ -119,7 +120,7 @@
                         <!-- Execute Button -->
                         <form action="{{ url_for('main.execute_wishlist_item', id=item.id) }}" method="POST" class="flex-1">
                             <button type="submit" onclick="return confirm('Execute this item? It will be moved to your daily expenses.')"
-                                class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-success text-white font-bold rounded-md hover:bg-success/90 transition-colors focus:outline-none focus:ring-2 focus:ring-success/50 shadow-sm text-sm">
+                                class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-success/50">
                                 <i data-lucide="check-circle-2" class="w-4 h-4"></i> Execute
                             </button>
                         </form>
@@ -133,14 +134,14 @@
                                 data-category="{{ item.category_id or '' }}"
                                 data-priority="{{ item.priority }}"
                                 data-notes="{{ item.notes or '' }}"
-                                class="inline-flex items-center justify-center p-2 bg-surface-active text-text border border-border rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50" title="Edit">
+                                class="cds-btn cds-btn-ghost inline-flex items-center justify-center p-2 focus:outline-none focus:ring-2 focus:ring-primary/50" title="Edit">
                                 <i data-lucide="edit-2" class="w-4 h-4"></i>
                             </button>
 
                             <!-- Delete Button -->
                             <form action="{{ url_for('main.delete_wishlist_item', id=item.id) }}" method="POST">
                                 <button type="submit" onclick="return confirm('Delete this item permanently?')"
-                                    class="inline-flex items-center justify-center p-2 bg-danger/10 text-danger border border-danger/20 rounded-md hover:bg-danger hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-danger/50" title="Delete">
+                                    class="cds-btn cds-btn-danger inline-flex items-center justify-center p-2 hover:text-white focus:outline-none focus:ring-2 focus:ring-danger/50" title="Delete">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </form>
@@ -157,7 +158,7 @@
             </div>
             <h3 class="text-xl font-bold text-text m-0 mb-2">Your wishlist is empty</h3>
             <p class="text-sm text-text-muted max-w-sm mx-auto mb-6">Add items you plan to buy in the future to keep track of your goals.</p>
-            <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+            <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="cds-btn cds-btn-danger inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/50">
                 <i data-lucide="plus" class="w-5 h-5"></i> Start a Wishlist
             </button>
         </div>

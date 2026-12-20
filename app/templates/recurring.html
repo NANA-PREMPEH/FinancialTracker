@@ -1,19 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Recurring Transactions - Financial Tracker{% endblock %}
-{% block header_title %}Recurring Transactions{% endblock %}
+{% block header_context %}Finance &middot; Recurring{% endblock %}
+
+{% block page_header %}
+{% call page_header('Recurring Transactions', subtitle='Set up automatic transactions to track regular subscriptions, bills, and salaries.') %}
+    <a href="{{ url_for('commitments.commitments_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="handshake" class="w-4 h-4"></i> Commitments
+    </a>
+    <a href="{{ url_for('main.add_recurring') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Recurring
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto space-y-8">
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h2 class="text-xl font-bold font-heading text-text m-0 mb-1">Automated Bills & Incomes</h2>
-            <p class="text-sm font-medium text-text-muted m-0">Set up automatic transactions to track regular subscriptions and salaries.</p>
-        </div>
-        <a href="{{ url_for('main.add_recurring') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
-            <i data-lucide="plus-circle" class="w-5 h-5"></i> Add Recurring
-        </a>
-    </div>
+<div class="max-w-6xl mx-auto space-y-6">
 
     {% if recurring %}
     <div class="space-y-4">
@@ -53,10 +56,10 @@
                 </div>
                 
                 <div class="flex gap-2 w-full sm:w-auto">
-                    <a href="{{ url_for('main.edit_recurring', id=trans.id) }}" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface-active/50 border border-border text-text font-bold rounded-lg hover:bg-surface-hover hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <a href="{{ url_for('main.edit_recurring', id=trans.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm flex-1 sm:flex-none">
                         <i data-lucide="edit-3" class="w-4 h-4"></i> Edit
                     </a>
-                    <button class="delete-recurring-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-danger/10 border border-danger/20 text-danger font-bold rounded-lg hover:bg-danger hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-danger/50" data-id="{{ trans.id }}" data-description="{{ trans.description }}">
+                    <button type="button" class="delete-recurring-btn cds-btn cds-btn-danger-ghost cds-btn-sm flex-1 sm:flex-none" data-id="{{ trans.id }}" data-description="{{ trans.description }}">
                         <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
                     </button>
                 </div>
@@ -71,7 +74,7 @@
         </div>
         <h3 class="text-xl font-bold text-text m-0 mb-2">No Recurring Transactions</h3>
         <p class="text-text-muted max-w-md mx-auto mb-6">Set up automated bills, subscriptions, or recurring income to stay on top of your budget.</p>
-        <a href="{{ url_for('main.add_recurring') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <a href="{{ url_for('main.add_recurring') }}" class="cds-btn cds-btn-primary cds-btn-sm">
             <i data-lucide="plus" class="w-5 h-5"></i> Add Recurring
         </a>
     </div>
@@ -89,10 +92,10 @@
             <p id="deleteRecurringMessage" class="text-text-muted mb-6"></p>
             
             <div class="flex gap-3 w-full">
-                <button onclick="hideDeleteRecurringDialog()" class="flex-1 px-5 py-3 font-semibold text-text bg-surface border border-border rounded-md hover:bg-surface-hover transition-colors">
+                <button onclick="hideDeleteRecurringDialog()" class="cds-btn cds-btn-danger flex-1">
                     Cancel
                 </button>
-                <button onclick="confirmDeleteRecurring()" class="flex-1 px-5 py-3 font-bold text-white bg-danger rounded-md hover:bg-danger/90 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-danger/50">
+                <button onclick="confirmDeleteRecurring()" class="cds-btn cds-btn-danger flex-1 focus:outline-none focus:ring-2 focus:ring-danger/50">
                     Yes, Delete
                 </button>
             </div>

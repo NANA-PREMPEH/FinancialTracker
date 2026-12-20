@@ -1,36 +1,33 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Security - Financial Tracker{% endblock %}
-{% block header_title %}Security{% endblock %}
+{% block header_context %}System &middot; Security Center{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Security Center', subtitle='Monitor account activity, manage sessions, and strengthen security.') %}
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </a>
+    <a href="{{ url_for('security.export_security_csv') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="space-y-6 max-w-6xl mx-auto">
 
-    <!-- Header -->
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h1 class="cds-page-title">
-                <i data-lucide="shield" class="w-6 h-6 text-primary"></i> Security Center
-            </h1>
-            <p class="text-sm text-text-muted m-0 mt-1">Monitor account activity, manage sessions, and strengthen security.</p>
-        </div>
-        <a href="{{ url_for('security.export_security_csv') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm shrink-0">
-            <i data-lucide="download" class="w-4 h-4"></i> Export CSV
-        </a>
-    </div>
-
     <!-- Tabs -->
-    <div class="cds-panel p-2 flex flex-wrap gap-2">
+    <nav class="cds-view-tabs" aria-label="Security views">
         {% set tabs = [('overview', 'Overview', 'shield'), ('sessions', 'Sessions', 'monitor'), ('alerts', 'Alerts', 'bell-ring'), ('events', 'Events', 'activity'), ('audit', 'Audit Log', 'file-clock')] %}
         {% for key, label, icon in tabs %}
-        <a href="{{ url_for('security.security_dashboard', tab=key) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold transition-colors {{ 'bg-background text-text border border-border' if tab == key else 'text-text-muted hover:text-text' }}">
+        <a href="{{ url_for('security.security_dashboard', tab=key) }}" {% if tab == key %}aria-current="page"{% endif %}>
             <i data-lucide="{{ icon }}" class="w-4 h-4"></i> {{ label }}
             {% if key == 'alerts' and suspicious %}<span class="w-2 h-2 rounded-full bg-danger inline-block"></span>{% endif %}
         </a>
         {% endfor %}
-    </div>
+    </nav>
 
     {% if tab == 'overview' %}
     <!-- Security Score + Stats -->
@@ -142,7 +139,7 @@
             <form method="POST" action="{{ url_for('auth.disable_2fa') }}" class="shrink-0"
                   onsubmit="return confirm('Disable 2FA? This reduces account security.');">
                 <input type="hidden" name="password" id="disable2faPassword">
-                <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 bg-danger/10 text-danger border border-danger/20 font-bold rounded-md hover:bg-danger hover:text-white transition-colors text-sm"
+                <button type="button" class="cds-btn cds-btn-danger inline-flex items-center gap-2 hover:text-white"
                     onclick="const pw=prompt('Enter password to disable 2FA:');if(pw){document.getElementById('disable2faPassword').value=pw;this.closest('form').submit();}">
                     <i data-lucide="shield-off" class="w-4 h-4"></i> Disable 2FA
                 </button>

@@ -1,21 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}AI Financial Insights - Financial Tracker{% endblock %}
-{% block header_title %}AI Financial Insights{% endblock %}
+{% block header_context %}Insights &middot; AI Analysis{% endblock %}
+
+{% block page_header %}
+{% call page_header('AI Financial Insights', subtitle='Intelligent analysis of your spending patterns, savings velocity, and financial health.') %}
+    <a href="{{ url_for('advanced.ml_training') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="brain-circuit" class="w-4 h-4"></i> ML Training
+    </a>
+    <button type="button" onclick="window.location.reload()" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Analysis
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    <div class="cds-tile-gemini flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h2 class="text-xl font-bold font-heading text-text m-0 mb-1 flex items-center gap-2">
-                <i data-lucide="brain" class="w-6 h-6 text-primary"></i> Smart Insights
-            </h2>
-            <p class="text-sm font-medium text-text-muted m-0">Intelligent analysis of your spending patterns and financial health.</p>
-        </div>
-        <button onclick="window.location.reload()" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm text-sm">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Analysis
-        </button>
-    </div>
+<div class="max-w-7xl mx-auto space-y-6">
 
     <!-- Summary Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -292,7 +293,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-text m-0 mb-2">Analyzing Your Data</h3>
                 <p class="text-sm text-text-muted max-w-sm mx-auto mb-6">We're still gathering enough data to generate meaningful insights. Add more transactions to unlock personalized financial advice.</p>
-                <a href="{{ url_for('main.add_expense') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <a href="{{ url_for('main.add_expense') }}" class="cds-btn cds-btn-primary cds-btn-sm">
                     <i data-lucide="plus" class="w-5 h-5"></i> Add Transaction
                 </a>
             </div>

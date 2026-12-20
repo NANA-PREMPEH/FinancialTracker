@@ -6,6 +6,9 @@ Run: python scripts/verify_finance_ui.py
 from datetime import datetime, timedelta
 from pathlib import Path
 import argparse
+import base64
+import hashlib
+from tempfile import TemporaryDirectory
 import json
 import sys
 from flask import render_template
@@ -22,7 +25,9 @@ from app.models import (
 )
 from app.finance_trade import issue_document
 from test_finance_scopes import _seed
-from werkzeug.serving import make_server
+from werkzeug.serving import make_server, make_ssl_devcert
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
 from playwright.sync_api import sync_playwright
 
 
@@ -57,6 +62,18 @@ def verify_theme(page, origin, theme):
 
 def verify_interactions(page, origin, theme):
     page.goto(origin, wait_until='domcontentloaded')
+    mobile_menu = page.get_by_role('button', name='Open full navigation menu')
+    if mobile_menu.is_visible():
+        mobile_menu.click()
+    nav_filter = page.locator('#sidebarNavFilter')
+    nav_filter.fill('pension')
+    assert page.locator('#sidebar .cds-nav-link:visible').count() == 1
+    nav_filter.fill('no matching destination')
+    assert page.locator('#sidebarNavEmpty').is_visible()
+    page.locator('#sidebarNavClear').click()
+    assert not page.locator('#sidebarNavEmpty').is_visible()
+    if mobile_menu.is_visible():
+        page.locator('#sidebarToggle').click()
     page.keyboard.press('Control+k')
     assert page.locator('#commandSearchModal').is_visible()
     page.locator('#commandSearchInput').fill('Wallets')
@@ -217,6 +234,8 @@ def main():
                         help='Run axe-core WCAG A/AA checks using a local axe.min.js')
     parser.add_argument('--states-only', action='store_true', help='Check conditional views and dialogs')
     parser.add_argument('--path', action='append', help='Recheck a particular route in all four configurations')
+    parser.add_argument('--https', action=argparse.BooleanOptionalAction, default=True,
+                        help='Serve the fixture over HTTPS with an ephemeral local certificate (default)')
     args = parser.parse_args()
     app=create_app(TestingConfig)
     app.config['SECRET_KEY']='isolated-ui-verification'
@@ -284,10 +303,23 @@ def main():
         session['_user_id']=str(uid)
         session['_fresh']=True
     cookie=client.get_cookie('session').value
-    server=make_server('127.0.0.1',0,app)
+    # Pin only this fixture's ephemeral certificate in the isolated test browser.
+    certificate_dir = TemporaryDirectory()
+    tls = None
+    chrome_args = []
+    if args.https:
+        tls = make_ssl_devcert(str(Path(certificate_dir.name) / 'fixture'), host='localhost')
+        certificate = x509.load_pem_x509_certificate(Path(tls[0]).read_bytes())
+        public_key = certificate.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        pin = base64.b64encode(hashlib.sha256(public_key).digest()).decode('ascii')
+        chrome_args.append('--ignore-certificate-errors-spki-list=' + pin)
+    server=make_server('127.0.0.1',0,app,ssl_context=tls)
     thread=Thread(target=server.serve_forever,daemon=True)
     thread.start()
-    origin=f'http://127.0.0.1:{server.server_port}'
+    scheme = 'https' if args.https else 'http'
+    origin=f'{scheme}://127.0.0.1:{server.server_port}'
     paths=['/analytics','/finance/reports','/finance/planning','/finance/forecast','/finance/debt-plan','/finance/insights','/finance/projects','/finance/funding','/finance/documents','/finance/documents?kind=bill',f'/finance/documents/{document_id}','/finance/basis-report','/finance/reconciliation','/finance/review','/finance/monthly-close','/finance/rule-review','/finance/findings','/finance/currency','/finance/household','/analytics/drilldown?format=html']
     paths.extend(['/', '/transactions', '/wallets', '/budgets', '/settings'])
     paths.extend(detail_paths)
@@ -296,7 +328,7 @@ def main():
     results=[]
     try:
         with sync_playwright() as playwright:
-            browser=playwright.chromium.launch(channel='chrome', headless=True)
+            browser=playwright.chromium.launch(channel='chrome', headless=True, args=chrome_args)
             for theme in ('light', 'dark'):
                 for name,width,height in [('desktop',1440,1000),('mobile',390,844)]:
                     context=browser.new_context(color_scheme=theme, viewport={'width':width,'height':height})
@@ -324,12 +356,17 @@ def main():
                         existing = {urlsplit(path).path for path in paths}
                         paths[-len(public_paths):] = [path for path in dict.fromkeys(destinations)
                                       if urlsplit(path).path not in existing] + public_paths
+                    browser_errors = []
+                    page.on('pageerror', lambda error: browser_errors.append(str(error)))
+                    page.on('console', lambda message: browser_errors.append(message.text) if message.type == 'error' else None)
                     for index,path in enumerate(args.path or paths):
+                        browser_errors.clear()
                         if path in public_paths:
                             context.clear_cookies()
                         response=page.goto(origin+path,wait_until='domcontentloaded',timeout=45000)
                         page.wait_for_timeout(250)
                         check=page.evaluate('''() => ({title:document.title, h1:document.querySelectorAll('h1').length===1, overflow:document.documentElement.scrollWidth>innerWidth, unnamedFields:[...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>!e.getAttribute('aria-label')&&!e.getAttribute('aria-labelledby')&&!(e.id&&document.querySelector('label[for="'+e.id+'"]'))).map(e=>e.name||e.id)})''')
+                        check['browser_errors'] = list(browser_errors)
                         check['active_theme'] = page.locator('html').get_attribute('data-theme')
                         if check['overflow']:
                             check['overflow_elements'] = page.evaluate('''() => [...document.querySelectorAll('main *')].filter(el => el.getBoundingClientRect().right > innerWidth && !el.closest('.cds-table-wrap,.overflow-x-auto')).slice(0, 6).map(el => el.tagName + '.' + el.className)''')
@@ -349,6 +386,8 @@ def main():
             browser.close()
     finally:
         server.shutdown()
+        server.server_close()
+        certificate_dir.cleanup()
     if args.states_only:
         (output/'conditional-checks.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
         failures = [row for row in results if row['overflow'] or row['violations'] or row['missing_focus']]
@@ -360,7 +399,7 @@ def main():
         return
     report_name = 'selected-checks.json' if args.path else ('accessibility-checks.json' if args.axe else 'browser-checks.json')
     (output/report_name).write_text(json.dumps(results,indent=2),encoding='utf-8')
-    failures=[row for row in results if row['status']!=200 or row['theme']!=row['active_theme'] or not row['h1'] or row['overflow'] or row['unnamedFields'] or not row['keyboard_focus'] or not row['main_landmark'] or row.get('violations') or row['missing_focus']]
+    failures=[row for row in results if row['browser_errors'] or row['status']!=200 or row['theme']!=row['active_theme'] or not row['h1'] or row['overflow'] or row['unnamedFields'] or not row['keyboard_focus'] or not row['main_landmark'] or row.get('violations') or row['missing_focus']]
     print(json.dumps({'pages_checked':len(results),'failures':failures,'evidence':str(output)},indent=2))
     if failures:
         raise SystemExit(1)

@@ -75,9 +75,9 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm px-2" title="View activity" aria-label="View activity for {{ wallet.name }}"><i data-lucide="receipt-text" class="w-3.5 h-3.5"></i></a>
+                            <a href="{{ url_for('main.wallet_activity', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="View activity" aria-label="View activity for {{ wallet.name }}"><i data-lucide="receipt-text" class="w-3.5 h-3.5"></i></a>
                             <button type="button" class="share-wallet-btn cds-btn cds-btn-ghost cds-btn-sm px-2" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Share wallet" aria-label="Share {{ wallet.name }}"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>
-                            <a href="{{ url_for('main.edit_wallet', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm px-2" title="Edit wallet" aria-label="Edit {{ wallet.name }}"><i data-lucide="pencil-line" class="w-3.5 h-3.5"></i></a>
+                            <a href="{{ url_for('main.edit_wallet', id=wallet.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="Edit wallet" aria-label="Edit {{ wallet.name }}"><i data-lucide="pencil-line" class="w-3.5 h-3.5"></i></a>
                             <button type="button" class="delete-wallet-btn cds-btn cds-btn-ghost cds-btn-sm px-2 text-[var(--cds-support-error-text)]" data-id="{{ wallet.id }}" data-name="{{ wallet.name }}" title="Delete wallet" aria-label="Delete {{ wallet.name }}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
@@ -195,7 +195,7 @@
                 <h2 class="text-base font-semibold m-0">Move funds between your wallets</h2>
                 <p class="text-xs text-[var(--cds-text-helper)] mt-0.5 mb-0">Only your personal wallets appear here.</p>
             </div>
-            <button type="button" data-close-transfer class="modal-close" aria-label="Close">&times;</button>
+            <button type="button" data-close-transfer class="cds-btn cds-btn-ghost modal-close" aria-label="Close">&times;</button>
         </div>
         <form id="transferForm" action="{{ url_for('main.transfer_funds') }}" method="POST" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -276,7 +276,7 @@
     <div class="modal-content max-w-md" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h2 class="text-base font-semibold m-0">Delete wallet</h2>
-            <button type="button" data-close-delete class="modal-close" aria-label="Close">&times;</button>
+            <button type="button" data-close-delete class="cds-btn cds-btn-danger modal-close" aria-label="Close">&times;</button>
         </div>
         <p class="text-xs text-[var(--cds-text-secondary)] mb-5">You are about to delete <strong id="deleteWalletName"></strong>. This cannot be undone, and wallets with existing transactions cannot be removed.</p>
         <form id="deleteWalletForm" method="POST" class="flex justify-end gap-2">
@@ -294,7 +294,7 @@
                 <h2 class="text-base font-semibold m-0">Share wallet</h2>
                 <p class="text-xs text-[var(--cds-text-helper)] mt-0.5 mb-0">Sharing <strong id="shareWalletName"></strong></p>
             </div>
-            <button type="button" data-close-share class="modal-close" aria-label="Close">&times;</button>
+            <button type="button" data-close-share class="cds-btn cds-btn-ghost modal-close" aria-label="Close">&times;</button>
         </div>
         <form id="shareWalletForm" method="POST" class="space-y-4">
             <input type="hidden" name="next" value="{{ url_for('main.wallets') }}">

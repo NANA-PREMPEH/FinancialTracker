@@ -1,27 +1,24 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Push Notifications - Financial Tracker{% endblock %}
-{% block header_title %}Push Notifications{% endblock %}
+{% block header_context %}Alerts &middot; Push Notifications{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Push Notifications', subtitle='Manage which events trigger browser push and in-app notifications.') %}
+    <a href="{{ url_for('notifications.notifications_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Notifications
+    </a>
+    <form method="POST" action="{{ url_for('push.test_push') }}" class="inline">
+        <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i> Send Test
+        </button>
+    </form>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-8">
-
-    <!-- Header -->
-    <div class="cds-panel p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h1 class="cds-page-title">Push Notifications</h1>
-            <p class="text-text-muted mt-1 text-sm">Manage which events trigger push and in-app notifications.</p>
-        </div>
-        <div class="flex items-center gap-2">
-            <form method="POST" action="{{ url_for('push.test_push') }}">
-                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
-                    <i data-lucide="bell-ring" class="w-4 h-4"></i> Send Test
-                </button>
-            </form>
-        </div>
-    </div>
+<div class="max-w-4xl mx-auto space-y-6">
 
     <!-- Status Card -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -52,7 +49,7 @@
             <div>
                 <h3 class="text-sm font-bold text-text m-0 mb-1">Push Notifications Not Enabled</h3>
                 <p class="text-xs text-text-muted m-0 mb-3">Your browser hasn't registered for push notifications yet. You'll still receive in-app notifications, but push alerts require browser permission.</p>
-                <button onclick="requestPushPermission()" class="inline-flex items-center gap-2 px-4 py-2 bg-warning text-white font-bold rounded-md hover:bg-warning/90 transition-colors text-sm">
+                <button onclick="requestPushPermission()" class="cds-btn cds-btn-ghost inline-flex items-center gap-2">
                     <i data-lucide="bell-plus" class="w-4 h-4"></i> Enable Push Notifications
                 </button>
             </div>
@@ -90,7 +87,7 @@
                 {% endfor %}
 
                 <div class="pt-4 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
+                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Preferences
                     </button>
                 </div>
@@ -112,7 +109,7 @@
             </div>
             {% if recent_notifs %}
             <form method="POST" action="{{ url_for('push.clear_notifications') }}">
-                <button type="submit" class="inline-flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-md text-xs font-bold text-text-muted hover:bg-surface-hover transition-colors">
+                <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-2">
                     <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Mark All Read
                 </button>
             </form>

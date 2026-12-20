@@ -1,20 +1,21 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Global Finance - Financial Tracker{% endblock %}
-{% block header_title %}Global Finance{% endblock %}
+{% block header_context %}Domain &middot; Global Finance{% endblock %}
 
-{% block page_header %}{% endblock %}
-
-{% block content %}
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">Global Finance Entities</h1>
-        <p class="text-text-muted mt-1 text-sm">Monitor international investments and foreign currency accounts.</p>
-    </div>
-    <button onclick="document.getElementById('addEntityModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+{% block page_header %}
+{% call page_header('Global Finance Entities', subtitle='Monitor international investments, foreign currency accounts, and overseas holdings.') %}
+    <a href="{{ url_for('currency_finance.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="coins" class="w-4 h-4"></i> Currency Effects
+    </a>
+    <button type="button" onclick="document.getElementById('addEntityModal').showModal()" class="cds-btn cds-btn-primary cds-btn-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> Add Entity
     </button>
-</div>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
 
 {% if entities %}
 <!-- Summary Cards -->
@@ -91,7 +92,7 @@
                     <td class="p-4 text-text-muted">{{ entity.currency or 'USD' }}</td>
                     <td class="p-4 text-right">
                         <form method="POST" action="{{ url_for('domain.delete_entity', id=entity.id) }}" onsubmit="return confirm('Delete this entity?')">
-                            <button type="submit" class="p-2 hover:bg-error/10 rounded-lg transition-colors" title="Delete">
+                            <button type="submit" class="cds-btn cds-btn-danger p-2" title="Delete">
                                 <i data-lucide="Trash2" class="w-4 h-4 text-error"></i>
                             </button>
                         </form>
@@ -158,11 +159,11 @@
                 <textarea aria-label="Notes" name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
-                <button type="button" class="btn btn-ghost" onclick="document.getElementById('addEntityModal').close()">Cancel</button>
-                <button type="submit" class="btn btn-primary">Add Entity</button>
+                <button type="button" class="cds-btn cds-btn-ghost btn btn-ghost" onclick="document.getElementById('addEntityModal').close()">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary">Add Entity</button>
             </div>
         </form>
     </div>
-    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    <form method="dialog" class="modal-backdrop"><button class="cds-btn cds-btn-ghost">close</button></form>
 </dialog>
 {% endblock %}

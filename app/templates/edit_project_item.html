@@ -1,21 +1,19 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Edit Item - {{ project.name }} - Financial Tracker{% endblock %}
+{% block header_context %}Projects &middot; Edit Item{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Modify Project Item', subtitle='Updating item for project: ' ~ project.name) %}
+    <a href="{{ url_for('main.project_details', id=project.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Details
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-8">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
-        <div>
-            <h1 class="cds-page-title">Modify Item</h1>
-            <p class="text-text-muted mt-2 font-medium">Updating item for project: <span class="text-text font-black">"{{ project.name }}"</span></p>
-        </div>
-        <a href="{{ url_for('main.project_details', id=project.id) }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface border border-border text-text font-black rounded-md hover:bg-surface transition-all active:scale-95 shadow-sm">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i> Back to Details
-        </a>
-    </div>
+<div class="max-w-4xl mx-auto space-y-6">
 
     <!-- Form container -->
     <div class="bg-surface rounded-md border border-border shadow-sm relative overflow-hidden">
@@ -75,7 +73,7 @@
 
             <!-- Submit Buttons -->
             <div class="flex flex-col sm:flex-row gap-4 pt-8 border-t border-white/5 mx-[-10px] px-[10px]">
-                <button type="submit" class="flex-1 inline-flex items-center justify-center gap-3 px-10 py-5 bg-primary text-primary-content font-black rounded-md hover:scale-[1.02] active:scale-95 transition-all shadow-xl hover:shadow-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/50 text-lg uppercase tracking-widest">
+                <button type="submit" class="cds-btn cds-btn-primary flex-1 inline-flex items-center justify-center gap-3 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-primary/50 text-lg uppercase tracking-widest">
                     <i data-lucide="save" class="w-6 h-6"></i> Save Item Changes
                 </button>
             </div>

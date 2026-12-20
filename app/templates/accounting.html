@@ -1,23 +1,39 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Accounting - Financial Tracker{% endblock %}
 {% block header_title %}Accounting overview{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Accounting', 'Chart of Accounts, Journal Entries, and Trial Balance.') %}
+    <a class="cds-btn cds-btn-secondary" href="{{ url_for('trade.basis_report') }}">Basis report</a>
+    <a class="cds-btn cds-btn-secondary" href="{{ url_for('finance_controls.monthly_close') }}">Monthly close</a>
+    <a class="cds-btn cds-btn-secondary" href="{{ url_for('rule_review.overview') }}">Rule review</a>
+    <a class="cds-btn cds-btn-secondary" href="{{ url_for('finance_reports.centre') }}">Financial reports</a>
+    <a class="cds-btn cds-btn-secondary" href="#trial-balance">Trial balance</a>
+    <a class="cds-btn cds-btn-secondary" href="{{ url_for('main.export_csv') }}">Export transactions (CSV)</a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">Accounting</h1>
-        <p class="text-text-muted mt-1 text-sm">Chart of Accounts, Journal Entries, and Trial Balance.</p>
-    </div>
-</div>
 
-<div class="cds-panel p-8 text-center">
-    <div class="w-16 h-16 bg-surface-active rounded-full flex items-center justify-center mx-auto mb-4 border border-border">
-        <i data-lucide="book-open" class="w-8 h-8 text-text-muted"></i>
+<section id="trial-balance" class="cds-panel p-5">
+    <h2>Trial balance</h2>
+    {% if accounts %}
+    <div class="cds-table-wrap">
+        <table class="cds-table">
+            <thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead>
+            <tbody>
+            {% for account in accounts %}
+            <tr><th scope="row">{{ account.code }} ? {{ account.name }}</th>
+                <td>{{ '%.2f'|format([account.balance, 0]|max) }}</td>
+                <td>{{ '%.2f'|format([-account.balance, 0]|max) }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
-    <h3 class="text-lg font-bold text-text mb-2">Accounting Center</h3>
-    <p class="text-text-muted max-w-sm mx-auto">Double-entry bookkeeping concepts are supported here. Setup your chart of accounts to begin.</p>
-</div>
+    {% else %}
+    <p>Your trial balance will appear here once you have accounts.</p>
+    {% endif %}
+</section>
 {% endblock %}

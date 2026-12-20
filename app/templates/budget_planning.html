@@ -103,7 +103,7 @@
     <div class="modal-content max-w-md" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h2 class="text-base font-semibold m-0">Add Budget Period</h2>
-            <button type="button" onclick="hideAddPeriodModal()" class="modal-close" aria-label="Close">&times;</button>
+            <button type="button" onclick="hideAddPeriodModal()" class="cds-btn cds-btn-ghost modal-close" aria-label="Close">&times;</button>
         </div>
         <form method="POST" action="{{ url_for('budget_planning.add_period') }}" class="space-y-4">
             <div><label class="cds-label">Period Name <input aria-label="Period Name" type="text" name="name" required placeholder="e.g., January 2026" class="cds-input"></label></div>

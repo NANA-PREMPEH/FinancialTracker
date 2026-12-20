@@ -1,20 +1,21 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Construction Works - Financial Tracker{% endblock %}
-{% block header_title %}Construction Works{% endblock %}
+{% block header_context %}Domain &middot; Construction{% endblock %}
 
-{% block page_header %}{% endblock %}
-
-{% block content %}
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">Construction Works</h1>
-        <p class="text-text-muted mt-1 text-sm">Manage construction projects, budgets, and vendors.</p>
-    </div>
-    <button onclick="document.getElementById('addProjectModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+{% block page_header %}
+{% call page_header('Construction Works', subtitle='Manage construction projects, budgets, and vendors.') %}
+    <a href="{{ url_for('domain.smc_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="file-text" class="w-4 h-4"></i> SMC Contracts
+    </a>
+    <button type="button" onclick="document.getElementById('addProjectModal').showModal()" class="cds-btn cds-btn-primary cds-btn-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> New Project
     </button>
-</div>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
 
 {% if works %}
 <!-- Summary Cards -->
@@ -104,7 +105,7 @@
         </div>
         <div class="px-5 py-3 bg-surface-active/50 flex items-center justify-end gap-2">
             <form method="POST" action="{{ url_for('domain.delete_construction', id=work.id) }}" onsubmit="return confirm('Delete this project?')">
-                <button type="submit" class="p-2 hover:bg-error/10 rounded-lg transition-colors" title="Delete">
+                <button type="submit" class="cds-btn cds-btn-danger p-2" title="Delete">
                     <i data-lucide="Trash2" class="w-4 h-4 text-error"></i>
                 </button>
             </form>
@@ -159,11 +160,11 @@
                 <textarea aria-label="Description" name="description" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
-                <button type="button" class="btn btn-ghost" onclick="document.getElementById('addProjectModal').close()">Cancel</button>
-                <button type="submit" class="btn btn-primary">Add Project</button>
+                <button type="button" class="cds-btn cds-btn-ghost btn btn-ghost" onclick="document.getElementById('addProjectModal').close()">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary">Add Project</button>
             </div>
         </form>
     </div>
-    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    <form method="dialog" class="modal-backdrop"><button class="cds-btn cds-btn-ghost">close</button></form>
 </dialog>
 {% endblock %}

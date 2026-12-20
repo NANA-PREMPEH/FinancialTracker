@@ -7,9 +7,9 @@
 {% block page_header %}
 {% call page_header('Analytics & Insights', subtitle='Visual breakdown of your financial health and spending patterns. All live analytics amounts on this page are shown in GHS equivalent after conversion.', badge=active_scope|title) %}
     <div class="inline-flex border border-[var(--cds-border-subtle)] rounded-sm overflow-hidden bg-[var(--cds-layer-01)]">
-        <a href="{{ url_for('main.export_csv', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)]">CSV</a>
-        <a href="{{ url_for('main.export_excel', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)]">Excel</a>
-        <a href="{{ url_for('main.export_pdf', scope=active_scope, project_id=selected_project_id) }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)]">PDF</a>
+        <a href="{{ url_for('main.export_csv', scope=active_scope, project_id=selected_project_id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">CSV</a>
+        <a href="{{ url_for('main.export_excel', scope=active_scope, project_id=selected_project_id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">Excel</a>
+        <a href="{{ url_for('main.export_pdf', scope=active_scope, project_id=selected_project_id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">PDF</a>
     </div>
     <a href="{{ url_for('finance_controls.review') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Classifications &amp; Periods</a>
     <a href="{{ url_for('planning.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Cash Planning</a>

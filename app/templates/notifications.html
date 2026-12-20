@@ -3,33 +3,24 @@
 {% block title %}Notifications - Financial Tracker{% endblock %}
 {% block header_title %}Notifications{% endblock %}
 
+{% from "_components/layout.html" import page_header %}
+{% block page_header %}
+{% call page_header('Notifications', 'Stay updated on your financial activity and alerts.', badge=(unread_count|string ~ ' new') if unread_count else '') %}
+    {% if unread_count > 0 %}
+    <form method="POST" action="{{ url_for('notifications.mark_all_read') }}" class="m-0">
+        <button type="submit" class="cds-btn cds-btn-secondary">
+            <i data-lucide="check-check" class="w-4 h-4 text-success"></i> Mark All Read
+        </button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('notifications.preferences') }}" class="cds-btn cds-btn-secondary">
+        <i data-lucide="settings" class="w-4 h-4"></i> Preferences
+    </a>
+{% endcall %}
+{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h2 class="text-xl font-bold font-heading text-text m-0 mb-1 flex items-center gap-2">
-                <i data-lucide="bell" class="w-6 h-6 text-primary"></i> Notifications
-                {% if unread_count > 0 %}
-                    <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-primary rounded-full">{{ unread_count }} new</span>
-                {% endif %}
-            </h2>
-            <p class="text-sm font-medium text-text-muted m-0">Stay updated on your financial activity and alerts.</p>
-        </div>
-        
-        <div class="flex items-center gap-3 shrink-0">
-            {% if unread_count > 0 %}
-            <form method="POST" action="{{ url_for('notifications.mark_all_read') }}" class="m-0">
-                <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface-active border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-border shadow-sm text-sm h-10">
-                    <i data-lucide="check-check" class="w-4 h-4 text-success"></i> Mark All Read
-                </button>
-            </form>
-            {% endif %}
-            <a href="{{ url_for('notifications.preferences') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 shadow-sm text-sm h-10">
-                <i data-lucide="settings" class="w-4 h-4"></i> Preferences
-            </a>
-        </div>
-    </div>
-
     {% if notifications %}
     <div class="space-y-3">
         {% for n in notifications %}
@@ -69,14 +60,14 @@
                     <div class="flex items-center gap-3">
                         {% if not n.is_read %}
                         <form method="POST" action="{{ url_for('notifications.mark_read', id=n.id) }}" class="m-0">
-                            <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-hover transition-colors focus:outline-none">
+                            <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-1.5 hover:text-primary-hover focus:outline-none">
                                 <i data-lucide="check" class="w-3.5 h-3.5"></i> Mark as read
                             </button>
                         </form>
                         {% endif %}
                         
                         <form method="POST" action="{{ url_for('notifications.delete_notification', id=n.id) }}" class="m-0" onsubmit="return confirm('Delete this notification?');">
-                            <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-danger transition-colors focus:outline-none">
+                            <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-1.5 hover:text-danger focus:outline-none">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
                             </button>
                         </form>

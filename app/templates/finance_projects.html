@@ -41,7 +41,7 @@
                 <details class="mt-1">
                     <summary class="cursor-pointer text-[var(--cds-interactive-text)]">Contributing transactions</summary>
                     <div class="mt-1 space-y-1">
-                        {% for t in b.transactions %}<p class="m-0"><a class="underline" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
+                        {% for t in b.transactions %}<p class="m-0"><a class="cds-btn cds-btn-ghost cds-btn-sm" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
                     </div>
                 </details>
             </div>

@@ -233,7 +233,7 @@ function updateLockUI(lockedDate) {
         if (lockContainer) {
             lockContainer.style.display = 'inline-flex';
             lockContainer.className = 'cds-tag cds-tag-blue';
-            lockContainer.innerHTML = `<i data-lucide="lock" class="w-3 h-3"></i> ${lockedDate} <button type="button" class="ml-1" aria-label="Unlock date" onclick="clearDateLock()"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+            lockContainer.innerHTML = `<i data-lucide="lock" class="w-3 h-3"></i> ${lockedDate} <button type="button" class="cds-btn cds-btn-ghost ml-1" aria-label="Unlock date" onclick="clearDateLock()"><i data-lucide="x" class="w-3 h-3"></i></button>`;
             if (window.lucide) lucide.createIcons();
         }
         if (lockBtn) lockBtn.style.display = 'none';

@@ -1,21 +1,23 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Notification Preferences - Financial Tracker{% endblock %}
-{% block header_title %}Notification Preferences{% endblock %}
+{% block header_context %}Alerts &middot; Preferences{% endblock %}
+
+{% block page_header %}
+{% call page_header('Notification Preferences', subtitle='Choose which in-app notifications you want to receive.') %}
+    <a href="{{ url_for('notifications.notifications_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Notifications
+    </a>
+    <a href="{{ url_for('push.push_preferences') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="smartphone" class="w-4 h-4"></i> Push Alerts
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto">
     <div class="cds-panel overflow-hidden text-text">
-        <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                <i data-lucide="bell-ring" class="w-6 h-6"></i>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold font-heading m-0 mb-1">Notification Preferences</h2>
-                <p class="text-sm font-medium text-text-muted m-0">Choose which notifications you want to receive</p>
-            </div>
-        </div>
-
         <div class="p-6">
             <form method="POST" action="{{ url_for('notifications.preferences') }}" class="flex flex-col h-full">
                 <div class="space-y-3 mb-8">
@@ -35,10 +37,10 @@
                 </div>
 
                 <div class="pt-6 border-t border-border flex flex-col sm:flex-row gap-3">
-                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
-                        <i data-lucide="save" class="w-5 h-5"></i> Save Preferences
+                    <button type="submit" class="cds-btn cds-btn-primary flex-1">
+                        <i data-lucide="save" class="w-4 h-4"></i> Save Preferences
                     </button>
-                    <a href="{{ url_for('notifications.notifications_list') }}" class="inline-flex items-center justify-center px-6 py-3 bg-surface border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-border">
+                    <a href="{{ url_for('notifications.notifications_list') }}" class="cds-btn cds-btn-secondary">
                         Cancel
                     </a>
                 </div>

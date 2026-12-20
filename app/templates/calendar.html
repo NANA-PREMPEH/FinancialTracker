@@ -89,7 +89,7 @@
     <div class="modal-content max-w-lg" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h2 class="text-base font-semibold m-0">Add Calendar Event</h2>
-            <button type="button" onclick="closeEventModal()" class="modal-close" aria-label="Close">&times;</button>
+            <button type="button" onclick="closeEventModal()" class="cds-btn cds-btn-ghost modal-close" aria-label="Close">&times;</button>
         </div>
         <form method="POST" action="{{ url_for('calendar.add_event') }}" class="space-y-4">
             <div>

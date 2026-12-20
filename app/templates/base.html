@@ -1,7 +1,8 @@
-{% from "_components/layout.html" import notification, breadcrumb %}
+{% from "_components/layout.html" import notification, breadcrumb, page_header as render_page_header %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Financial Tracker{% endblock %}</title>
@@ -45,9 +46,9 @@
             </div>
 
             <div class="cds-header-actions">
-                <a href="{{ url_for('main.add_expense') }}" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 mr-1 text-xs font-medium rounded-sm bg-[var(--cds-interactive)] text-[var(--cds-text-on-color)] hover:bg-[var(--cds-interactive-hover)] transition-colors">
+                <a href="{{ url_for('main.add_expense') }}" class="cds-header-cta hidden md:inline-flex" aria-label="Add new transaction">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Transaction</span>
+                    <span>New Transaction</span>
                 </a>
                 <button id="searchToggle" type="button" onclick="openCommandSearch()" aria-label="Search pages and records (Ctrl+K)" title="Search pages and records (Ctrl+K)" class="cds-header-icon-btn">
                     <i data-lucide="search" class="w-4 h-4"></i>
@@ -87,29 +88,42 @@
 
         <!-- Carbon SideNav Rail (256px) -->
         <aside class="cds-sidenav" id="sidebar" aria-label="Primary Navigation">
+            <div class="cds-sidenav-search">
+                <div class="cds-sidenav-search-box">
+                    <i data-lucide="search" class="cds-sidenav-search-icon" aria-hidden="true"></i>
+                    <input type="search" id="sidebarNavFilter" class="cds-sidenav-search-input" placeholder="Filter pages..." aria-label="Filter navigation pages" autocomplete="off">
+                    <button type="button" id="sidebarNavClear" class="cds-sidenav-search-clear hidden" aria-label="Clear navigation filter">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
             <nav class="cds-sidenav-scroll">
-                {% set core_endpoints = ['main.dashboard', 'main.all_expenses', 'main.add_expense', 'main.edit_expense'] %}
-                {% set core_blueprints = ['calendar', 'notifications'] %}
                 <div class="cds-nav-group" data-nav-group="core">
                     <button type="button" class="cds-nav-group-btn" aria-expanded="true" onclick="toggleNavGroup(this)">
                         <span>Core</span>
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.dashboard') }}" class="cds-nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                        <a href="{{ url_for('main.dashboard') }}" class="cds-nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"{% if request.endpoint == 'main.dashboard' %} aria-current="page"{% endif %}>
                             <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
                         </a>
-                        <a href="{{ url_for('main.all_expenses') }}" class="cds-nav-link {% if request.endpoint == 'main.all_expenses' %}active{% endif %}">
+                        <a href="{{ url_for('main.all_expenses') }}" class="cds-nav-link {% if request.endpoint in ['main.all_expenses', 'main.edit_expense'] %}active{% endif %}"{% if request.endpoint == 'main.all_expenses' %} aria-current="page"{% endif %}>
                             <i data-lucide="list"></i><span>Transactions</span>
                         </a>
-                        <a href="{{ url_for('main.add_expense') }}" class="cds-nav-link {% if request.endpoint == 'main.add_expense' %}active{% endif %}">
+                        <a href="{{ url_for('main.add_expense') }}" class="cds-nav-link {% if request.endpoint == 'main.add_expense' %}active{% endif %}"{% if request.endpoint == 'main.add_expense' %} aria-current="page"{% endif %}>
                             <i data-lucide="plus-circle"></i><span>Add Transaction</span>
                         </a>
-                        <a href="{{ url_for('calendar.calendar_view') }}" class="cds-nav-link {% if request.blueprint == 'calendar' %}active{% endif %}">
+                        <a href="{{ url_for('calendar.calendar_view') }}" class="cds-nav-link {% if request.blueprint == 'calendar' %}active{% endif %}"{% if request.blueprint == 'calendar' %} aria-current="page"{% endif %}>
                             <i data-lucide="calendar"></i><span>Calendar</span>
                         </a>
-                        <a href="{{ url_for('notifications.notifications_list') }}" class="cds-nav-link {% if request.blueprint == 'notifications' %}active{% endif %}">
+                        <a href="{{ url_for('notifications.notifications_list') }}" class="cds-nav-link {% if request.endpoint == 'notifications.notifications_list' %}active{% endif %}"{% if request.endpoint == 'notifications.notifications_list' %} aria-current="page"{% endif %}>
                             <i data-lucide="bell"></i><span>Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</span>
+                        </a>
+                        <a href="{{ url_for('notifications.preferences') }}" class="cds-nav-link {% if request.endpoint == 'notifications.preferences' %}active{% endif %}"{% if request.endpoint == 'notifications.preferences' %} aria-current="page"{% endif %}>
+                            <i data-lucide="sliders-horizontal"></i><span>Alert Preferences</span>
+                        </a>
+                        <a href="{{ url_for('push.push_preferences') }}" class="cds-nav-link {% if request.blueprint == 'push' %}active{% endif %}"{% if request.blueprint == 'push' %} aria-current="page"{% endif %}>
+                            <i data-lucide="smartphone"></i><span>Push Notifications</span>
                         </a>
                     </div>
                 </div>
@@ -120,34 +134,46 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.wallets') }}" class="cds-nav-link {% if request.endpoint == 'main.wallets' %}active{% endif %}">
+                        <a href="{{ url_for('main.wallets') }}" class="cds-nav-link {% if request.endpoint in ['main.wallets', 'main.add_wallet', 'main.edit_wallet', 'main.wallet_activity'] %}active{% endif %}"{% if request.endpoint == 'main.wallets' %} aria-current="page"{% endif %}>
                             <i data-lucide="wallet"></i><span>Wallets</span>
                         </a>
-                        <a href="{{ url_for('main.budgets') }}" class="cds-nav-link {% if request.endpoint == 'main.budgets' %}active{% endif %}">
+                        <a href="{{ url_for('shared_wallets.shared_wallets') }}" class="cds-nav-link {% if request.blueprint == 'shared_wallets' %}active{% endif %}"{% if request.blueprint == 'shared_wallets' %} aria-current="page"{% endif %}>
+                            <i data-lucide="users-round"></i><span>Shared Wallets</span>
+                        </a>
+                        <a href="{{ url_for('main.budgets') }}" class="cds-nav-link {% if request.endpoint in ['main.budgets', 'main.add_budget', 'main.edit_budget'] %}active{% endif %}"{% if request.endpoint == 'main.budgets' %} aria-current="page"{% endif %}>
                             <i data-lucide="piggy-bank"></i><span>Budgets</span>
                         </a>
-                        <a href="{{ url_for('budget_planning.budget_planning') }}" class="cds-nav-link {% if request.blueprint == 'budget_planning' %}active{% endif %}">
+                        <a href="{{ url_for('budget_planning.budget_planning') }}" class="cds-nav-link {% if request.blueprint == 'budget_planning' %}active{% endif %}"{% if request.blueprint == 'budget_planning' %} aria-current="page"{% endif %}>
                             <i data-lucide="calculator"></i><span>Budget Planning</span>
                         </a>
-                        <a href="{{ url_for('goals.goals') }}" class="cds-nav-link {% if request.blueprint == 'goals' %}active{% endif %}">
+                        <a href="{{ url_for('goals.goals') }}" class="cds-nav-link {% if request.blueprint == 'goals' %}active{% endif %}"{% if request.endpoint == 'goals.goals' %} aria-current="page"{% endif %}>
                             <i data-lucide="target"></i><span>Goals</span>
                         </a>
-                        <a href="{{ url_for('investments.investments_list') }}" class="cds-nav-link {% if request.blueprint == 'investments' %}active{% endif %}">
+                        <a href="{{ url_for('investments.investments_list') }}" class="cds-nav-link {% if request.endpoint in ['investments.investments_list', 'investments.add_investment', 'investments.edit_investment'] %}active{% endif %}"{% if request.endpoint == 'investments.investments_list' %} aria-current="page"{% endif %}>
                             <i data-lucide="trending-up"></i><span>Investments</span>
                         </a>
-                        <a href="{{ url_for('networth.net_worth_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'networth' %}active{% endif %}">
+                        <a href="{{ url_for('networth.net_worth_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'networth' %}active{% endif %}"{% if request.blueprint == 'networth' %} aria-current="page"{% endif %}>
                             <i data-lucide="gem"></i><span>Net Worth</span>
                         </a>
-                        <a href="{{ url_for('main.recurring_transactions') }}" class="cds-nav-link {% if request.endpoint == 'main.recurring_transactions' %}active{% endif %}">
+                        <a href="{{ url_for('main.recurring_transactions') }}" class="cds-nav-link {% if request.endpoint in ['main.recurring_transactions', 'main.add_recurring', 'main.edit_recurring'] %}active{% endif %}"{% if request.endpoint == 'main.recurring_transactions' %} aria-current="page"{% endif %}>
                             <i data-lucide="repeat"></i><span>Recurring</span>
                         </a>
-                        <a href="{{ url_for('commitments.commitments_list') }}" class="cds-nav-link {% if request.blueprint == 'commitments' %}active{% endif %}">
+                        <a href="{{ url_for('commitments.commitments_list') }}" class="cds-nav-link {% if request.blueprint == 'commitments' %}active{% endif %}"{% if request.blueprint == 'commitments' %} aria-current="page"{% endif %}>
                             <i data-lucide="handshake"></i><span>Commitments</span>
                         </a>
-                        <a href="{{ url_for('advanced.insurance') }}" class="cds-nav-link {% if request.endpoint in ['advanced.insurance', 'investments.insurance_policies'] %}active{% endif %}">
-                            <i data-lucide="shield-plus"></i><span>Insurance</span>
+                        <a href="{{ url_for('advanced.insurance') }}" class="cds-nav-link {% if request.endpoint == 'advanced.insurance' %}active{% endif %}"{% if request.endpoint == 'advanced.insurance' %} aria-current="page"{% endif %}>
+                            <i data-lucide="shield-plus"></i><span>Insurance Needs</span>
                         </a>
-                        <a href="{{ url_for('advanced.tax_center') }}" class="cds-nav-link {% if request.endpoint == 'advanced.tax_center' %}active{% endif %}">
+                        <a href="{{ url_for('investments.insurance_policies') }}" class="cds-nav-link {% if request.endpoint == 'investments.insurance_policies' %}active{% endif %}"{% if request.endpoint == 'investments.insurance_policies' %} aria-current="page"{% endif %}>
+                            <i data-lucide="shield"></i><span>Insurance Policies</span>
+                        </a>
+                        <a href="{{ url_for('investments.pensions_list') }}" class="cds-nav-link {% if request.endpoint == 'investments.pensions_list' %}active{% endif %}"{% if request.endpoint == 'investments.pensions_list' %} aria-current="page"{% endif %}>
+                            <i data-lucide="shield-check"></i><span>Pensions</span>
+                        </a>
+                        <a href="{{ url_for('investments.ssnit_contributions') }}" class="cds-nav-link {% if request.endpoint == 'investments.ssnit_contributions' %}active{% endif %}"{% if request.endpoint == 'investments.ssnit_contributions' %} aria-current="page"{% endif %}>
+                            <i data-lucide="landmark"></i><span>SSNIT</span>
+                        </a>
+                        <a href="{{ url_for('advanced.tax_center') }}" class="cds-nav-link {% if request.endpoint == 'advanced.tax_center' %}active{% endif %}"{% if request.endpoint == 'advanced.tax_center' %} aria-current="page"{% endif %}>
                             <i data-lucide="receipt-text"></i><span>Tax Center</span>
                         </a>
                     </div>
@@ -159,25 +185,40 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.analytics') }}" class="cds-nav-link {% if request.endpoint == 'main.analytics' %}active{% endif %}">
+                        <a href="{{ url_for('main.analytics') }}" class="cds-nav-link {% if request.endpoint == 'main.analytics' %}active{% endif %}"{% if request.endpoint == 'main.analytics' %} aria-current="page"{% endif %}>
                             <i data-lucide="pie-chart"></i><span>Analytics</span>
                         </a>
-                        <a href="{{ url_for('main.reports') }}" class="cds-nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
+                        <a href="{{ url_for('main.analytics_drilldown', format='html') }}" class="cds-nav-link {% if request.endpoint == 'main.analytics_drilldown' %}active{% endif %}"{% if request.endpoint == 'main.analytics_drilldown' %} aria-current="page"{% endif %}>
+                            <i data-lucide="zoom-in"></i><span>Analytics Drilldown</span>
+                        </a>
+                        <a href="{{ url_for('main.reports') }}" class="cds-nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}"{% if request.endpoint == 'main.reports' %} aria-current="page"{% endif %}>
                             <i data-lucide="bar-chart-3"></i><span>Reports</span>
                         </a>
-                        <a href="{{ url_for('finance_reports.centre') }}" class="cds-nav-link {% if request.blueprint == 'finance_reports' %}active{% endif %}">
+                        <a href="{{ url_for('finance_reports.centre') }}" class="cds-nav-link {% if request.endpoint in ['finance_reports.centre', 'finance_reports.statement'] %}active{% endif %}"{% if request.endpoint == 'finance_reports.centre' %} aria-current="page"{% endif %}>
                             <i data-lucide="files"></i><span>Financial Report Centre</span>
                         </a>
-                        <a href="{{ url_for('planning.overview') }}" class="cds-nav-link {% if request.blueprint == 'planning' %}active{% endif %}">
+                        <a href="{{ url_for('finance_reports.household') }}" class="cds-nav-link {% if request.endpoint == 'finance_reports.household' %}active{% endif %}"{% if request.endpoint == 'finance_reports.household' %} aria-current="page"{% endif %}>
+                            <i data-lucide="home"></i><span>Household Statement</span>
+                        </a>
+                        <a href="{{ url_for('planning.overview') }}" class="cds-nav-link {% if request.endpoint == 'planning.overview' %}active{% endif %}"{% if request.endpoint == 'planning.overview' %} aria-current="page"{% endif %}>
                             <i data-lucide="wallet-cards"></i><span>Cash Planning</span>
                         </a>
-                        <a href="{{ url_for('cashflow.cash_flow') }}" class="cds-nav-link {% if request.blueprint == 'cashflow' %}active{% endif %}">
+                        <a href="{{ url_for('planning.forecast_page') }}" class="cds-nav-link {% if request.endpoint == 'planning.forecast_page' %}active{% endif %}"{% if request.endpoint == 'planning.forecast_page' %} aria-current="page"{% endif %}>
+                            <i data-lucide="trending-up"></i><span>Cash Forecasts</span>
+                        </a>
+                        <a href="{{ url_for('planning.debt_plan') }}" class="cds-nav-link {% if request.endpoint == 'planning.debt_plan' %}active{% endif %}"{% if request.endpoint == 'planning.debt_plan' %} aria-current="page"{% endif %}>
+                            <i data-lucide="scale"></i><span>Debt Planner</span>
+                        </a>
+                        <a href="{{ url_for('planning.insights') }}" class="cds-nav-link {% if request.endpoint == 'planning.insights' %}active{% endif %}"{% if request.endpoint == 'planning.insights' %} aria-current="page"{% endif %}>
+                            <i data-lucide="heart-pulse"></i><span>Goals &amp; Health</span>
+                        </a>
+                        <a href="{{ url_for('cashflow.cash_flow') }}" class="cds-nav-link {% if request.blueprint == 'cashflow' %}active{% endif %}"{% if request.blueprint == 'cashflow' %} aria-current="page"{% endif %}>
                             <i data-lucide="activity"></i><span>Cash Flow</span>
                         </a>
-                        <a href="{{ url_for('ai_insights.ai_insights') }}" class="cds-nav-link {% if request.blueprint == 'ai_insights' %}active{% endif %}">
+                        <a href="{{ url_for('ai_insights.ai_insights') }}" class="cds-nav-link {% if request.blueprint == 'ai_insights' %}active{% endif %}"{% if request.blueprint == 'ai_insights' %} aria-current="page"{% endif %}>
                             <i data-lucide="sparkles"></i><span>AI Insights</span>
                         </a>
-                        <a href="{{ url_for('calculator.calculator_view') }}" class="cds-nav-link {% if request.blueprint == 'calculator' %}active{% endif %}">
+                        <a href="{{ url_for('calculator.calculator_view') }}" class="cds-nav-link {% if request.blueprint == 'calculator' %}active{% endif %}"{% if request.blueprint == 'calculator' %} aria-current="page"{% endif %}>
                             <i data-lucide="function-square"></i><span>Advanced Calculator</span>
                         </a>
                     </div>
@@ -189,26 +230,35 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('trade.documents') }}" class="cds-nav-link {% if request.blueprint == 'trade' %}active{% endif %}">
+                        <a href="{{ url_for('trade.documents') }}" class="cds-nav-link {% if request.endpoint in ['trade.documents', 'trade.document_detail'] %}active{% endif %}"{% if request.endpoint == 'trade.documents' %} aria-current="page"{% endif %}>
                             <i data-lucide="receipt"></i><span>Invoices &amp; Bills</span>
                         </a>
-                        <a href="{{ url_for('project_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'project_finance' %}active{% endif %}">
+                        <a href="{{ url_for('trade.basis_report') }}" class="cds-nav-link {% if request.endpoint == 'trade.basis_report' %}active{% endif %}"{% if request.endpoint == 'trade.basis_report' %} aria-current="page"{% endif %}>
+                            <i data-lucide="git-compare"></i><span>Cash vs Accrual</span>
+                        </a>
+                        <a href="{{ url_for('project_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'project_finance' %}active{% endif %}"{% if request.blueprint == 'project_finance' %} aria-current="page"{% endif %}>
                             <i data-lucide="chart-no-axes-combined"></i><span>Project Finance</span>
                         </a>
-                        <a href="{{ url_for('funding.overview') }}" class="cds-nav-link {% if request.blueprint == 'funding' %}active{% endif %}">
+                        <a href="{{ url_for('funding.overview') }}" class="cds-nav-link {% if request.blueprint == 'funding' %}active{% endif %}"{% if request.blueprint == 'funding' %} aria-current="page"{% endif %}>
                             <i data-lucide="landmark"></i><span>Project Funding</span>
                         </a>
-                        <a href="{{ url_for('reconciliation.overview') }}" class="cds-nav-link {% if request.blueprint == 'reconciliation' %}active{% endif %}">
+                        <a href="{{ url_for('reconciliation.overview') }}" class="cds-nav-link {% if request.blueprint == 'reconciliation' %}active{% endif %}"{% if request.blueprint == 'reconciliation' %} aria-current="page"{% endif %}>
                             <i data-lucide="list-checks"></i><span>Statement Review</span>
                         </a>
-                        <a href="{{ url_for('financial_findings.overview') }}" class="cds-nav-link {% if request.blueprint == 'financial_findings' %}active{% endif %}">
+                        <a href="{{ url_for('financial_findings.overview') }}" class="cds-nav-link {% if request.blueprint == 'financial_findings' %}active{% endif %}"{% if request.blueprint == 'financial_findings' %} aria-current="page"{% endif %}>
                             <i data-lucide="bell-ring"></i><span>Financial Findings</span>
                         </a>
-                        <a href="{{ url_for('currency_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'currency_finance' %}active{% endif %}">
+                        <a href="{{ url_for('currency_finance.overview') }}" class="cds-nav-link {% if request.blueprint == 'currency_finance' %}active{% endif %}"{% if request.blueprint == 'currency_finance' %} aria-current="page"{% endif %}>
                             <i data-lucide="coins"></i><span>Currency Effects</span>
                         </a>
-                        <a href="{{ url_for('finance_controls.review') }}" class="cds-nav-link {% if request.blueprint == 'finance_controls' %}active{% endif %}">
+                        <a href="{{ url_for('finance_controls.review') }}" class="cds-nav-link {% if request.endpoint == 'finance_controls.review' %}active{% endif %}"{% if request.endpoint == 'finance_controls.review' %} aria-current="page"{% endif %}>
                             <i data-lucide="clipboard-check"></i><span>Financial Review</span>
+                        </a>
+                        <a href="{{ url_for('finance_controls.monthly_close') }}" class="cds-nav-link {% if request.endpoint == 'finance_controls.monthly_close' %}active{% endif %}"{% if request.endpoint == 'finance_controls.monthly_close' %} aria-current="page"{% endif %}>
+                            <i data-lucide="lock"></i><span>Monthly Close</span>
+                        </a>
+                        <a href="{{ url_for('rule_review.overview') }}" class="cds-nav-link {% if request.blueprint == 'rule_review' %}active{% endif %}"{% if request.blueprint == 'rule_review' %} aria-current="page"{% endif %}>
+                            <i data-lucide="sparkles"></i><span>Rule Review</span>
                         </a>
                     </div>
                 </div>
@@ -219,31 +269,31 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.projects') }}" class="cds-nav-link {% if request.endpoint == 'main.projects' or (request.endpoint in project_children and request.endpoint != 'main.add_project') %}active{% endif %}">
+                        <a href="{{ url_for('main.projects') }}" class="cds-nav-link {% if request.endpoint == 'main.projects' or (request.endpoint in project_children and request.endpoint != 'main.add_project') %}active{% endif %}"{% if request.endpoint == 'main.projects' %} aria-current="page"{% endif %}>
                             <i data-lucide="briefcase"></i><span>Projects</span>
                         </a>
-                        <a href="{{ url_for('main.add_project') }}" class="cds-nav-link {% if request.endpoint == 'main.add_project' %}active{% endif %}">
+                        <a href="{{ url_for('main.add_project') }}" class="cds-nav-link {% if request.endpoint == 'main.add_project' %}active{% endif %}"{% if request.endpoint == 'main.add_project' %} aria-current="page"{% endif %}>
                             <i data-lucide="folder-plus"></i><span>New Project</span>
                         </a>
-                        <a href="{{ url_for('main.categories') }}" class="cds-nav-link {% if request.endpoint == 'main.categories' %}active{% endif %}">
+                        <a href="{{ url_for('main.categories') }}" class="cds-nav-link {% if request.endpoint == 'main.categories' %}active{% endif %}"{% if request.endpoint == 'main.categories' %} aria-current="page"{% endif %}>
                             <i data-lucide="tags"></i><span>Categories</span>
                         </a>
-                        <a href="{{ url_for('main.creditors') }}" class="cds-nav-link {% if request.endpoint == 'main.creditors' %}active{% endif %}">
+                        <a href="{{ url_for('main.creditors') }}" class="cds-nav-link {% if request.endpoint in ['main.creditors', 'main.add_creditor'] %}active{% endif %}"{% if request.endpoint == 'main.creditors' %} aria-current="page"{% endif %}>
                             <i data-lucide="credit-card"></i><span>Creditors</span>
                         </a>
-                        <a href="{{ url_for('main.debtors') }}" class="cds-nav-link {% if request.endpoint == 'main.debtors' %}active{% endif %}">
+                        <a href="{{ url_for('main.debtors') }}" class="cds-nav-link {% if request.endpoint in ['main.debtors', 'main.add_debtor'] %}active{% endif %}"{% if request.endpoint == 'main.debtors' %} aria-current="page"{% endif %}>
                             <i data-lucide="users"></i><span>Debtors (Receivables)</span>
                         </a>
-                        <a href="{{ url_for('fixed_assets.fixed_assets_list') }}" class="cds-nav-link {% if request.blueprint == 'fixed_assets' %}active{% endif %}">
+                        <a href="{{ url_for('fixed_assets.fixed_assets_list') }}" class="cds-nav-link {% if request.blueprint == 'fixed_assets' %}active{% endif %}"{% if request.blueprint == 'fixed_assets' %} aria-current="page"{% endif %}>
                             <i data-lucide="building"></i><span>Fixed Assets</span>
                         </a>
-                        <a href="{{ url_for('banking.banking_overview') }}" class="cds-nav-link {% if request.blueprint == 'banking' %}active{% endif %}">
+                        <a href="{{ url_for('banking.banking_overview') }}" class="cds-nav-link {% if request.blueprint == 'banking' %}active{% endif %}"{% if request.blueprint == 'banking' %} aria-current="page"{% endif %}>
                             <i data-lucide="building-2"></i><span>Banking</span>
                         </a>
-                        <a href="{{ url_for('accounting.accounting_overview') }}" class="cds-nav-link {% if request.blueprint == 'accounting' %}active{% endif %}">
+                        <a href="{{ url_for('accounting.accounting_overview') }}" class="cds-nav-link {% if request.blueprint == 'accounting' %}active{% endif %}"{% if request.blueprint == 'accounting' %} aria-current="page"{% endif %}>
                             <i data-lucide="book-open"></i><span>Accounting</span>
                         </a>
-                        <a href="{{ url_for('equity.equity_overview') }}" class="cds-nav-link {% if request.blueprint == 'equity' %}active{% endif %}">
+                        <a href="{{ url_for('equity.equity_overview') }}" class="cds-nav-link {% if request.blueprint == 'equity' %}active{% endif %}"{% if request.blueprint == 'equity' %} aria-current="page"{% endif %}>
                             <i data-lucide="scale"></i><span>Equity Capital</span>
                         </a>
                     </div>
@@ -255,13 +305,13 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('domain.smc_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.smc_list' %}active{% endif %}">
+                        <a href="{{ url_for('domain.smc_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.smc_list' %}active{% endif %}"{% if request.endpoint == 'domain.smc_list' %} aria-current="page"{% endif %}>
                             <i data-lucide="file-text"></i><span>SMC Contracts</span>
                         </a>
-                        <a href="{{ url_for('domain.construction_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.construction_list' %}active{% endif %}">
+                        <a href="{{ url_for('domain.construction_list') }}" class="cds-nav-link {% if request.endpoint == 'domain.construction_list' %}active{% endif %}"{% if request.endpoint == 'domain.construction_list' %} aria-current="page"{% endif %}>
                             <i data-lucide="hard-hat"></i><span>Construction</span>
                         </a>
-                        <a href="{{ url_for('domain.global_finance') }}" class="cds-nav-link {% if request.endpoint == 'domain.global_finance' %}active{% endif %}">
+                        <a href="{{ url_for('domain.global_finance') }}" class="cds-nav-link {% if request.endpoint == 'domain.global_finance' %}active{% endif %}"{% if request.endpoint == 'domain.global_finance' %} aria-current="page"{% endif %}>
                             <i data-lucide="globe"></i><span>Global Finance</span>
                         </a>
                     </div>
@@ -273,43 +323,47 @@
                         <i data-lucide="chevron-down" class="cds-nav-group-chevron"></i>
                     </button>
                     <div class="cds-nav-group-items">
-                        <a href="{{ url_for('main.historical_data') }}" class="cds-nav-link {% if request.endpoint == 'main.historical_data' %}active{% endif %}">
+                        <a href="{{ url_for('main.historical_data') }}" class="cds-nav-link {% if request.endpoint == 'main.historical_data' %}active{% endif %}"{% if request.endpoint == 'main.historical_data' %} aria-current="page"{% endif %}>
                             <i data-lucide="history"></i><span>Historical Data</span>
                         </a>
-                        <a href="{{ url_for('main.wishlist') }}" class="cds-nav-link {% if request.endpoint == 'main.wishlist' %}active{% endif %}">
+                        <a href="{{ url_for('main.wishlist') }}" class="cds-nav-link {% if request.endpoint == 'main.wishlist' %}active{% endif %}"{% if request.endpoint == 'main.wishlist' %} aria-current="page"{% endif %}>
                             <i data-lucide="bookmark"></i><span>Wishlist</span>
                         </a>
-                        <a href="{{ url_for('automation.automation_list') }}" class="cds-nav-link {% if request.blueprint == 'automation' %}active{% endif %}">
+                        <a href="{{ url_for('automation.automation_list') }}" class="cds-nav-link {% if request.blueprint == 'automation' %}active{% endif %}"{% if request.blueprint == 'automation' %} aria-current="page"{% endif %}>
                             <i data-lucide="zap"></i><span>Automation</span>
                         </a>
-                        <a href="{{ url_for('newsletter.newsletter') }}" class="cds-nav-link {% if request.blueprint == 'newsletter' %}active{% endif %}">
+                        <a href="{{ url_for('newsletter.newsletter') }}" class="cds-nav-link {% if request.blueprint == 'newsletter' %}active{% endif %}"{% if request.blueprint == 'newsletter' %} aria-current="page"{% endif %}>
                             <i data-lucide="mail"></i><span>Newsletter</span>
                         </a>
-                        <a href="{{ url_for('settings.settings') }}" class="cds-nav-link {% if request.blueprint == 'settings' %}active{% endif %}">
+                        <a href="{{ url_for('settings.settings') }}" class="cds-nav-link {% if request.endpoint == 'settings.settings' %}active{% endif %}"{% if request.endpoint == 'settings.settings' %} aria-current="page"{% endif %}>
                             <i data-lucide="settings"></i><span>Settings</span>
                         </a>
-                        <a href="{{ url_for('security.security_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'security' %}active{% endif %}">
+                        <a href="{{ url_for('settings.exchange_rates') }}" class="cds-nav-link {% if request.endpoint == 'settings.exchange_rates' %}active{% endif %}"{% if request.endpoint == 'settings.exchange_rates' %} aria-current="page"{% endif %}>
+                            <i data-lucide="refresh-cw"></i><span>Exchange Rates</span>
+                        </a>
+                        <a href="{{ url_for('security.security_dashboard') }}" class="cds-nav-link {% if request.blueprint == 'security' %}active{% endif %}"{% if request.blueprint == 'security' %} aria-current="page"{% endif %}>
                             <i data-lucide="shield"></i><span>Security</span>
                         </a>
-                        <a href="{{ url_for('backup.backup_page') }}" class="cds-nav-link {% if request.blueprint == 'backup' %}active{% endif %}">
+                        <a href="{{ url_for('backup.backup_page') }}" class="cds-nav-link {% if request.blueprint == 'backup' %}active{% endif %}"{% if request.blueprint == 'backup' %} aria-current="page"{% endif %}>
                             <i data-lucide="database"></i><span>Backup</span>
                         </a>
-                        <a href="{{ url_for('api_keys.api_keys_list') }}" class="cds-nav-link {% if request.blueprint == 'api_keys' %}active{% endif %}">
+                        <a href="{{ url_for('api_keys.api_keys_list') }}" class="cds-nav-link {% if request.blueprint == 'api_keys' %}active{% endif %}"{% if request.blueprint == 'api_keys' %} aria-current="page"{% endif %}>
                             <i data-lucide="key"></i><span>API Keys</span>
                         </a>
-                        <a href="{{ url_for('advanced.ml_training') }}" class="cds-nav-link {% if request.endpoint == 'advanced.ml_training' %}active{% endif %}">
+                        <a href="{{ url_for('advanced.ml_training') }}" class="cds-nav-link {% if request.endpoint == 'advanced.ml_training' %}active{% endif %}"{% if request.endpoint == 'advanced.ml_training' %} aria-current="page"{% endif %}>
                             <i data-lucide="brain-circuit"></i><span>ML Training</span>
                         </a>
-                        <a href="{{ url_for('advanced.metrics') }}" class="cds-nav-link {% if request.endpoint == 'advanced.metrics' %}active{% endif %}">
+                        <a href="{{ url_for('advanced.metrics') }}" class="cds-nav-link {% if request.endpoint == 'advanced.metrics' %}active{% endif %}"{% if request.endpoint == 'advanced.metrics' %} aria-current="page"{% endif %}>
                             <i data-lucide="gauge"></i><span>Real-Time Metrics</span>
                         </a>
                         {% if current_user.is_authenticated and current_user.role == 'admin' %}
-                        <a href="{{ url_for('admin.admin_panel') }}" class="cds-nav-link {% if request.blueprint == 'admin' %}active{% endif %}">
+                        <a href="{{ url_for('admin.admin_panel') }}" class="cds-nav-link {% if request.blueprint == 'admin' %}active{% endif %}"{% if request.blueprint == 'admin' %} aria-current="page"{% endif %}>
                             <i data-lucide="shield-check"></i><span>Admin</span>
                         </a>
                         {% endif %}
                     </div>
                 </div>
+                <div id="sidebarNavEmpty" role="status" class="cds-sidenav-empty hidden">No matching pages found.</div>
             </nav>
 
             <div class="cds-sidenav-footer">
@@ -325,23 +379,112 @@
         <div class="cds-main-wrap">
             <main id="main-content" class="cds-main-inner">
                 <nav class="mobile-shortcuts" aria-label="Quick links">
-                    {% for endpoint, label in [('main.dashboard', 'Dashboard'), ('main.all_expenses', 'Transactions'), ('main.wallets', 'Wallets'), ('main.projects', 'Projects')] %}
+                    <button type="button" onclick="toggleSidebar()" class="mobile-shortcuts-menu-btn" aria-label="Open full navigation menu">Menu</button>
+                    {% for endpoint, label in [('main.dashboard', 'Dashboard'), ('main.all_expenses', 'Transactions'), ('main.add_expense', '+ Expense'), ('main.wallets', 'Wallets'), ('main.budgets', 'Budgets'), ('main.projects', 'Projects'), ('settings.settings', 'Settings')] %}
                     <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
                     {% endfor %}
                 </nav>
+                {% set route_breadcrumbs = {
+                    'shared_wallets.shared_wallets': [('Dashboard', url_for('main.dashboard')), ('Wallets', url_for('main.wallets')), ('Shared Wallets', '')],
+                    'investments.insurance_policies': [('Dashboard', url_for('main.dashboard')), ('Investments', url_for('investments.investments_list')), ('Insurance Policies', '')],
+                    'investments.pensions_list': [('Dashboard', url_for('main.dashboard')), ('Investments', url_for('investments.investments_list')), ('Pensions', '')],
+                    'investments.ssnit_contributions': [('Dashboard', url_for('main.dashboard')), ('Investments', url_for('investments.investments_list')), ('SSNIT Contributions', '')],
+                    'main.add_recurring': [('Dashboard', url_for('main.dashboard')), ('Recurring', url_for('main.recurring_transactions')), ('Add Recurring', '')],
+                    'main.edit_recurring': [('Dashboard', url_for('main.dashboard')), ('Recurring', url_for('main.recurring_transactions')), ('Edit Recurring', '')],
+                    'main.analytics_drilldown': [('Dashboard', url_for('main.dashboard')), ('Analytics', url_for('main.analytics')), ('Drilldown', '')],
+                    'planning.forecast_page': [('Dashboard', url_for('main.dashboard')), ('Cash Planning', url_for('planning.overview')), ('Cash Forecasts', '')],
+                    'planning.debt_plan': [('Dashboard', url_for('main.dashboard')), ('Cash Planning', url_for('planning.overview')), ('Debt Planner', '')],
+                    'planning.insights': [('Dashboard', url_for('main.dashboard')), ('Cash Planning', url_for('planning.overview')), ('Goals & Health', '')],
+                    'trade.basis_report': [('Dashboard', url_for('main.dashboard')), ('Invoices & Bills', url_for('trade.documents')), ('Cash vs Accrual', '')],
+                    'finance_controls.monthly_close': [('Dashboard', url_for('main.dashboard')), ('Financial Review', url_for('finance_controls.review')), ('Monthly Close', '')],
+                    'rule_review.overview': [('Dashboard', url_for('main.dashboard')), ('Financial Review', url_for('finance_controls.review')), ('Rule Review', '')],
+                    'finance_reports.household': [('Dashboard', url_for('main.dashboard')), ('Financial Report Centre', url_for('finance_reports.centre')), ('Household Statement', '')],
+                    'api_keys.api_keys_list': [('Dashboard', url_for('main.dashboard')), ('Settings', url_for('settings.settings')), ('API Keys', '')],
+                    'backup.backup_page': [('Dashboard', url_for('main.dashboard')), ('Settings', url_for('settings.settings')), ('Backup', '')],
+                    'security.security_dashboard': [('Dashboard', url_for('main.dashboard')), ('Settings', url_for('settings.settings')), ('Security', '')],
+                    'admin.admin_panel': [('Dashboard', url_for('main.dashboard')), ('Settings', url_for('settings.settings')), ('Admin', '')],
+                    'settings.exchange_rates': [('Dashboard', url_for('main.dashboard')), ('Settings', url_for('settings.settings')), ('Exchange Rates', '')],
+                    'notifications.preferences': [('Dashboard', url_for('main.dashboard')), ('Notifications', url_for('notifications.notifications_list')), ('Alert Preferences', '')],
+                    'push.push_preferences': [('Dashboard', url_for('main.dashboard')), ('Notifications', url_for('notifications.notifications_list')), ('Push Notifications', '')]
+                } %}
                 {% if request.endpoint in project_children %}
                     {% set trail = [('Dashboard', url_for('main.dashboard')), ('Projects', url_for('main.projects'))] %}
-                    {% if request.endpoint in ['main.edit_project_item', 'main.edit_project'] %}
+                    {% if request.endpoint in ['main.edit_project_item', 'main.edit_project'] and project is defined %}
                         {% set trail = trail + [(project.name, url_for('main.project_details', id=project.id))] %}
                     {% endif %}
-                    {{ breadcrumb(trail + [(project.name if request.endpoint == 'main.project_details' else project_children[request.endpoint], '')]) }}
+                    {{ breadcrumb(trail + [(project.name if (request.endpoint == 'main.project_details' and project is defined) else project_children[request.endpoint], '')]) }}
+                {% elif request.endpoint in route_breadcrumbs %}
+                    {{ breadcrumb(route_breadcrumbs[request.endpoint]) }}
                 {% endif %}
+
+                {% set module_clusters = [
+                    ('Treasury Navigation', ['main.wallets', 'shared_wallets.shared_wallets', 'main.add_wallet', 'main.edit_wallet', 'main.wallet_activity'], [
+                        ('main.wallets', 'My Wallets'),
+                        ('shared_wallets.shared_wallets', 'Shared Wallets'),
+                        ('main.add_wallet', 'Add Wallet')
+                    ]),
+                    ('Planning Navigation', ['planning.overview', 'planning.forecast_page', 'planning.debt_plan', 'planning.insights', 'budget_planning.budget_planning'], [
+                        ('planning.overview', 'Cash Planning'),
+                        ('planning.forecast_page', 'Forecasts'),
+                        ('planning.debt_plan', 'Debt Planner'),
+                        ('planning.insights', 'Goals & Health'),
+                        ('budget_planning.budget_planning', 'Budget Planning')
+                    ]),
+                    ('Wealth & Retirement Navigation', ['investments.investments_list', 'investments.add_investment', 'investments.edit_investment', 'investments.insurance_policies', 'advanced.insurance', 'investments.pensions_list', 'investments.ssnit_contributions', 'networth.net_worth_dashboard'], [
+                        ('investments.investments_list', 'Portfolio'),
+                        ('investments.add_investment', 'Add Investment'),
+                        ('investments.insurance_policies', 'Insurance Policies'),
+                        ('advanced.insurance', 'Insurance Needs'),
+                        ('investments.pensions_list', 'Pensions'),
+                        ('investments.ssnit_contributions', 'SSNIT'),
+                        ('networth.net_worth_dashboard', 'Net Worth')
+                    ]),
+                    ('Financial Controls Navigation', ['finance_controls.review', 'finance_controls.monthly_close', 'rule_review.overview', 'reconciliation.overview', 'financial_findings.overview'], [
+                        ('finance_controls.review', 'Financial Review'),
+                        ('finance_controls.monthly_close', 'Monthly Close'),
+                        ('rule_review.overview', 'Rule Review'),
+                        ('reconciliation.overview', 'Statement Review'),
+                        ('financial_findings.overview', 'Findings')
+                    ]),
+                    ('Accounting & Trade Navigation', ['accounting.accounting_overview', 'trade.documents', 'trade.document_detail', 'trade.basis_report', 'currency_finance.overview', 'banking.banking_overview'], [
+                        ('accounting.accounting_overview', 'Accounting Hub'),
+                        ('trade.documents', 'Invoices & Bills'),
+                        ('trade.basis_report', 'Cash vs Accrual'),
+                        ('currency_finance.overview', 'Currency Effects'),
+                        ('banking.banking_overview', 'Banking')
+                    ]),
+                    ('Reports & Analytics Navigation', ['main.analytics', 'main.analytics_drilldown', 'main.reports', 'finance_reports.centre', 'finance_reports.household'], [
+                        ('main.analytics', 'Analytics'),
+                        ('main.analytics_drilldown', 'Drilldown'),
+                        ('main.reports', 'Reports'),
+                        ('finance_reports.centre', 'Report Centre'),
+                        ('finance_reports.household', 'Household')
+                    ]),
+                    ('Notifications Navigation', ['notifications.notifications_list', 'notifications.preferences', 'push.push_preferences'], [
+                        ('notifications.notifications_list', 'Notifications'),
+                        ('notifications.preferences', 'Alert Preferences'),
+                        ('push.push_preferences', 'Push Alerts')
+                    ]),
+                    ('System & Account Navigation', ['settings.settings', 'settings.exchange_rates', 'security.security_dashboard', 'backup.backup_page', 'api_keys.api_keys_list'], [
+                        ('settings.settings', 'Settings'),
+                        ('settings.exchange_rates', 'Exchange Rates'),
+                        ('security.security_dashboard', 'Security'),
+                        ('backup.backup_page', 'Backup'),
+                        ('api_keys.api_keys_list', 'API Keys')
+                    ])
+                ] %}
+                {% for cluster_label, cluster_endpoints, cluster_links in module_clusters %}
+                    {% if request.endpoint in cluster_endpoints %}
+                    <nav class="cds-module-nav cds-view-tabs" aria-label="{{ cluster_label }}">
+                        {% for ep, text in cluster_links %}
+                        <a href="{{ url_for(ep, format='html') if ep == 'main.analytics_drilldown' else url_for(ep) }}" class="cds-module-tab"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ text }}</a>
+                        {% endfor %}
+                    </nav>
+                    {% endif %}
+                {% endfor %}
                 {% block page_header %}
-                <div class="cds-page-header">
-                    <div class="min-w-0">
-                        <h1 class="cds-page-title">{% block header_title %}{{ self.title() }}{% endblock %}</h1>
-                    </div>
-                </div>
+                {% set heading %}{% block header_title %}{{ self.title() }}{% endblock %}{% endset %}
+                {{ render_page_header(heading) }}
                 {% endblock %}
 
                 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -370,7 +513,7 @@
             <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--cds-border-subtle)] bg-[var(--cds-layer-02)]">
                 <i data-lucide="search" class="w-4 h-4 text-[var(--cds-text-helper)] shrink-0"></i>
                 <input type="search" id="commandSearchInput" maxlength="120" placeholder="Search pages, transactions, debtors, or project items" aria-label="Search pages and records" class="w-full bg-transparent border-0 outline-none text-sm text-[var(--cds-text-primary)] p-0 min-h-0">
-                <button type="button" onclick="closeCommandSearch()" class="cds-btn cds-btn-ghost cds-btn-sm text-xs" aria-label="Close search">Esc</button>
+                <button type="button" onclick="closeCommandSearch()" class="cds-btn cds-btn-ghost cds-btn-sm" aria-label="Close search">Esc</button>
             </div>
             <div id="commandSearchResults" class="max-h-72 overflow-y-auto divide-y divide-[var(--cds-border-subtle)]"></div>
         </div>
@@ -466,10 +609,22 @@
             resetRecordSearch();
             const container = document.getElementById('commandSearchResults');
             const term = query.trim();
+            const quickActions = [
+                { label: 'Add Budget', kind: 'Quick Action', href: {{ url_for('main.add_budget')|tojson }} },
+                { label: 'Add Goal', kind: 'Quick Action', href: {{ url_for('goals.add_goal')|tojson }} },
+                { label: 'Add Investment', kind: 'Quick Action', href: {{ url_for('investments.add_investment')|tojson }} },
+                { label: 'Add Wallet', kind: 'Quick Action', href: {{ url_for('main.add_wallet')|tojson }} },
+                { label: 'Add Recurring Transaction', kind: 'Quick Action', href: {{ url_for('main.add_recurring')|tojson }} }
+            ];
+            const matchingActions = quickActions
+                .filter(a => !term || a.label.toLowerCase().includes(term.toLowerCase()));
             const pages = Array.from(document.querySelectorAll('#sidebar .cds-nav-link'))
                 .filter(link => link.textContent.toLowerCase().includes(term.toLowerCase())).slice(0, 14);
-            container.replaceChildren(...pages.map(link => searchLink(link.textContent.trim(), '',
-                link.closest('.cds-nav-group').querySelector('.cds-nav-group-btn span').textContent.trim(), link.href)));
+            container.replaceChildren(
+                ...pages.map(link => searchLink(link.textContent.trim(), '',
+                    link.closest('.cds-nav-group').querySelector('.cds-nav-group-btn span').textContent.trim(), link.href)),
+                ...matchingActions.map(action => searchLink(action.label, '', action.kind, action.href))
+            );
 
             const status = document.createElement('div');
             status.className = 'p-4 text-xs text-[var(--cds-text-helper)]';
@@ -524,6 +679,55 @@
                 }
                 group.querySelector('.cds-nav-group-btn').setAttribute('aria-expanded', String(!group.classList.contains('collapsed')));
             });
+
+            const sidebarScroll = document.querySelector('#sidebar .cds-sidenav-scroll');
+            sidebarScroll.scrollTop = Number(sessionStorage.getItem('sidebarScrollTop')) || 0;
+            sidebarScroll.addEventListener('scroll', () => {
+                sessionStorage.setItem('sidebarScrollTop', String(sidebarScroll.scrollTop));
+            }, { passive: true });
+
+            const navFilterInput = document.getElementById('sidebarNavFilter');
+            const navClearBtn = document.getElementById('sidebarNavClear');
+            const navEmptyState = document.getElementById('sidebarNavEmpty');
+            function applySidebarFilter(rawQuery) {
+                const q = (rawQuery || '').trim().toLowerCase();
+                if (navClearBtn) navClearBtn.classList.toggle('hidden', q.length === 0);
+                let visibleLinks = 0;
+                document.querySelectorAll('#sidebar .cds-nav-group').forEach(group => {
+                    let groupVisible = 0;
+                    group.querySelectorAll('.cds-nav-link').forEach(link => {
+                        const match = !q || link.textContent.toLowerCase().includes(q);
+                        link.classList.toggle('hidden', !match);
+                        if (match) groupVisible += 1;
+                    });
+                    group.classList.toggle('hidden', groupVisible === 0);
+                    if (!q && group.dataset.beforeFilter !== undefined) {
+                        group.classList.toggle('collapsed', group.dataset.beforeFilter === 'collapsed');
+                        group.querySelector('.cds-nav-group-btn').setAttribute('aria-expanded', String(!group.classList.contains('collapsed')));
+                        delete group.dataset.beforeFilter;
+                    }
+                    if (q && groupVisible > 0) {
+                        if (group.dataset.beforeFilter === undefined) {
+                            group.dataset.beforeFilter = group.classList.contains('collapsed') ? 'collapsed' : 'expanded';
+                        }
+                        group.classList.remove('collapsed');
+                        const btn = group.querySelector('.cds-nav-group-btn');
+                        if (btn) btn.setAttribute('aria-expanded', 'true');
+                    }
+                    visibleLinks += groupVisible;
+                });
+                if (navEmptyState) navEmptyState.classList.toggle('hidden', visibleLinks > 0);
+            }
+            if (navFilterInput) {
+                navFilterInput.addEventListener('input', (e) => applySidebarFilter(e.target.value));
+            }
+            if (navClearBtn && navFilterInput) {
+                navClearBtn.addEventListener('click', () => {
+                    navFilterInput.value = '';
+                    applySidebarFilter('');
+                    navFilterInput.focus();
+                });
+            }
 
             const searchInput = document.getElementById('commandSearchInput');
             if (searchInput) {

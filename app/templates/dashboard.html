@@ -17,13 +17,13 @@
     </a>
     {% endif %}
     <div class="inline-flex border border-[var(--cds-border-subtle)] rounded-sm overflow-hidden bg-[var(--cds-layer-01)]">
-        <a href="{{ url_for('main.export_pdf') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] flex items-center gap-1" title="Export PDF">
+        <a href="{{ url_for('main.export_pdf') }}" class="cds-btn cds-btn-secondary cds-btn-sm" title="Export PDF">
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
         </a>
-        <a href="{{ url_for('main.export_excel') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)] flex items-center gap-1" title="Export Excel">
+        <a href="{{ url_for('main.export_excel') }}" class="cds-btn cds-btn-secondary cds-btn-sm" title="Export Excel">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> XLS
         </a>
-        <a href="{{ url_for('main.export_csv') }}" class="px-2.5 py-1.5 text-xs font-medium text-[var(--cds-text-secondary)] hover:bg-[var(--cds-layer-hover)] border-l border-[var(--cds-border-subtle)] flex items-center gap-1" title="Export CSV">
+        <a href="{{ url_for('main.export_csv') }}" class="cds-btn cds-btn-secondary cds-btn-sm" title="Export CSV">
             <i data-lucide="file" class="w-3.5 h-3.5"></i> CSV
         </a>
     </div>

@@ -33,7 +33,7 @@
                     {% for row in result[key] %}
                     <tr>
                         <td class="font-mono text-xs whitespace-nowrap">{{ row.date[:10] }}</td>
-                        <td><a class="font-medium underline" href="{{ url_for('main.edit_expense', id=row.id) }}">{{ row.description }}</a></td>
+                        <td><a class="cds-btn cds-btn-ghost cds-btn-sm" href="{{ url_for('main.edit_expense', id=row.id) }}">{{ row.description }}</a></td>
                         <td>{{ row.category }}</td>
                         <td>{{ row.wallet }}</td>
                         <td class="text-right tabular-nums font-semibold">{{ '%.2f'|format(row.reporting_amount) }}</td>

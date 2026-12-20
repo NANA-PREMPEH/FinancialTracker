@@ -1,24 +1,24 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Debtors - Financial Tracker{% endblock %}
+{% block header_context %}Management &middot; Receivables{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('My Debtors', subtitle='Track amounts owed to you, collection schedules, and bad-debt write-offs.') %}
+    <button id="toggleDebtorFigures" type="button" class="cds-btn cds-btn-secondary cds-btn-sm" aria-pressed="false">
+        <i data-lucide="eye-off" class="w-4 h-4"></i> <span>Hide Amounts</span>
+    </button>
+    <a href="{{ url_for('main.creditors') }}" class="cds-btn cds-btn-ghost cds-btn-sm">
+        <i data-lucide="credit-card" class="w-4 h-4"></i> Creditors
+    </a>
+    <button type="button" onclick="showAddDebtorModal()" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Debtor
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-    <div>
-        <h1 class="cds-page-title">My Debtors</h1>
-        <p class="text-text-muted mt-1 text-sm">Track amounts owed to you</p>
-    </div>
-    <div class="flex flex-wrap gap-3">
-        <button id="toggleDebtorFigures" type="button" class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-md text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95" aria-pressed="false">
-            <i data-lucide="eye-off" style="width: 18px; height: 18px;"></i> <span>Hide Amounts</span>
-        </button>
-        <button onclick="showAddDebtorModal()" class="btn-primary shadow-sm hover:shadow-md transition-all" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
-            <i data-lucide="plus" style="width: 18px; height: 18px;"></i> Add Debtor
-        </button>
-    </div>
-</div>
 
 <!-- Dashboard Summary -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
@@ -129,7 +129,7 @@
                 <i data-lucide="chevron-down" class="w-4 h-4"></i>
             </div>
         </div>
-        <noscript><button type="submit" class="btn-secondary py-2 px-4 rounded-md text-sm font-medium shadow-sm">Filter</button></noscript>
+        <noscript><button type="submit" class="cds-btn cds-btn-primary">Filter</button></noscript>
     </form>
 </div>
 
@@ -304,30 +304,30 @@
             <!-- Action Buttons -->
             <div class="flex gap-2 pt-4 border-t border-border mt-auto">
                 {% if debtor.computed_status == 'bad_debt' %}
-                <button class="flex-1 btn-success flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
+                <button class="cds-btn cds-btn-ghost flex-1 btn-success flex items-center justify-center gap-2"
                         onclick="showRecoverModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`)">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Recover
                 </button>
                 {% elif debtor.amount > 0 %}
-                <button class="flex-1 btn-success flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
+                <button class="cds-btn cds-btn-ghost flex-1 btn-success flex items-center justify-center gap-2"
                         onclick="showCollectDebtorModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`, `{{ debtor.amount }}`)">
                     <i data-lucide="banknote" class="w-4 h-4"></i> Collect
                 </button>
                 {% endif %}
-                <button class="flex-1 btn-secondary flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
+                <button class="cds-btn cds-btn-ghost flex-1 flex items-center justify-center gap-2"
                         data-currency="{{ debtor.currency or 'GHS' }}" onclick="showEditDebtorModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`, `{{ debtor.amount }}`, `{{ debtor.description|default('', true)|replace('`', '') }}`, `{{ debtor.original_amount or '' }}`, `{{ debtor.created_at.strftime('%Y-%m-%d') if debtor.created_at else '' }}`, `{{ debtor.wallet_id or '' }}`, this.dataset.currency)">
                     <i data-lucide="pencil" class="w-4 h-4"></i> Edit
                 </button>
 
                 {% if debtor.amount > 0 and debtor.computed_status != 'bad_debt' %}
-                <button class="btn-secondary flex items-center justify-center p-2.5 rounded-md shadow-sm hover:shadow border-warning/30 hover:bg-warning/10 flex-shrink-0" title="Write Off as Bad Debt"
+                <button class="cds-btn cds-btn-ghost flex items-center justify-center p-2.5 flex-shrink-0" title="Write Off as Bad Debt"
                         onclick="showBadDebtModal(`{{ debtor.id }}`, `{{ debtor.name|replace('`', '') }}`, `{{ debtor.amount }}`)">
                     <i data-lucide="alert-octagon" class="w-4 h-4 text-warning"></i>
                 </button>
                 {% endif %}
 
                 <form action="{{ url_for('main.delete_debtor', id=debtor.id) }}" method="POST" class="flex-shrink-0" onsubmit="return confirm('Delete this debtor record?');">
-                    <button type="submit" class="btn-delete flex items-center justify-center p-2.5 h-full rounded-md shadow-sm hover:shadow" title="Delete">
+                    <button type="submit" class="cds-btn cds-btn-danger btn-delete flex items-center justify-center p-2.5 h-full" title="Delete">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -343,7 +343,7 @@
     </div>
     <h3 class="text-xl font-bold text-text mb-2">No Debtors Found!</h3>
     <p class="text-text-muted mb-6 max-w-md mx-auto">No one owes you money right now.</p>
-    <button onclick="showAddDebtorModal()" class="btn-primary shadow-sm hover:shadow-md transition-all" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
+    <button onclick="showAddDebtorModal()" class="cds-btn cds-btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
         <i data-lucide="plus" style="width: 20px; height: 20px;"></i> Add a Debtor
     </button>
 </div>
@@ -394,7 +394,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="banknote" class="w-5 h-5 text-success"></i> Record Collection
             </h3>
-            <button type="button" onclick="hideCollectDebtorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideCollectDebtorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <p class="text-sm text-text-muted mb-6 bg-surface-active p-3 rounded-lg border border-border">Collecting payment from <span id="collect_debtor_name" class="font-bold text-text"></span></p>
         
@@ -435,8 +435,8 @@
             </div>
             
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideCollectDebtorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-success rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideCollectDebtorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary btn-success flex items-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Record Collection
                 </button>
             </div>
@@ -452,7 +452,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-5 h-5 text-primary"></i> Add New Debtor
             </h3>
-            <button type="button" onclick="hideAddDebtorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideAddDebtorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <form action="{{ url_for('main.add_debtor') }}" method="POST" class="space-y-4">
             <div class="form-group mb-0">
@@ -503,8 +503,8 @@
                 </div>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideAddDebtorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideAddDebtorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Add Debtor
                 </button>
             </div>
@@ -520,7 +520,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="pencil" class="w-5 h-5 text-text-muted"></i> Edit Debtor
             </h3>
-            <button type="button" onclick="hideEditDebtorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideEditDebtorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <form id="editDebtorForm" method="POST" class="space-y-4">
             <div class="form-group mb-0">
@@ -588,8 +588,8 @@
                 </div>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideEditDebtorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideEditDebtorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Update Debtor
                 </button>
             </div>
@@ -605,7 +605,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="alert-octagon" class="w-5 h-5 text-warning"></i> Write Off Bad Debt
             </h3>
-            <button type="button" onclick="hideBadDebtModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideBadDebtModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <p class="text-sm text-text-muted mb-6 bg-warning/10 p-3 rounded-lg border border-warning/30">
             Writing off debt for <span id="bad_debt_name" class="font-bold text-text"></span>. This records the amount as an expense (loss).
@@ -664,8 +664,8 @@
             </div>
 
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideBadDebtModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2 text-white font-semibold" style="background: var(--warning, #f59e0b);">
+                <button type="button" onclick="hideBadDebtModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary flex items-center gap-2" style="background: var(--warning, #f59e0b);">
                     <i data-lucide="alert-octagon" class="w-4 h-4"></i> Write Off
                 </button>
             </div>
@@ -681,7 +681,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="rotate-ccw" class="w-5 h-5 text-success"></i> Recover Bad Debt
             </h3>
-            <button type="button" onclick="hideRecoverModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideRecoverModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <p class="text-sm text-text-muted mb-6 bg-success/10 p-3 rounded-lg border border-success/30">
             Recording recovery payment from <span id="recover_name" class="font-bold text-text"></span>. This adds funds back to your wallet.
@@ -724,8 +724,8 @@
             </div>
 
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideRecoverModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-success rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideRecoverModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary btn-success flex items-center gap-2">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Record Recovery
                 </button>
             </div>

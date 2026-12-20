@@ -1,21 +1,19 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Financial Newsletter - Financial Tracker{% endblock %}
-{% block header_title %}Financial Newsletter{% endblock %}
+{% block header_context %}Workspace &middot; Newsletter{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Financial Newsletter', subtitle='Generate, download, or email your personalized financial report.') %}
+    <a href="{{ url_for('newsletter.newsletter_download') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="download" class="w-4 h-4"></i> Download Report
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h1 class="cds-page-title">
-                <i data-lucide="newspaper" class="w-6 h-6 text-primary"></i> Financial Newsletter
-            </h1>
-            <p class="text-sm text-text-muted m-0 mt-1">Generate, download, or email your personalized financial report.</p>
-        </div>
-    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Preferences -->
@@ -72,7 +70,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm">
+                <button type="submit" class="cds-btn cds-btn-primary w-full">
                     Save Preferences
                 </button>
             </form>
@@ -88,7 +86,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <!-- Preview -->
                     <form method="POST" action="{{ url_for('newsletter.generate_newsletter') }}">
-                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-md hover:border-primary/50 hover:shadow-md transition-all text-left group">
+                        <button type="submit" class="cds-btn cds-btn-primary w-full p-5 text-left group">
                             <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
                                 <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
                             </div>
@@ -108,7 +106,7 @@
 
                     <!-- Email -->
                     <form method="POST" action="{{ url_for('newsletter.newsletter_email') }}">
-                        <button type="submit" class="w-full p-5 bg-background border border-border rounded-md hover:border-success/50 hover:shadow-md transition-all text-left group">
+                        <button type="submit" class="cds-btn cds-btn-primary w-full p-5 text-left group">
                             <div class="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center mb-3 group-hover:bg-success/20 transition-colors">
                                 <i data-lucide="mail" class="w-5 h-5 text-success"></i>
                             </div>

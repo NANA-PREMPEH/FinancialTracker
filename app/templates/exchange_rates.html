@@ -1,19 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Exchange Rates - FinTracker{% endblock %}
-{% block header_title %}Exchange Rates{% endblock %}
+{% block header_context %}System &middot; Exchange Rates{% endblock %}
+
+{% block page_header %}
+{% call page_header('Exchange Rates', subtitle='Configure manual FX rates and cached currency conversions.') %}
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Settings
+    </a>
+    <a href="{{ url_for('currency_finance.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="coins" class="w-4 h-4"></i> Currency Effects
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-6xl mx-auto mb-8 space-y-6">
-    <div class="flex items-center justify-between mb-8">
-        <div>
-            <p class="text-sm font-medium text-text-muted mb-1">System Configuration</p>
-            <h2 class="text-2xl font-bold text-text">Currency Management</h2>
-        </div>
-        <a href="{{ url_for('settings.settings') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-surface text-text border border-border font-medium rounded-md hover:bg-surface-hover transition-colors shadow-sm">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Settings
-        </a>
-    </div>
 
     <!-- Info Box -->
     <div class="bg-primary/5 border border-primary/20 rounded-md p-4 md:p-6 mb-8 flex gap-4">
@@ -66,7 +69,7 @@
                     <input aria-label="Exchange Rate" type="number" name="rate" step="0.000001" min="0" class="w-full px-4 py-3 bg-surface text-text border border-border rounded-md focus:border-primary focus:ring-1 focus:ring-primary" placeholder="e.g., 12.3456" required>
                     <p class="text-xs text-text-muted mt-2">How much of To Currency equals 1 unit of From Currency</p>
                 </div>
-                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md mt-2">
+                <button type="submit" class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2 mt-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Save Manual Rate
                 </button>
             </form>
@@ -81,7 +84,7 @@
                 <p class="text-text-secondary mb-6 flex-1 text-sm mt-2">Fetch the latest exchange rates from our online API provider. These rates are cached for 24 hours to ensure optimal performance.</p>
                 <form method="POST">
                     <input type="hidden" name="action" value="refresh_all">
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface border border-success/30 text-success-text font-medium rounded-md hover:bg-success-bg transition-colors shadow-sm">
+                    <button type="submit" class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2">
                         <i data-lucide="download-cloud" class="w-4 h-4 text-success"></i> Refresh All Rates to GHS
                     </button>
                 </form>
@@ -126,7 +129,7 @@
                             <form method="POST" class="inline">
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="rate_id" value="{{ rate.id }}">
-                                <button type="submit" class="p-2 text-danger hover:bg-danger-bg rounded-lg transition-colors" onclick="return confirm('Delete this exchange rate?')" aria-label="Delete rate">
+                                <button type="submit" class="cds-btn cds-btn-danger p-2" onclick="return confirm('Delete this exchange rate?')" aria-label="Delete rate">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </form>

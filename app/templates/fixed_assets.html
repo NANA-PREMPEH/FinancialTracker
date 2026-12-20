@@ -1,20 +1,21 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Fixed Assets - Financial Tracker{% endblock %}
-{% block header_title %}Fixed Assets{% endblock %}
+{% block header_context %}Management &middot; Fixed Assets{% endblock %}
 
-{% block page_header %}{% endblock %}
-
-{% block content %}
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">Fixed Assets</h1>
-        <p class="text-text-muted mt-1 text-sm">Manage your long-term assets like vehicles, property, and equipment.</p>
-    </div>
-    <button onclick="document.getElementById('addAssetModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
+{% block page_header %}
+{% call page_header('Fixed Assets', subtitle='Manage long-term assets including vehicles, property, and equipment.') %}
+    <a href="{{ url_for('networth.net_worth_dashboard') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="gem" class="w-4 h-4"></i> Net Worth
+    </a>
+    <button type="button" onclick="document.getElementById('addAssetModal').showModal()" class="cds-btn cds-btn-primary cds-btn-sm">
         <i data-lucide="plus" class="w-4 h-4"></i> Add Asset
     </button>
-</div>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
 
 <!-- Summary Cards -->
 {% if assets %}
@@ -113,11 +114,11 @@
                     </td>
                     <td class="p-4 text-right">
                         <div class="flex items-center justify-end gap-2">
-                            <button onclick="document.getElementById('editAssetModal-{{ asset.id }}').showModal()" class="p-2 hover:bg-surface-active rounded-lg transition-colors" title="Edit">
+                            <button onclick="document.getElementById('editAssetModal-{{ asset.id }}').showModal()" class="cds-btn cds-btn-ghost p-2" title="Edit">
                                 <i data-lucide="Edit2" class="w-4 h-4 text-text-muted"></i>
                             </button>
                             <form method="POST" action="{{ url_for('fixed_assets.delete_asset', id=asset.id) }}" onsubmit="return confirm('Delete this asset?')">
-                                <button type="submit" class="p-2 hover:bg-error/10 rounded-lg transition-colors" title="Delete">
+                                <button type="submit" class="cds-btn cds-btn-danger p-2" title="Delete">
                                     <i data-lucide="Trash2" class="w-4 h-4 text-error"></i>
                                 </button>
                             </form>
@@ -191,12 +192,12 @@
                 <textarea aria-label="Notes" name="notes" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
             </div>
             <div class="modal-action">
-                <button type="button" class="btn btn-ghost" onclick="document.getElementById('addAssetModal').close()">Cancel</button>
-                <button type="submit" class="btn btn-primary">Add Asset</button>
+                <button type="button" class="cds-btn cds-btn-ghost btn btn-ghost" onclick="document.getElementById('addAssetModal').close()">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary">Add Asset</button>
             </div>
         </form>
     </div>
-    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    <form method="dialog" class="modal-backdrop"><button class="cds-btn cds-btn-ghost">close</button></form>
 </dialog>
 
 <!-- Edit Asset Modal (placeholder - would need route to fetch asset data) -->

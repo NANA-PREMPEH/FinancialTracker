@@ -1,27 +1,24 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Financial Metrics - Financial Tracker{% endblock %}
-{% block header_title %}Financial Metrics{% endblock %}
+{% block header_context %}System &middot; Real-Time Metrics{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Financial Metrics', subtitle='Key financial KPIs and burn-rate trends updated ' ~ generated_at.strftime('%b %d, %Y %H:%M UTC')) %}
+    <a href="{{ url_for('main.analytics') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="pie-chart" class="w-4 h-4"></i> Analytics
+    </a>
+    <form method="POST" action="{{ url_for('advanced.metrics_refresh') }}" class="inline">
+        <button type="submit" class="cds-btn cds-btn-primary cds-btn-sm">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
+        </button>
+    </form>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h1 class="cds-page-title">
-                <i data-lucide="activity" class="w-6 h-6 text-primary"></i> Financial Metrics
-            </h1>
-            <p class="text-sm text-text-muted m-0 mt-1">Key financial KPIs and trends across your accounts.</p>
-            <p class="text-xs text-text-muted m-0 mt-1">Updated {{ generated_at.strftime('%b %d, %Y %H:%M UTC') }}</p>
-        </div>
-        <form method="POST" action="{{ url_for('advanced.metrics_refresh') }}">
-            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-active/50 border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors text-sm">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
-            </button>
-        </form>
-    </div>
 
     <!-- Top KPI Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">

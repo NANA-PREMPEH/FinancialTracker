@@ -5,13 +5,13 @@
 {% block content %}
 <div class="calc-wrap">
   <div class="tabs" role="tablist" aria-label="Calculator">
-    <button class="tab active" role="tab" id="tab-standard" aria-controls="panel-standard" aria-selected="true" tabindex="0" data-tab="standard"><i data-lucide="calculator"></i>Standard</button>
-    <button class="tab" role="tab" id="tab-loan" aria-controls="panel-loan" aria-selected="false" tabindex="-1" data-tab="loan"><i data-lucide="landmark"></i>Loan</button>
-    <button class="tab" role="tab" id="tab-compound" aria-controls="panel-compound" aria-selected="false" tabindex="-1" data-tab="compound"><i data-lucide="trending-up"></i>Compound</button>
-    <button class="tab" role="tab" id="tab-roi" aria-controls="panel-roi" aria-selected="false" tabindex="-1" data-tab="roi"><i data-lucide="percent"></i>ROI</button>
-    <button class="tab" role="tab" id="tab-savings" aria-controls="panel-savings" aria-selected="false" tabindex="-1" data-tab="savings"><i data-lucide="target"></i>Savings Goal</button>
-    <button class="tab" role="tab" id="tab-debt" aria-controls="panel-debt" aria-selected="false" tabindex="-1" data-tab="debt"><i data-lucide="wallet-cards"></i>Debt Payoff</button>
-    <button class="tab" role="tab" id="tab-networth" aria-controls="panel-networth" aria-selected="false" tabindex="-1" data-tab="networth"><i data-lucide="bar-chart-3"></i>Net Worth</button>
+    <button class="cds-btn cds-btn-ghost tab active" role="tab" id="tab-standard" aria-controls="panel-standard" aria-selected="true" tabindex="0" data-tab="standard"><i data-lucide="calculator"></i>Standard</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-loan" aria-controls="panel-loan" aria-selected="false" tabindex="-1" data-tab="loan"><i data-lucide="landmark"></i>Loan</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-compound" aria-controls="panel-compound" aria-selected="false" tabindex="-1" data-tab="compound"><i data-lucide="trending-up"></i>Compound</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-roi" aria-controls="panel-roi" aria-selected="false" tabindex="-1" data-tab="roi"><i data-lucide="percent"></i>ROI</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-savings" aria-controls="panel-savings" aria-selected="false" tabindex="-1" data-tab="savings"><i data-lucide="target"></i>Savings Goal</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-debt" aria-controls="panel-debt" aria-selected="false" tabindex="-1" data-tab="debt"><i data-lucide="wallet-cards"></i>Debt Payoff</button>
+    <button class="cds-btn cds-btn-ghost tab" role="tab" id="tab-networth" aria-controls="panel-networth" aria-selected="false" tabindex="-1" data-tab="networth"><i data-lucide="bar-chart-3"></i>Net Worth</button>
   </div>
 
   <section role="tabpanel" aria-labelledby="tab-standard" id="panel-standard" class="panel active">
@@ -21,26 +21,26 @@
         <div id="std-result" class="std-value">0</div>
       </div>
       <div class="keys">
-        <button onclick="stdClear()">C</button>
-        <button onclick="stdCE()">CE</button>
-        <button aria-label="Delete last digit" onclick="stdBack()"><i data-lucide="delete"></i></button>
-        <button class="op" onclick="stdPush('/')">/</button>
-        <button onclick="stdPush('7')">7</button>
-        <button onclick="stdPush('8')">8</button>
-        <button onclick="stdPush('9')">9</button>
-        <button class="op" onclick="stdPush('*')">*</button>
-        <button onclick="stdPush('4')">4</button>
-        <button onclick="stdPush('5')">5</button>
-        <button onclick="stdPush('6')">6</button>
-        <button class="op" onclick="stdPush('-')">-</button>
-        <button onclick="stdPush('1')">1</button>
-        <button onclick="stdPush('2')">2</button>
-        <button onclick="stdPush('3')">3</button>
-        <button class="op" onclick="stdPush('+')">+</button>
-        <button onclick="stdSign()">+/-</button>
-        <button onclick="stdPush('0')">0</button>
-        <button onclick="stdPush('.')">.</button>
-        <button class="eq" onclick="stdEval()">=</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdClear()">C</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdCE()">CE</button>
+        <button class="cds-btn cds-btn-danger" aria-label="Delete last digit" onclick="stdBack()"><i data-lucide="delete"></i></button>
+        <button class="cds-btn cds-btn-ghost op" onclick="stdPush('/')">/</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('7')">7</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('8')">8</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('9')">9</button>
+        <button class="cds-btn cds-btn-ghost op" onclick="stdPush('*')">*</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('4')">4</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('5')">5</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('6')">6</button>
+        <button class="cds-btn cds-btn-ghost op" onclick="stdPush('-')">-</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('1')">1</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('2')">2</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('3')">3</button>
+        <button class="cds-btn cds-btn-ghost op" onclick="stdPush('+')">+</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdSign()">+/-</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('0')">0</button>
+        <button class="cds-btn cds-btn-ghost" onclick="stdPush('.')">.</button>
+        <button class="cds-btn cds-btn-ghost eq" onclick="stdEval()">=</button>
       </div>
       <p class="hint">Keyboard: numbers, operators, Enter, Backspace, Esc.</p>
     </div>

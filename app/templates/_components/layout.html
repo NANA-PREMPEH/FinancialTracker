@@ -11,11 +11,11 @@
         </nav>
 {% endmacro %}
 
-{% macro page_header(title, subtitle='', breadcrumbs=[], badge='') %}
+{% macro page_header(title, subtitle='', breadcrumbs=[], badge='', actions=[], back_url='', back_label='Back') %}
 <div class="cds-page-header">
     <div class="min-w-0">
         {% if breadcrumbs %}
-        {{ breadcrumb(breadcrumbs) }}
+        {{ breadcrumb(breadcrumbs if breadcrumbs[0][0] == 'Dashboard' else [('Dashboard', url_for('main.dashboard'))] + breadcrumbs) }}
         {% endif %}
         <div class="flex flex-wrap items-center gap-2.5">
             <h1 class="cds-page-title">{{ title }}</h1>
@@ -27,9 +27,11 @@
             <p class="cds-page-subtitle">{{ subtitle }}</p>
         {% endif %}
     </div>
-    {% if caller is defined %}
-    <div class="flex flex-wrap items-center gap-2 max-w-full">
-        {{ caller() }}
+    {% if caller is defined or actions or back_url %}
+    <div class="cds-header-actions flex flex-wrap items-center gap-2 max-w-full">
+        {% if back_url %}<a class="cds-btn cds-btn-ghost" href="{{ back_url }}">{{ back_label }}</a>{% endif %}
+        {% for label, href in actions %}<a class="cds-btn cds-btn-secondary" href="{{ href }}">{{ label }}</a>{% endfor %}
+        {% if caller is defined %}{{ caller() }}{% endif %}
     </div>
     {% endif %}
 </div>

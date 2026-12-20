@@ -1,9 +1,19 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Historical Data - Financial Tracker{% endblock %}
-{% block header_title %}Historical Data{% endblock %}
+{% block header_context %}Workspace &middot; Historical Data{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Historical Data', subtitle='Review and record past annual and monthly financial summaries.') %}
+    <a href="{{ url_for('main.reports') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Reports
+    </a>
+    <button type="button" onclick="openAddModal()" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Record
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <!-- Helper to convert month number to name -->
@@ -12,25 +22,13 @@
     {{ months[n-1] }}
 {% endmacro %}
 
-<div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-6">
-    <div>
-        <h1 class="cds-page-title">
-            <i data-lucide="library" class="w-6 h-6 text-primary"></i> Historical Data
-        </h1>
-        <p class="text-text-muted mt-1 text-sm">Review your past financial summaries by year and month.</p>
-    </div>
-    <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-semibold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
-        <i data-lucide="plus" class="w-5 h-5"></i> Add Record
-    </button>
-</div>
-
 <!-- Add/Edit Record Modal -->
 <div id="addModal" class="hidden fixed inset-0 bg-surface-active/80 z-50 flex items-center justify-center p-4">
     <div class="cds-panel w-full max-w-lg flex flex-col max-h-[90vh] shadow-2xl overflow-hidden relative" onclick="event.stopPropagation()">
         <!-- Modal Header -->
         <div class="p-6 border-b border-border flex items-center justify-between bg-surface-active/30">
             <h2 id="modalTitle" class="text-xl font-bold font-heading text-text m-0">Add Historical Record</h2>
-            <button onclick="document.getElementById('addModal').classList.add('hidden')" class="text-text-muted hover:text-text transition-colors p-1 rounded-lg hover:bg-surface-hover">
+            <button onclick="document.getElementById('addModal').classList.add('hidden')" class="cds-btn cds-btn-ghost hover:text-text p-1">
                 <i data-lucide="x" class="w-6 h-6"></i>
             </button>
         </div>
@@ -90,10 +88,10 @@
 
                 <!-- Modal Footer -->
                 <div class="pt-4 border-t border-border flex justify-end gap-3 mt-2">
-                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="px-5 py-2.5 font-semibold text-text bg-surface border border-border rounded-md hover:bg-surface-hover transition-colors">
+                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="cds-btn cds-btn-ghost">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 font-bold text-primary-content bg-primary rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <button type="submit" class="cds-btn cds-btn-primary focus:outline-none focus:ring-2 focus:ring-primary/50">
                         Save Record
                     </button>
                 </div>
@@ -132,11 +130,11 @@
                                     data-income="{{ data_by_year[year].yearly.total_income }}"
                                     data-expense="{{ data_by_year[year].yearly.total_expense }}"
                                     data-notes="{{ data_by_year[year].yearly.notes or '' }}"
-                                    class="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Edit Summary">
+                                    class="cds-btn cds-btn-ghost p-2 hover:text-primary" title="Edit Summary">
                                     <i data-lucide="edit-2" class="w-4 h-4"></i>
                                 </button>
                                 <form action="{{ url_for('main.delete_historical_summary', id=data_by_year[year].yearly.id) }}" method="POST" class="inline">
-                                    <button type="submit" onclick="return confirm('Delete this yearly summary?')" class="p-2 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Delete Summary">
+                                    <button type="submit" onclick="return confirm('Delete this yearly summary?')" class="cds-btn cds-btn-danger p-2 hover:text-danger" title="Delete Summary">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
                                 </form>
@@ -181,11 +179,11 @@
                                                 data-income="{{ record.total_income }}"
                                                 data-expense="{{ record.total_expense }}"
                                                 data-notes="{{ record.notes or '' }}"
-                                                class="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Edit Record">
+                                                class="cds-btn cds-btn-ghost p-2 hover:text-primary" title="Edit Record">
                                                 <i data-lucide="edit-2" class="w-4 h-4"></i>
                                             </button>
                                             <form action="{{ url_for('main.delete_historical_summary', id=record.id) }}" method="POST" class="inline">
-                                                <button type="submit" onclick="return confirm('Delete this record?')" class="p-2 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Delete Record">
+                                                <button type="submit" onclick="return confirm('Delete this record?')" class="cds-btn cds-btn-danger p-2 hover:text-danger" title="Delete Record">
                                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                                 </button>
                                             </form>
@@ -199,7 +197,7 @@
                         <div class="flex flex-col items-center justify-center py-12 px-4 text-center">
                             <i data-lucide="calendar-x" class="w-12 h-12 text-text-muted/50 mb-4"></i>
                             <p class="text-text-muted font-medium">No monthly records found for this year.</p>
-                            <button onclick="openAddModalForYear({{ year }})" class="mt-4 text-primary font-medium hover:underline flex items-center gap-1">
+                            <button onclick="openAddModalForYear({{ year }})" class="cds-btn cds-btn-ghost mt-4 hover:underline flex items-center gap-1">
                                 <i data-lucide="plus" class="w-4 h-4"></i> Add Monthly Record
                             </button>
                         </div>
@@ -214,7 +212,7 @@
             </div>
             <h2 class="text-xl font-bold text-text mb-2">No Historical Data</h2>
             <p class="text-text-muted max-w-md mx-auto mb-6">You haven't added any historical financial records yet. Add past years' data to get a comprehensive view of your financial journey.</p>
-            <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm">
+            <button onclick="openAddModal()" class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2">
                 <i data-lucide="plus" class="w-5 h-5"></i> Add First Record
             </button>
         </div>

@@ -1,9 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Financial Goals - Financial Tracker{% endblock %}
-{% block header_title %}Financial Goals{% endblock %}
+{% block header_context %}Finance &middot; Goals{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Financial Goals', subtitle='Set, fund, and track progress toward your savings objectives.') %}
+    <a href="{{ url_for('planning.insights') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="heart-pulse" class="w-4 h-4"></i> Goals &amp; Health
+    </a>
+    <a href="{{ url_for('goals.add_goal') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="external-link" class="w-4 h-4"></i> Full Form
+    </a>
+    <button type="button" onclick="document.getElementById('addGoalModal').showModal()" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Goal
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <!-- KPI Calculations -->
@@ -15,19 +28,6 @@
 {% endfor %}
 {% set remaining_amount = total_target_amount.value - total_active_amount.value %}
 {% set total_progress = ((total_active_amount.value / total_target_amount.value) * 100) if total_target_amount.value > 0 else 0 %}
-
-<!-- Header & Quick Actions -->
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-    <div>
-        <h1 class="cds-page-title">Financial Goals</h1>
-        <p class="text-text-muted mt-1 text-sm">Set and track your financial objectives</p>
-    </div>
-    <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-        <button onclick="document.getElementById('addGoalModal').showModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md w-full sm:w-auto">
-            <i data-lucide="plus" class="w-4 h-4"></i> Add Goal
-        </button>
-    </div>
-</div>
 
 <!-- KPIs Row -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
@@ -145,7 +145,7 @@
                     <input type="hidden" name="icon" value="{{ rec.icon }}">
                     <input type="hidden" name="color" value="{{ rec.color }}">
                     <input type="hidden" name="priority" value="{{ rec.priority }}">
-                    <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-text text-surface font-medium rounded-lg hover:bg-text/90 transition-colors shadow-sm">
+                    <button type="submit" class="cds-btn cds-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 text-surface">
                         <i data-lucide="target" class="w-4 h-4"></i> Create This Goal
                     </button>
                 </form>
@@ -199,7 +199,7 @@
             </select>
         </div>
         <div class="flex items-end">
-            <button id="goalFilterReset" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface-active text-text border border-border rounded-md hover:bg-surface-hover transition-colors">
+            <button id="goalFilterReset" type="button" class="cds-btn cds-btn-ghost w-full inline-flex items-center justify-center gap-2">
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters
             </button>
         </div>
@@ -297,16 +297,16 @@
         <!-- Quick Actions Footer -->
         <div class="mt-auto pt-4 border-t border-border flex items-center justify-between">
             <div class="flex items-center gap-1.5">
-                <button onclick="openContributeModal({{ g.id }}, '{{ g.name|escape }}')" class="flex items-center justify-center p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors tooltip" aria-label="Add Progress">
+                <button onclick="openContributeModal({{ g.id }}, '{{ g.name|escape }}')" class="cds-btn cds-btn-ghost flex items-center justify-center p-2 hover:text-white tooltip" aria-label="Add Progress">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                 </button>
-                <button onclick="openMilestonesModal({{ g.id }}, '{{ g.name|escape }}')" class="flex items-center justify-center p-2 rounded-lg bg-surface-active text-text-muted hover:text-text hover:bg-surface-hover transition-colors tooltip relative" aria-label="Milestones">
+                <button onclick="openMilestonesModal({{ g.id }}, '{{ g.name|escape }}')" class="cds-btn cds-btn-ghost flex items-center justify-center p-2 hover:text-text tooltip relative" aria-label="Milestones">
                     <i data-lucide="ribbon" class="w-4 h-4"></i>
                     {% if g.milestones|length > 0 %}
                     <span class="absolute top-1 right-1 w-1.5 h-1.5 bg-primary rounded-full"></span>
                     {% endif %}
                 </button>
-                <button onclick="openTasksModal({{ g.id }}, '{{ g.name|escape }}')" class="flex items-center justify-center p-2 rounded-lg bg-surface-active text-text-muted hover:text-text hover:bg-surface-hover transition-colors tooltip relative" aria-label="Tasks">
+                <button onclick="openTasksModal({{ g.id }}, '{{ g.name|escape }}')" class="cds-btn cds-btn-ghost flex items-center justify-center p-2 hover:text-text tooltip relative" aria-label="Tasks">
                     <i data-lucide="check-square" class="w-4 h-4"></i>
                     {% set completed_tasks = g.tasks|selectattr("is_completed", "equalto", true)|list|length %}
                     {% if g.tasks|length > 0 %}
@@ -320,11 +320,11 @@
             </div>
             
             <div class="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                <a href="{{ url_for('goals.edit_goal', id=g.id) }}" class="p-2 text-text-muted hover:text-primary transition-colors rounded-lg hover:bg-primary/10" aria-label="Edit Goal">
+                <a href="{{ url_for('goals.edit_goal', id=g.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" aria-label="Edit Goal">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                 </a>
                 <form method="POST" action="{{ url_for('goals.delete_goal', id=g.id) }}" class="inline" onsubmit="return confirm('Delete this goal permanently?');">
-                    <button type="submit" class="p-2 text-text-muted hover:text-danger transition-colors rounded-lg hover:bg-danger/10" aria-label="Delete Goal">
+                    <button type="submit" class="cds-btn cds-btn-danger p-2 hover:text-danger" aria-label="Delete Goal">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -340,7 +340,7 @@
     </div>
     <h3 class="text-xl font-bold text-text mb-2">No Active Goals</h3>
     <p class="text-text-muted mb-8 max-w-sm mx-auto">You haven't set any active goals yet. Create one to start tracking your financial journey!</p>
-    <button onclick="document.getElementById('addGoalModal').showModal()" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
+    <button onclick="document.getElementById('addGoalModal').showModal()" class="cds-btn cds-btn-ghost inline-flex items-center gap-2 transform hover:-translate-y-0.5">
         <i data-lucide="plus" class="w-5 h-5"></i> Create Your First Goal
     </button>
 </div>
@@ -399,7 +399,7 @@
                     </div>
                     <h3 id="addGoalModal-title" class="text-xl font-bold text-text m-0">Add Financial Goal</h3>
                 </div>
-                <button type="button" aria-label="Close dialog" onclick="document.getElementById('addGoalModal').close()" class="text-text-muted hover:text-text hover:bg-surface-hover rounded-lg p-1 transition-colors">
+                <button type="button" aria-label="Close dialog" onclick="document.getElementById('addGoalModal').close()" class="cds-btn cds-btn-ghost hover:text-text p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -472,7 +472,7 @@
                 </div>
 
                 <div class="flex gap-3 pt-4 border-t border-border mt-4">
-                    <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-2.5 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md ml-auto">
+                    <button type="submit" class="cds-btn cds-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 ml-auto">
                         Save Goal
                     </button>
                 </div>
@@ -483,7 +483,7 @@
 <dialog class="cds-dialog" id="contributeModal" aria-labelledby="contributeModal-title" closedby="any">
             <div class="flex justify-between items-center mb-5">
                 <h3 id="contributeModal-title" class="text-xl font-bold text-text m-0">Add Progress</h3>
-                <button type="button" aria-label="Close dialog" onclick="document.getElementById('contributeModal').close()" class="text-text-muted hover:text-text hover:bg-surface-hover rounded-lg p-1 transition-colors">
+                <button type="button" aria-label="Close dialog" onclick="document.getElementById('contributeModal').close()" class="cds-btn cds-btn-ghost hover:text-text p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -509,7 +509,7 @@
                     <input type="number" id="contribute_amount" name="amount" step="0.01" min="0.01" required class="w-full px-4 py-3 bg-surface-active text-text border border-border rounded-md focus:outline-none focus:border-primary text-xl font-bold">
                 </div>
                 <div class="flex gap-3 pt-4 border-t border-border mt-6">
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-medium rounded-md hover:bg-primary-hover transition-colors shadow-md">
+                    <button type="submit" class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2">
                         <i data-lucide="plus-circle" class="w-5 h-5"></i> Add Funds
                     </button>
                 </div>
@@ -528,7 +528,7 @@
                         <p id="tasksGoalName" class="text-xs text-text-muted mt-0.5">Manage sub-tasks</p>
                     </div>
                 </div>
-                <button type="button" aria-label="Close dialog" onclick="document.getElementById('tasksModal').close()" class="text-text-muted hover:text-text hover:bg-surface-hover rounded-lg p-1 transition-colors">
+                <button type="button" aria-label="Close dialog" onclick="document.getElementById('tasksModal').close()" class="cds-btn cds-btn-ghost hover:text-text p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -542,7 +542,7 @@
                 <h4 class="text-sm font-semibold text-text mb-3">Add New Task</h4>
                 <form id="addTaskForm" method="POST" class="flex gap-2 items-center">
                     <input aria-label="Title" type="text" id="newTaskTitle" name="title" required placeholder="Task title..." class="flex-1 px-4 py-2 text-sm bg-surface-active text-text border border-border rounded-md focus:outline-none focus:border-primary transition-colors">
-                    <button type="submit" class="inline-flex items-center justify-center p-2.5 bg-text text-surface rounded-md hover:bg-text/90 transition-colors tooltip" aria-label="Add Task">
+                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center justify-center p-2.5 text-surface tooltip" aria-label="Add Task">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -561,7 +561,7 @@
                         <p id="milestonesGoalName" class="text-xs text-text-muted mt-0.5">Track major achievement steps</p>
                     </div>
                 </div>
-                <button type="button" aria-label="Close dialog" onclick="document.getElementById('milestonesModal').close()" class="text-text-muted hover:text-text hover:bg-surface-hover rounded-lg p-1 transition-colors">
+                <button type="button" aria-label="Close dialog" onclick="document.getElementById('milestonesModal').close()" class="cds-btn cds-btn-ghost hover:text-text p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -583,7 +583,7 @@
                             <label class="text-xs text-text-muted">Target Amount</label>
                             <input aria-label="Target Amount" type="number" name="target_amount" step="0.01" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-surface-active text-text border border-border rounded-md focus:outline-none focus:border-primary font-bold">
                         </div>
-                        <button type="submit" class="mt-[18px] inline-flex items-center justify-center px-4 bg-text text-surface rounded-md hover:bg-text/90 transition-colors">
+                        <button type="submit" class="cds-btn cds-btn-primary mt-[18px] inline-flex items-center justify-center text-surface">
                             Add
                         </button>
                     </div>
@@ -653,7 +653,7 @@
                             ${task.title}
                         </div>
                         <form method="POST" action="/goals/tasks/${task.id}/delete" class="inline opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button type="submit" class="text-text-muted hover:text-danger p-1 rounded hover:bg-danger/10"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <button type="submit" class="cds-btn cds-btn-danger hover:text-danger p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </form>
                     </div>
                 `;
@@ -711,7 +711,7 @@
                                 <p class="text-xs ${isReached ? 'text-success font-semibold' : 'text-text-muted'}">Target: GH₵${m.target_amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
                             </div>
                             <form method="POST" action="/goals/milestones/${m.id}/delete" class="inline opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button type="submit" class="text-text-muted hover:text-danger p-1 rounded hover:bg-danger/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                <button type="submit" class="cds-btn cds-btn-danger hover:text-danger p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
                             </form>
                         </div>
                     </div>

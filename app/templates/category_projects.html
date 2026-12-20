@@ -1,53 +1,25 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}{{ category.name }} Projects & Profit - Financial Tracker{% endblock %}
-{% block header_title %}{{ category.name }} Category{% endblock %}
+{% block header_context %}Projects &middot; {{ category.name }}{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header(category.name ~ ' Portfolio', subtitle=category.description or 'Category-level project allocation and profit performance.') %}
+    <a href="{{ url_for('main.projects') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> All Projects
+    </a>
+    <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="receipt" class="w-4 h-4"></i> Add Expense
+    </button>
+    <a href="{{ url_for('main.add_project') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Project
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    
-    <!-- Category Header Banner -->
-    <div class="bg-surface rounded-md border border-border shadow-sm p-8 sm:p-10 relative overflow-hidden group">
-
-        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-            <div>
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-12 h-12 rounded-md bg-primary flex items-center justify-center text-white shadow-lg">
-                        {% if category.name == 'Coconut' %}
-                        <i data-lucide="palmtree" class="w-6 h-6"></i>
-                        {% elif category.name == 'Electric Lunch Box' %}
-                        <i data-lucide="box" class="w-6 h-6"></i>
-                        {% elif category.name == 'Cloth' %}
-                        <i data-lucide="shirt" class="w-6 h-6"></i>
-                        {% else %}
-                        <i data-lucide="folder" class="w-6 h-6"></i>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <span class="text-[10px] font-black uppercase tracking-widest text-primary block">Project Category Portfolio</span>
-                        <h1 class="cds-page-title">{{ category.name }}</h1>
-                    </div>
-                </div>
-                {% if category.description %}
-                <p class="text-sm text-text-muted mt-2 max-w-2xl font-medium">{{ category.description }}</p>
-                {% endif %}
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <a href="{{ url_for('main.projects') }}" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-surface/50 border border-white/10 text-text font-black rounded-md hover:bg-surface transition-all active:scale-95 shadow-sm text-sm">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i> All Projects
-                </a>
-                <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary/10 border border-primary/30 text-primary font-black rounded-md hover:bg-primary hover:text-white transition-all active:scale-95 shadow-sm text-sm">
-                    <i data-lucide="receipt" class="w-4 h-4"></i> + Add Expense
-                </button>
-                <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md font-black text-sm shadow-lg shadow-primary/20">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Add Project
-                </a>
-            </div>
-        </div>
-    </div>
+<div class="max-w-7xl mx-auto space-y-6">
 
     <!-- Quick Stats Grid -->
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -245,10 +217,10 @@
                             <!-- Actions -->
                             <td class="py-4 px-6 text-center">
                                 <div class="flex items-center justify-center gap-2">
-                                    <a href="{{ url_for('main.project_details', id=p.id) }}" class="p-2 rounded-lg bg-surface/50 hover:bg-primary hover:text-white transition-all text-text-muted" title="View Details">
+                                    <a href="{{ url_for('main.project_details', id=p.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="View Details">
                                         <i data-lucide="eye" class="w-4 h-4"></i>
                                     </a>
-                                    <a href="{{ url_for('main.edit_project', id=p.id) }}" class="p-2 rounded-lg bg-surface/50 hover:bg-surface-active transition-all text-text-muted hover:text-text" title="Edit Project">
+                                    <a href="{{ url_for('main.edit_project', id=p.id) }}" class="cds-btn cds-btn-ghost cds-btn-sm" title="Edit Project">
                                         <i data-lucide="pencil" class="w-4 h-4"></i>
                                     </a>
                                 </div>
@@ -264,7 +236,7 @@
             <i data-lucide="folder-plus" class="w-12 h-12 text-text-muted mx-auto mb-3 opacity-40"></i>
             <h3 class="text-base font-black text-text mb-1">No Projects in {{ category.name }}</h3>
             <p class="text-xs text-text-muted mb-4 max-w-sm mx-auto">Create a new project assigned to this category to start tracking individual profits.</p>
-            <a href="{{ url_for('main.add_project') }}" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-black">
+            <a href="{{ url_for('main.add_project') }}" class="cds-btn cds-btn-primary inline-flex items-center gap-2">
                 <i data-lucide="plus" class="w-4 h-4"></i> Create Project in {{ category.name }}
             </a>
         </div>
@@ -282,7 +254,7 @@
                 </h2>
                 <p class="text-xs text-text-muted mt-0.5 font-medium">Log and manage category-wide expenses (shipping, storage, packaging, supplies, etc.).</p>
             </div>
-            <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary/10 border border-primary/30 text-xs font-black text-primary rounded-md hover:bg-primary hover:text-white transition-all shadow-sm">
+            <button type="button" onclick="openCategoryExpenseModal({{ category.id }}, '{{ category.name|escape }}')" class="cds-btn cds-btn-ghost inline-flex items-center gap-2 hover:text-white">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> + Add Category Expense
             </button>
         </div>
@@ -316,11 +288,11 @@
                         -{{ current_user.default_currency }} {{ "{:,.2f}".format(exp.amount) }}
                     </span>
                     <div class="flex items-center gap-1">
-                        <button type="button" onclick="openEditExpenseModal({{ exp.id }}, '{{ exp.expense_name|escape }}', {{ exp.amount }}, '{{ exp.date.strftime('%Y-%m-%d') }}', {{ exp.category_id }}, '{{ exp.wallet_id or '' }}', '{{ (exp.notes or '')|escape }}')" class="p-2 text-text-muted hover:text-text hover:bg-surface-active rounded-lg transition-colors" title="Edit Expense">
+                        <button type="button" onclick="openEditExpenseModal({{ exp.id }}, '{{ exp.expense_name|escape }}', {{ exp.amount }}, '{{ exp.date.strftime('%Y-%m-%d') }}', {{ exp.category_id }}, '{{ exp.wallet_id or '' }}', '{{ (exp.notes or '')|escape }}')" class="cds-btn cds-btn-ghost p-2 hover:text-text" title="Edit Expense">
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                         </button>
                         <form action="{{ url_for('main.delete_category_expense', id=exp.id) }}" method="POST" onsubmit="return confirm('Delete this operational expense?');">
-                            <button type="submit" class="p-2 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Delete Expense">
+                            <button type="submit" class="cds-btn cds-btn-danger p-2 hover:text-danger" title="Delete Expense">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </form>
@@ -352,7 +324,7 @@
                     <p class="text-xs text-text-muted m-0 font-medium">Add operating expenses for <span class="text-text font-black">{{ category.name }}</span></p>
                 </div>
             </div>
-            <button type="button" onclick="closeCategoryExpenseModal()" class="text-text-muted hover:text-text transition-colors">
+            <button type="button" onclick="closeCategoryExpenseModal()" class="cds-btn cds-btn-ghost hover:text-text">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -403,10 +375,10 @@
 
             <!-- Submit -->
             <div class="flex gap-3 pt-4 border-t border-white/10">
-                <button type="button" onclick="closeCategoryExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
+                <button type="button" onclick="closeCategoryExpenseModal()" class="cds-btn cds-btn-ghost flex-1 uppercase tracking-widest">
                     Cancel
                 </button>
-                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:opacity-95 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                <button type="submit" class="cds-btn cds-btn-primary flex-1 uppercase tracking-widest hover:opacity-95 hover:scale-105 flex items-center justify-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Save Expense
                 </button>
             </div>
@@ -429,7 +401,7 @@
                     <p class="text-xs text-text-muted m-0 font-medium">Update expense name, amount, or date</p>
                 </div>
             </div>
-            <button type="button" onclick="closeEditExpenseModal()" class="text-text-muted hover:text-text transition-colors">
+            <button type="button" onclick="closeEditExpenseModal()" class="cds-btn cds-btn-ghost hover:text-text">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -480,10 +452,10 @@
 
             <!-- Submit -->
             <div class="flex gap-3 pt-4 border-t border-white/10">
-                <button type="button" onclick="closeEditExpenseModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
+                <button type="button" onclick="closeEditExpenseModal()" class="cds-btn cds-btn-ghost flex-1 uppercase tracking-widest">
                     Cancel
                 </button>
-                <button type="submit" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                <button type="submit" class="cds-btn cds-btn-primary flex-1 uppercase tracking-widest hover:scale-105 flex items-center justify-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Update Expense
                 </button>
             </div>

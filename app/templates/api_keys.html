@@ -1,19 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}API Keys - Financial Tracker{% endblock %}
-{% block header_title %}API Keys{% endblock %}
+{% block header_context %}System &middot; Developer API{% endblock %}
+
+{% block page_header %}
+{% call page_header('API Keys', subtitle='Generate and manage scoped API keys to access your data programmatically.') %}
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </a>
+    <a href="{{ url_for('security.security_dashboard') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="shield" class="w-4 h-4"></i> Security
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    <div class="cds-panel p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h2 class="text-xl font-bold font-heading text-text m-0 mb-1 flex items-center gap-2">
-                <i data-lucide="key" class="w-6 h-6 text-primary"></i> Developer API
-            </h2>
-            <p class="text-sm font-medium text-text-muted m-0">Generate and manage API keys to access your data programmatically.</p>
-        </div>
-    </div>
-
+<div class="max-w-7xl mx-auto space-y-6">
     <!-- Create API Key -->
     <div class="cds-panel overflow-hidden">
         <div class="p-6 border-b border-border bg-surface-active/30 flex items-center gap-2">
@@ -40,7 +43,7 @@
             </div>
 
             <div class="pt-2">
-                <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <button type="submit" class="cds-btn cds-btn-primary">
                     <i data-lucide="key" class="w-4 h-4"></i> Generate New Key
                 </button>
             </div>
@@ -82,7 +85,7 @@
                             
                             <div class="flex items-center gap-2 shrink-0">
                                 <form method="POST" action="{{ url_for('api_keys.toggle_key', id=key.id) }}" class="inline-block">
-                                    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface text-text border border-border rounded-md hover:bg-surface-hover transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm font-semibold">
+                                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary/50">
                                         {% if key.is_active %}
                                             <i data-lucide="pause-circle" class="w-4 h-4"></i> Deactivate
                                         {% else %}
@@ -91,7 +94,7 @@
                                     </button>
                                 </form>
                                 <form method="POST" action="{{ url_for('api_keys.delete_key', id=key.id) }}" class="inline-block" onsubmit="return confirm('Are you sure you want to delete the API key \'{{ key.name }}\'? This action cannot be undone.');">
-                                    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-danger/10 text-danger border border-danger/20 rounded-md hover:bg-danger hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-danger/50 text-sm font-semibold">
+                                    <button type="submit" class="cds-btn cds-btn-danger inline-flex items-center gap-1.5 hover:text-white focus:outline-none focus:ring-2 focus:ring-danger/50">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
                                     </button>
                                 </form>

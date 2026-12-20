@@ -51,7 +51,7 @@
         <div class="divide-y divide-[var(--cds-border-subtle)] mb-4 text-xs">
             {% for payment in document.payments %}
             <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span>{{ payment.date }} &middot; <strong class="tabular-nums">{{ document.currency }} {{ payment.amount }}</strong> &middot; <a class="underline" href="{{ url_for('main.edit_expense',id=payment.expense_id) }}">Transaction #{{ payment.expense_id }}</a></span>
+                <span>{{ payment.date }} &middot; <strong class="tabular-nums">{{ document.currency }} {{ payment.amount }}</strong> &middot; <a class="cds-btn cds-btn-ghost cds-btn-sm" href="{{ url_for('main.edit_expense',id=payment.expense_id) }}">Transaction #{{ payment.expense_id }}</a></span>
             </div>
             {% else %}
             <p class="text-xs text-[var(--cds-text-helper)] py-2 m-0">No payments recorded.</p>

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 
 {% block title %}Settings - Financial Tracker{% endblock %}
-{% block header_title %}Settings{% endblock %}
+{% from "_components/layout.html" import page_header %}
+{% block page_header %}{{ page_header('Settings') }}{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-8">
@@ -63,7 +64,7 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm">
+                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Profile
                     </button>
                 </div>
@@ -131,7 +132,7 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-warning text-white font-bold rounded-md hover:bg-warning/90 transition-colors text-sm">
+                    <button type="submit" class="cds-btn cds-btn-primary inline-flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Preferences
                     </button>
                 </div>
@@ -152,7 +153,7 @@
         </div>
         <div class="p-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <a href="{{ url_for('settings.export_data') }}" class="flex items-center gap-4 p-5 border border-border rounded-md hover:border-primary/50 hover:shadow-md transition-all group no-underline">
+                <a href="{{ url_for('settings.export_data') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
                     <div class="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
                         <i data-lucide="file-json" class="w-6 h-6 text-primary"></i>
                     </div>
@@ -161,7 +162,7 @@
                         <div class="text-xs text-text-muted mt-0.5">All data: transactions, wallets, budgets, goals, creditors, investments.</div>
                     </div>
                 </a>
-                <a href="{{ url_for('settings.export_data_csv') }}" class="flex items-center gap-4 p-5 border border-border rounded-md hover:border-success/50 hover:shadow-md transition-all group no-underline">
+                <a href="{{ url_for('settings.export_data_csv') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
                     <div class="w-12 h-12 rounded-md bg-success/10 flex items-center justify-center shrink-0 group-hover:bg-success/20 transition-colors">
                         <i data-lucide="file-spreadsheet" class="w-6 h-6 text-success"></i>
                     </div>
@@ -184,7 +185,7 @@
         </div>
         <div class="p-6">
             <p class="text-text-muted text-sm mb-4">Manage currency exchange rates for multi-currency transactions. Rates are used when adding expenses in different currencies.</p>
-            <a href="{{ url_for('settings.exchange_rates') }}" class="btn btn-primary">
+            <a href="{{ url_for('settings.exchange_rates') }}" class="cds-btn cds-btn-primary">
                 Manage Exchange Rates
             </a>
         </div>
@@ -257,7 +258,7 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-md hover:bg-danger/90 transition-colors text-sm">
+                    <button type="submit" class="cds-btn cds-btn-danger inline-flex items-center gap-2">
                         <i data-lucide="key" class="w-4 h-4"></i> Update Password
                     </button>
                 </div>
@@ -308,7 +309,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 bg-danger text-white font-bold rounded-md hover:bg-danger/80 transition-colors text-sm">
+                    <button type="submit" class="cds-btn cds-btn-danger inline-flex items-center gap-2">
                         <i data-lucide="trash-2" class="w-4 h-4"></i> Permanently Delete Account
                     </button>
                 </div>

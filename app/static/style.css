@@ -434,6 +434,12 @@ a:hover {
     height: 100%;
 }
 
+.cds-page-header .cds-header-actions {
+    height: auto;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
 .cds-header-icon-btn {
     width: 40px;
     height: 40px;
@@ -1361,16 +1367,199 @@ input:focus, select:focus, textarea:focus {
         border-bottom: 1px solid var(--cds-border-subtle);
     }
 
-    .mobile-shortcuts a {
-        flex: 1 0 auto;
-        padding: .75rem .5rem;
+    .mobile-shortcuts a,
+    .mobile-shortcuts button {
+        flex: 0 0 auto;
+        padding: .625rem .75rem;
         text-align: center;
-        font-size: .875rem;
+        font-size: .8125rem;
         color: var(--cds-text-primary);
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: .25rem;
+        white-space: nowrap;
+        cursor: pointer;
     }
 
     .mobile-shortcuts a[aria-current="page"] {
         box-shadow: inset 0 -2px var(--cds-interactive);
         font-weight: 600;
     }
+
+    .mobile-shortcuts .mobile-shortcuts-menu-btn {
+        background: var(--cds-layer-02);
+        border-color: var(--cds-border-strong);
+        font-weight: 600;
+    }
+}
+
+/* ============================================================================
+   Navigation System Enhancements (Sidebar Filter, Module Sub-Nav, Actions)
+   ============================================================================ */
+.cds-sidenav-search {
+    padding: 0.75rem 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--cds-border-subtle);
+    background: var(--cds-layer-01);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.cds-sidenav-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.cds-sidenav-search-icon {
+    position: absolute;
+    left: 0.625rem;
+    width: 14px;
+    height: 14px;
+    color: var(--cds-text-helper);
+    pointer-events: none;
+}
+
+.cds-sidenav-search-input {
+    width: 100%;
+    min-height: 2.125rem;
+    padding: 0.375rem 2rem 0.375rem 1.875rem;
+    background: var(--cds-layer-02);
+    border: 1px solid var(--cds-border-subtle);
+    border-radius: 0.25rem;
+    color: var(--cds-text-primary);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+}
+
+.cds-sidenav-search-input:focus {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -1px;
+    border-color: var(--cds-focus);
+}
+
+.cds-sidenav-search-clear {
+    position: absolute;
+    right: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--cds-text-helper);
+    border-radius: 0.25rem;
+    cursor: pointer;
+}
+
+.cds-sidenav-search-clear:hover {
+    color: var(--cds-text-primary);
+    background: var(--cds-layer-hover);
+}
+
+.cds-sidenav-empty {
+    padding: 1rem;
+    font-size: 0.75rem;
+    color: var(--cds-text-helper);
+    text-align: center;
+}
+
+.cds-header-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    padding: 0.375rem 0.75rem;
+    margin-right: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 0.25rem;
+    background: var(--cds-interactive);
+    color: var(--cds-text-on-color);
+    text-decoration: none;
+    transition: background-color 0.12s ease;
+    white-space: nowrap;
+}
+
+.cds-header-cta:hover {
+    background: var(--cds-interactive-hover);
+    color: var(--cds-text-on-color);
+}
+
+.cds-module-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--cds-border-subtle);
+}
+
+.cds-module-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    min-height: 2rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--cds-text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    white-space: nowrap;
+}
+
+.cds-module-tab:hover {
+    color: var(--cds-text-primary);
+    background: var(--cds-layer-hover);
+}
+
+.cds-module-tab[aria-current="page"] {
+    color: var(--cds-text-primary);
+    background: var(--cds-layer-01);
+    border-color: var(--cds-border-strong);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--cds-interactive);
+}
+
+.cds-btn:focus-visible,
+.cds-nav-link:focus-visible,
+.cds-nav-group-btn:focus-visible,
+.cds-module-tab:focus-visible,
+.cds-header-cta:focus-visible,
+.cds-header-icon-btn:focus-visible,
+.cds-header-menu-btn:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: 1px;
+}
+
+@media (max-width: 1024px) {
+    .cds-btn,
+    .cds-module-tab,
+    .cds-view-tabs a,
+    .cds-nav-link,
+    .cds-nav-group-btn,
+    .cds-sidenav-search-input,
+    .cds-sidenav-search-clear,
+    .cds-header-menu-btn,
+    .cds-header-icon-btn,
+    .mobile-shortcuts a,
+    .mobile-shortcuts button {
+        min-height: 44px;
+    }
+    .cds-btn-icon,
+    .cds-sidenav-search-clear,
+    .cds-header-menu-btn,
+    .cds-header-icon-btn {
+        min-width: 44px;
+    }
+}
+
+#sidebar .hidden {
+    display: none;
 }

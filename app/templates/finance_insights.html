@@ -75,7 +75,7 @@
                             <details>
                                 <summary class="cursor-pointer font-medium">{{ c.name }}</summary>
                                 <div class="mt-1.5 space-y-1 text-xs">
-                                    {% for t in c.transactions %}<p class="m-0"><a class="underline" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
+                                    {% for t in c.transactions %}<p class="m-0"><a class="cds-btn cds-btn-ghost cds-btn-sm" href="{{ url_for('main.edit_expense',id=t.id) }}">{{ t.description }}</a> <span class="tabular-nums">{{ '%.2f'|format(t.amount) }}</span></p>{% endfor %}
                                 </div>
                             </details>
                         </td>

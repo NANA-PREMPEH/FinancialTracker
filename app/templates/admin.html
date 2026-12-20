@@ -1,23 +1,25 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Admin Panel - Financial Tracker{% endblock %}
-{% block header_title %}Admin Panel{% endblock %}
+{% block header_context %}System &middot; Admin Panel{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Admin Panel', subtitle='Manage users, permissions, backup/recovery, and system settings.') %}
+    <a href="{{ url_for('finance_reports.centre') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="files" class="w-4 h-4"></i> Reports
+    </a>
+    <a href="{{ url_for('backup.backup_page') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="database" class="w-4 h-4"></i> Backup
+    </a>
+    <a href="{{ url_for('settings.settings') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h1 class="cds-page-title">Admin Panel</h1>
-            <p class="text-sm font-medium text-text-muted m-0 mt-1">Manage users, permissions, backup/recovery, and system settings</p>
-        </div>
-        <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-surface border border-border text-text font-bold rounded-md hover:bg-surface-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-            <i data-lucide="download" class="w-4 h-4"></i> Reports
-        </button>
-    </div>
-
     <!-- Role Banner -->
     <div class="cds-panel p-4 flex items-center gap-3">
         <i data-lucide="shield" class="w-5 h-5 text-text"></i>
@@ -72,9 +74,9 @@
 
     <!-- Main Tabs Container -->
     <div class="bg-surface-active/50 rounded-md p-1.5 flex flex-col sm:flex-row gap-1">
-        <button onclick="switchTab('user-management')" id="tab-btn-user-management" class="flex-1 py-2.5 px-4 text-sm font-bold bg-surface text-text rounded-md shadow-sm border border-border transition-colors">User Management</button>
-        <button onclick="switchTab('backup-recovery')" id="tab-btn-backup-recovery" class="flex-1 py-2.5 px-4 text-sm font-medium text-text-muted hover:text-text hover:bg-surface/50 rounded-md transition-colors">Backup & Recovery</button>
-        <button onclick="switchTab('export-management')" id="tab-btn-export-management" class="flex-1 py-2.5 px-4 text-sm font-medium text-text-muted hover:text-text hover:bg-surface/50 rounded-md transition-colors">Export Management</button>
+        <button onclick="switchTab('user-management')" id="tab-btn-user-management" class="cds-btn cds-btn-ghost flex-1">User Management</button>
+        <button onclick="switchTab('backup-recovery')" id="tab-btn-backup-recovery" class="cds-btn cds-btn-ghost flex-1 hover:text-text">Backup & Recovery</button>
+        <button onclick="switchTab('export-management')" id="tab-btn-export-management" class="cds-btn cds-btn-ghost flex-1 hover:text-text">Export Management</button>
     </div>
 
     <!-- Content: User Management -->
@@ -167,7 +169,7 @@
                                         </select>
                                     </form>
                                     <form action="{{ url_for('admin.delete_user', id=user.id) }}" method="POST" class="inline-block m-0" onsubmit="return confirm('Delete this user?')">
-                                        <button type="submit" class="p-1.5 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Delete User">
+                                        <button type="submit" class="cds-btn cds-btn-danger p-1.5 hover:text-danger" title="Delete User">
                                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                                         </button>
                                     </form>
@@ -194,9 +196,9 @@
 
         <!-- Sub Tabs Container -->
         <div class="bg-surface-active/30 rounded-md p-1.5 flex flex-col sm:flex-row gap-1 mb-6 border border-border/50">
-            <button onclick="switchSubTab('create-backup')" id="subtab-btn-create-backup" class="flex-1 py-2 px-4 text-sm font-bold bg-surface text-text rounded-md shadow-sm border border-border transition-colors">Create Backup</button>
-            <button onclick="switchSubTab('restore-data')" id="subtab-btn-restore-data" class="flex-1 py-2 px-4 text-sm font-medium text-text-muted hover:text-text transition-colors">Restore Data</button>
-            <button onclick="switchSubTab('bulk-upload')" id="subtab-btn-bulk-upload" class="flex-1 py-2 px-4 text-sm font-medium text-text-muted hover:text-text transition-colors">Bulk Upload</button>
+            <button onclick="switchSubTab('create-backup')" id="subtab-btn-create-backup" class="cds-btn cds-btn-ghost flex-1">Create Backup</button>
+            <button onclick="switchSubTab('restore-data')" id="subtab-btn-restore-data" class="cds-btn cds-btn-ghost flex-1 hover:text-text">Restore Data</button>
+            <button onclick="switchSubTab('bulk-upload')" id="subtab-btn-bulk-upload" class="cds-btn cds-btn-ghost flex-1 hover:text-text">Bulk Upload</button>
         </div>
 
         <!-- Sub Content: Create Backup -->
@@ -299,7 +301,7 @@
                 </div>
             </div>
         
-            <button class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#8da2b5] text-white font-medium rounded-md hover:bg-[#7a8f9f] transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50 text-sm">
+            <button class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50">
                 <i data-lucide="download" class="w-4 h-4"></i> Create Backup
             </button>
         </div>
@@ -424,7 +426,7 @@
                 </div>
 
                 <div class="pt-4">
-                    <button class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#8da2b5] text-white font-medium rounded-md hover:bg-[#7a8f9f] transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50 text-sm">
+                    <button class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50">
                         <i data-lucide="upload" class="w-4 h-4"></i> Restore Data
                     </button>
                 </div>
@@ -469,7 +471,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#8da2b5] text-white font-medium rounded-md hover:bg-[#7a8f9f] transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50 text-sm">
+                    <button class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#8da2b5]/50">
                         <i data-lucide="upload" class="w-4 h-4"></i> Upload Data
                     </button>
                 </div>
@@ -487,12 +489,12 @@
         
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <!-- Export Button 1 -->
-                <button class="flex flex-col items-center justify-center p-6 bg-surface-active/10 border border-border rounded-md hover:bg-surface-hover hover:border-border/80 transition-all gap-3">
+                <button class="cds-btn cds-btn-ghost flex flex-col items-center justify-center p-6 gap-3">
                     <i data-lucide="download" class="w-5 h-5 text-text"></i>
                     <span class="text-sm font-medium text-text">Financial Reports Export</span>
                 </button>
                 <!-- Export Button 2 -->
-                <button class="flex flex-col items-center justify-center p-6 bg-surface-active/10 border border-border rounded-md hover:bg-surface-hover hover:border-border/80 transition-all gap-3">
+                <button class="cds-btn cds-btn-ghost flex flex-col items-center justify-center p-6 gap-3">
                     <i data-lucide="database" class="w-5 h-5 text-text"></i>
                     <span class="text-sm font-medium text-text">Data Backup & Bulk Import</span>
                 </button>

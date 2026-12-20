@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_components/layout.html" import page_header, card, empty_state %}
+{% from "_components/data_table.html" import data_table %}
+
+{% block title %}SSNIT Contributions - Financial Tracker{% endblock %}
+{% block header_context %}Finance &middot; SSNIT Tier 1{% endblock %}
+
+{% block page_header %}
+{% call page_header('SSNIT Contributions', subtitle='Monthly Ghana SSNIT Tier 1 records by employer and contribution period.') %}
+    <a href="{{ url_for('investments.pensions_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Pensions
+    </a>
+    <a href="{{ url_for('investments.investments_list') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Investments
+    </a>
+{% endcall %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    {% call card(title='Record SSNIT Contribution') %}
+    <form method="POST" action="{{ url_for('investments.add_ssnit_contribution') }}" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+        <div><label class="cds-label">Month (1-12) * <input aria-label="Month (1-12) *" type="number" min="1" max="12" name="month" required placeholder="1-12" class="cds-input tabular-nums"></label></div>
+        <div><label class="cds-label">Year * <input aria-label="Year *" type="number" min="1990" max="2100" name="year" required placeholder="2026" class="cds-input tabular-nums"></label></div>
+        <div><label class="cds-label">Amount (GHS) * <input aria-label="Amount (GHS) *" type="number" step="0.01" name="amount" required placeholder="0.00" class="cds-input tabular-nums"></label></div>
+        <div><label class="cds-label">Employer <input aria-label="Employer" name="employer" placeholder="Employer name" class="cds-input"></label></div>
+        <div><label class="cds-label">SSNIT Number <input aria-label="SSNIT Number" name="employee_number" placeholder="Optional ID" class="cds-input font-mono"></label></div>
+        <div class="md:col-span-2 xl:col-span-5 flex justify-end">
+            <button type="submit" class="cds-btn cds-btn-primary">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Contribution
+            </button>
+        </div>
+    </form>
+    {% endcall %}
+
+    {% if contributions %}
+    {% call card(title='Recorded Contributions') %}
+        {% call data_table('SSNIT contribution ledger') %}
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Employer</th>
+                    <th>Employee ID</th>
+                    <th class="text-right">Amount (GHS)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in contributions %}
+                <tr>
+                    <td class="font-mono">{{ c.year }}-{{ '%02d'|format(c.month or 0) }}</td>
+                    <td>{{ c.employer or '—' }}</td>
+                    <td class="font-mono">{{ c.employee_number or '—' }}</td>
+                    <td class="text-right font-semibold tabular-nums">GHS {{ "{:,.2f}".format(c.amount or 0) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        {% endcall %}
+    {% endcall %}
+    {% else %}
+        {{ empty_state('No SSNIT contributions logged', 'Log monthly SSNIT Tier 1 deductions above to maintain a contribution history.', 'landmark') }}
+    {% endif %}
+</div>
+{% endblock %}

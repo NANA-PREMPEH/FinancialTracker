@@ -1,25 +1,21 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Debts - Financial Tracker{% endblock %}
 {% block header_title %}Creditors{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('My Debts', 'Track amounts you owe to others') %}
+    <button id="toggleCreditorFigures" type="button" class="cds-btn cds-btn-secondary" aria-pressed="false">
+        <i data-lucide="eye-off" style="width: 18px; height: 18px;"></i> <span>Hide Amounts</span>
+    </button>
+    <button onclick="showAddCreditorModal()" class="cds-btn cds-btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
+        <i data-lucide="plus" style="width: 18px; height: 18px;"></i> Add Debt
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-    <div>
-        <h1 class="cds-page-title">My Debts</h1>
-        <p class="text-text-muted mt-1 text-sm">Track amounts you owe to others</p>
-    </div>
-    <div class="flex flex-wrap gap-3">
-        <button id="toggleCreditorFigures" type="button" class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-surface border border-border rounded-md text-sm font-bold hover:bg-surface-hover transition-all shadow-sm hover:shadow-md active:scale-95" aria-pressed="false">
-            <i data-lucide="eye-off" style="width: 18px; height: 18px;"></i> <span>Hide Amounts</span>
-        </button>
-        <button onclick="showAddCreditorModal()" class="btn-primary shadow-sm hover:shadow-md transition-all" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
-            <i data-lucide="plus" style="width: 18px; height: 18px;"></i> Add Debt
-        </button>
-    </div>
-</div>
 
 <!-- Dashboard Summary -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -95,7 +91,7 @@
             <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
             <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
         </select>
-        <noscript><button type="submit" class="btn-secondary py-2 px-4 shadow-sm">Filter</button></noscript>
+        <noscript><button type="submit" class="cds-btn cds-btn-primary">Filter</button></noscript>
     </form>
 </div>
 
@@ -255,17 +251,17 @@
             <!-- Action Buttons -->
             <div class="flex gap-2 pt-4 border-t border-border mt-auto">
                 {% if creditor.amount > 0 %}
-                <button class="flex-1 btn-success flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
+                <button class="cds-btn cds-btn-ghost flex-1 btn-success flex items-center justify-center gap-2"
                         onclick='showPayCreditorModal({{ creditor.id | tojson }}, {{ creditor.name | tojson }}, {{ creditor.amount | tojson }})'>
                     <i data-lucide="banknote" class="w-4 h-4"></i> Pay
                 </button>
                 {% endif %}
-                <button class="flex-1 btn-secondary flex items-center justify-center gap-2 py-2 px-3 text-sm shadow-sm hover:shadow"
+                <button class="cds-btn cds-btn-ghost flex-1 flex items-center justify-center gap-2"
                         onclick='showEditCreditorModal({{ creditor.id | tojson }}, {{ creditor.name | tojson }}, {{ (creditor.amount or 0) | tojson }}, {{ (creditor.description or "") | tojson }}, {{ (creditor.original_amount or "") | tojson }}, {{ (creditor.created_at.strftime("%Y-%m-%d") if creditor.created_at else "") | tojson }})'>
                     <i data-lucide="pencil" class="w-4 h-4"></i> Edit
                 </button>
                 <form action="{{ url_for('main.delete_creditor', id=creditor.id) }}" method="POST" class="flex-shrink-0" onsubmit="return confirm('Delete this creditor record?');">
-                    <button type="submit" class="btn-delete flex items-center justify-center p-2.5 h-full rounded-md shadow-sm hover:shadow" title="Delete">
+                    <button type="submit" class="cds-btn cds-btn-danger btn-delete flex items-center justify-center p-2.5 h-full" title="Delete">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -281,7 +277,7 @@
     </div>
     <h3 class="text-xl font-bold text-text mb-2">No Debts Found!</h3>
     <p class="text-text-muted mb-6 max-w-md mx-auto">You don't have any active debts tracked. Excellent financial health!</p>
-    <button onclick="showAddCreditorModal()" class="btn-primary shadow-sm hover:shadow-md transition-all" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
+    <button onclick="showAddCreditorModal()" class="cds-btn cds-btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; white-space: nowrap; border-radius: 0.75rem;">
         <i data-lucide="plus" style="width: 20px; height: 20px;"></i> Add a Debt
     </button>
 </div>
@@ -333,7 +329,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="banknote" class="w-5 h-5 text-success"></i> Record Payment
             </h3>
-            <button type="button" onclick="hidePayCreditorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hidePayCreditorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <p class="text-sm text-text-muted mb-6 bg-surface-active p-3 rounded-lg border border-border">Paying off debt to <span id="pay_creditor_name" class="font-bold text-text"></span></p>
         
@@ -373,8 +369,8 @@
             </div>
             
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hidePayCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-success rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hidePayCreditorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary btn-success flex items-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Record Payment
                 </button>
             </div>
@@ -390,7 +386,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-5 h-5 text-primary"></i> Add New Debt
             </h3>
-            <button type="button" onclick="hideAddCreditorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideAddCreditorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <form action="{{ url_for('main.add_creditor') }}" method="POST" class="space-y-4">
             <div class="form-group mb-0">
@@ -442,8 +438,8 @@
                 <textarea aria-label="Description (Optional)" name="description" class="form-control rounded-md border-border bg-surface focus:ring-2 focus:ring-primary/50 transition-all resize-none" rows="3" placeholder="Additional details"></textarea>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideAddCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideAddCreditorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Add Debt
                 </button>
             </div>
@@ -459,7 +455,7 @@
             <h3 class="text-xl font-bold font-heading m-0 flex items-center gap-2">
                 <i data-lucide="pencil" class="w-5 h-5 text-text-muted"></i> Edit Debt
             </h3>
-            <button type="button" onclick="hideEditCreditorModal()" class="text-text-muted hover:text-text transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="hideEditCreditorModal()" class="cds-btn cds-btn-ghost hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <form id="editCreditorForm" method="POST" class="space-y-4">
             <div class="form-group mb-0">
@@ -509,8 +505,8 @@
                 </div>
             </div>
             <div class="flex gap-3 justify-end pt-4 border-t border-border mt-6">
-                <button type="button" onclick="hideEditCreditorModal()" class="btn-secondary rounded-md py-2 px-4 shadow-sm">Cancel</button>
-                <button type="submit" class="btn-primary rounded-md py-2 px-5 shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+                <button type="button" onclick="hideEditCreditorModal()" class="cds-btn cds-btn-ghost">Cancel</button>
+                <button type="submit" class="cds-btn cds-btn-primary flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i> Update Debt
                 </button>
             </div>

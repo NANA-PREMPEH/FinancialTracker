@@ -1,27 +1,23 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 {% from "_components/forms.html" import modal_shell %}
 
 {% block title %}Edit Project - {{ project.name }} - Financial Tracker{% endblock %}
+{% block header_context %}Projects &middot; Edit Project{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Reconfigure Project', subtitle='Update project details, category, and funding source for ' ~ project.name) %}
+    <a href="{{ url_for('main.project_details', id=project.id) }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Project
+    </a>
+    <button type="button" onclick="showDeleteProjectDialog()" class="cds-btn cds-btn-danger-ghost cds-btn-sm">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Project
+    </button>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-8">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
-        <div>
-            <h1 class="cds-page-title">Reconfigure Project</h1>
-            <p class="text-text-muted mt-2 font-medium">Update the project details, category, and funding source for <span class="text-text font-black">"{{ project.name }}"</span>.</p>
-        </div>
-        <div class="flex gap-3">
-             <button onclick="showDeleteProjectDialog()" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger/10 border border-danger/20 text-danger font-black rounded-md hover:bg-danger/20 transition-all active:scale-95 shadow-sm">
-                <i data-lucide="trash-2" class="w-5 h-5"></i> Delete
-            </button>
-            <a href="{{ url_for('main.project_details', id=project.id) }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface border border-border text-text font-black rounded-md hover:bg-surface transition-all active:scale-95 shadow-sm">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i> Back
-            </a>
-        </div>
-    </div>
+<div class="max-w-4xl mx-auto space-y-6">
 
     <!-- Form container -->
     <div class="bg-surface rounded-md border border-border shadow-sm relative overflow-hidden">
@@ -40,7 +36,7 @@
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
                         <label for="category_id" class="block text-[10px] font-black text-text-muted uppercase tracking-widest">Project Category / Type</label>
-                        <button type="button" onclick="openAddCategoryModal()" class="text-xs font-black text-primary hover:text-purple-400 flex items-center gap-1 transition-colors uppercase tracking-wider">
+                        <button type="button" onclick="openAddCategoryModal()" class="cds-btn cds-btn-ghost hover:text-purple-400 flex items-center gap-1 uppercase tracking-wider">
                             <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> + New Category
                         </button>
                     </div>
@@ -113,7 +109,7 @@
 
             <!-- Submit Buttons -->
             <div class="flex flex-col sm:flex-row gap-4 pt-8 border-t border-white/5 mx-[-10px] px-[10px]">
-                <button type="submit" class="flex-1 inline-flex items-center justify-center gap-3 px-10 py-5 bg-primary text-primary-content font-black rounded-md hover:scale-[1.02] active:scale-95 transition-all shadow-xl hover:shadow-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/50 text-lg uppercase tracking-widest">
+                <button type="submit" class="cds-btn cds-btn-primary flex-1 inline-flex items-center justify-center gap-3 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-primary/50 text-lg uppercase tracking-widest">
                     <i data-lucide="save" class="w-6 h-6"></i> Update Project Settings
                 </button>
             </div>
@@ -136,10 +132,10 @@
             </div>
 
             <div class="flex gap-3 pt-4 border-t border-white/10">
-                <button type="button" onclick="closeAddCategoryModal()" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
+                <button type="button" onclick="closeAddCategoryModal()" class="cds-btn cds-btn-ghost flex-1 uppercase tracking-widest">
                     Cancel
                 </button>
-                <button type="submit" id="saveCategoryBtn" class="flex-1 px-4 py-3 font-black text-xs uppercase tracking-widest text-white bg-primary rounded-md hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                <button type="submit" id="saveCategoryBtn" class="cds-btn cds-btn-primary flex-1 uppercase tracking-widest hover:scale-105 flex items-center justify-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i> Save Category
                 </button>
             </div>
@@ -160,10 +156,10 @@
         </div>
         
         <div class="p-8 bg-surface/50 border-t border-white/10 flex flex-col sm:flex-row gap-4">
-            <button onclick="hideDeleteProjectDialog()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-text bg-surface border border-white/10 rounded-md hover:bg-surface-active transition-all active:scale-95">
+            <button onclick="hideDeleteProjectDialog()" class="cds-btn cds-btn-danger flex-1 uppercase tracking-widest">
                 Cancel
             </button>
-            <button onclick="confirmDeleteProject()" class="flex-1 px-6 py-4 font-black text-xs uppercase tracking-widest text-white bg-danger rounded-md hover:bg-danger/80 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-danger/20">
+            <button onclick="confirmDeleteProject()" class="cds-btn cds-btn-danger flex-1 uppercase tracking-widest hover:scale-105">
                 Delete Project
             </button>
         </div>

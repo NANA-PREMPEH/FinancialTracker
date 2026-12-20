@@ -1,25 +1,22 @@
 {% extends "base.html" %}
+{% from "_components/layout.html" import page_header %}
 
 {% block title %}Banking - Financial Tracker{% endblock %}
-{% block header_title %}Banking{% endblock %}
+{% block header_context %}Management &middot; Banking &amp; Reconciliation{% endblock %}
 
-{% block page_header %}{% endblock %}
+{% block page_header %}
+{% call page_header('Banking', subtitle='Import transactions, reconcile accounts, and manage bank data.') %}
+    <a href="{{ url_for('reconciliation.overview') }}" class="cds-btn cds-btn-secondary cds-btn-sm">
+        <i data-lucide="list-checks" class="w-4 h-4"></i> Statement Review
+    </a>
+    <a href="{{ url_for('banking.export_reconciliation_csv') }}" class="cds-btn cds-btn-primary cds-btn-sm">
+        <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+    </a>
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto space-y-8">
-
-    <!-- Header -->
-    <div class="cds-panel flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6">
-        <div>
-            <h1 class="cds-page-title">Banking</h1>
-            <p class="text-text-muted mt-1 text-sm">Import transactions, reconcile accounts, and manage bank data.</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-            <a href="{{ url_for('banking.export_reconciliation_csv') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface border border-border rounded-md text-sm font-bold text-text hover:bg-surface-hover transition-colors no-underline">
-                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
-            </a>
-        </div>
-    </div>
+<div class="max-w-6xl mx-auto space-y-6">
 
     <!-- Stats Cards -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -95,7 +92,7 @@
                         <strong>Smart Categorization:</strong> Transactions are automatically categorized based on description keywords matching your existing categories.
                     </div>
 
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-content font-bold rounded-md hover:bg-primary-hover transition-colors text-sm" {% if not wallets %}disabled{% endif %}>
+                    <button type="submit" class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2" {% if not wallets %}disabled{% endif %}>
                         <i data-lucide="upload" class="w-4 h-4"></i> Import Transactions
                     </button>
                 </form>
@@ -143,7 +140,7 @@
                             class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
                     </div>
 
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-success text-white font-bold rounded-md hover:bg-success/90 transition-colors text-sm" {% if not wallets %}disabled{% endif %}>
+                    <button type="submit" class="cds-btn cds-btn-primary w-full inline-flex items-center justify-center gap-2" {% if not wallets %}disabled{% endif %}>
                         <i data-lucide="check-square" class="w-4 h-4"></i> Reconcile
                     </button>
                 </form>
