@@ -123,48 +123,38 @@
 </div>
 {% endif %}
 
-<!-- Add Project Modal -->
-<dialog id="addProjectModal" class="modal modal-bottom sm:modal-middle">
-    <div class="modal-box bg-surface border border-border">
-        <h3 class="font-bold text-lg text-text mb-4">Add New Construction Project</h3>
-        <form method="POST" action="{{ url_for('domain.add_construction') }}">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="form-control col-span-2">
-                    <label class="label"><span class="label-text text-text">Project Name</span></label>
-                    <input aria-label="Project name" type="text" name="project_name" class="input input-bordered bg-surface border-border text-text" required>
-                </div>
-                <div class="form-control">
-                    <label class="label"><span class="label-text text-text">Budget</span></label>
-                    <input aria-label="Budget" type="number" name="budget" step="0.01" class="input input-bordered bg-surface border-border text-text" required>
-                </div>
-                <div class="form-control">
-                    <label class="label"><span class="label-text text-text">Spent</span></label>
-                    <input aria-label="Spent" type="number" name="spent" step="0.01" value="0" class="input input-bordered bg-surface border-border text-text">
-                </div>
-                <div class="form-control">
-                    <label class="label"><span class="label-text text-text">Status</span></label>
-                    <select aria-label="Status" name="status" class="select select-bordered bg-surface border-border text-text">
-                        <option value="planning">Planning</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="on_hold">On Hold</option>
-                        <option value="completed">Completed</option>
-                    </select>
-                </div>
-                <div class="form-control">
-                    <label class="label"><span class="label-text text-text">Location</span></label>
-                    <input aria-label="Location" type="text" name="location" class="input input-bordered bg-surface border-border text-text">
-                </div>
-            </div>
-            <div class="form-control mt-4">
-                <label class="label"><span class="label-text text-text">Description</span></label>
-                <textarea aria-label="Description" name="description" class="textarea textarea-bordered bg-surface border-border text-text" rows="2"></textarea>
-            </div>
-            <div class="modal-action">
-                <button type="button" class="cds-btn cds-btn-ghost btn btn-ghost" onclick="document.getElementById('addProjectModal').close()">Cancel</button>
-                <button type="submit" class="cds-btn cds-btn-primary">Add Project</button>
-            </div>
-        </form>
-    </div>
-    <form method="dialog" class="modal-backdrop"><button class="cds-btn cds-btn-ghost">close</button></form>
+<dialog id="addProjectModal" class="cds-dialog" aria-labelledby="constructionProjectTitle">
+    <h2 id="constructionProjectTitle" class="text-lg font-bold mb-4">Add New Construction Project</h2>
+    <form method="POST" action="{{ url_for('domain.add_construction') }}">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label for="construction-project_name" class="cds-label sm:col-span-2">Project Name
+                <input type="text" id="construction-project_name" name="project_name" class="cds-input" required>
+            </label>
+            <label for="construction-budget" class="cds-label">Budget
+                <input type="number" id="construction-budget" name="budget" step="0.01" class="cds-input" required>
+            </label>
+            <label for="construction-spent" class="cds-label">Spent
+                <input type="number" id="construction-spent" name="spent" step="0.01" value="0" class="cds-input">
+            </label>
+            <label for="construction-status" class="cds-label">Status
+                <select id="construction-status" name="status" class="cds-input">
+                    <option value="planning">Planning</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="on_hold">On Hold</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </label>
+            <label for="construction-location" class="cds-label">Location
+                <input type="text" id="construction-location" name="location" class="cds-input">
+            </label>
+            <label for="construction-description" class="cds-label sm:col-span-2">Description
+                <textarea id="construction-description" name="description" class="cds-input" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 mt-4 pt-4 border-t border-border">
+            <button type="button" class="cds-btn cds-btn-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+            <button type="submit" class="cds-btn cds-btn-primary">Add Project</button>
+        </div>
+    </form>
 </dialog>
 {% endblock %}
