@@ -1423,13 +1423,20 @@ input:focus, select:focus, textarea:focus {
 .cds-sidenav-search-input {
     width: 100%;
     min-height: 2.125rem;
-    padding: 0.375rem 2rem 0.375rem 1.875rem;
     background: var(--cds-layer-02);
     border: 1px solid var(--cds-border-subtle);
     border-radius: 0.25rem;
     color: var(--cds-text-primary);
     font-size: 0.8125rem;
     line-height: 1.25;
+}
+
+.cds-sidenav-search-box input[type="search"] {
+    padding-inline: 2rem;
+}
+
+.cds-sidenav-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
 }
 
 .cds-sidenav-search-input:focus {
@@ -1557,6 +1564,9 @@ input:focus, select:focus, textarea:focus {
     .cds-header-menu-btn,
     .cds-header-icon-btn {
         min-width: 44px;
+    }
+    .cds-sidenav-search-box input[type="search"] {
+        padding-inline-end: 3.25rem;
     }
 }
 
