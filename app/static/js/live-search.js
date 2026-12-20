@@ -51,6 +51,20 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (request !== latestRequest) return;
+          params.delete('ajax');
+          for (const [key, value] of Array.from(params)) {
+            if (!value) params.delete(key);
+          }
+          const listUrl = new URL(form.action);
+          listUrl.search = params.toString();
+          history.replaceState(history.state, '', listUrl);
+          for (const link of document.querySelectorAll('[data-ledger-table] thead a[href]')) {
+            const previous = new URL(link.href);
+            const sorted = new URL(listUrl);
+            sorted.searchParams.set('sort', previous.searchParams.get('sort'));
+            sorted.searchParams.set('order', previous.searchParams.get('order'));
+            link.href = sorted.href;
+          }
           if (tbody && data.html !== undefined) {
             tbody.innerHTML = data.html.trim();
             if (!tbody.rows.length) {

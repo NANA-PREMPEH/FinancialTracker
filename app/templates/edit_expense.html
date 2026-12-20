@@ -7,15 +7,15 @@
 {% block header_context %}Ledger &middot; Edit Entry{% endblock %}
 
 {% block page_header %}
-{% call page_header('Edit Transaction', subtitle='Update transaction classification, wallet, or receipt.', breadcrumbs=[('Dashboard', url_for('main.dashboard')), ('Transactions', url_for('main.all_expenses')), ('Edit', '')]) %}
-    <a href="{{ url_for('main.all_expenses') }}" class="cds-btn cds-btn-secondary cds-btn-sm">Back to Transactions</a>
+{% call page_header('Edit Transaction', subtitle='Update transaction classification, wallet, or receipt.', breadcrumbs=[('Dashboard', url_for('main.dashboard')), ('Transactions', list_url), ('Edit', '')]) %}
+    <a href="{{ list_url }}" class="cds-btn cds-btn-secondary cds-btn-sm">Back to Transactions</a>
 {% endcall %}
 {% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto">
     {% call card(title='Edit Entry #' ~ expense.id) %}
-    <form method="POST" action="{{ url_for('main.edit_expense', id=expense.id) }}" enctype="multipart/form-data" class="space-y-6">
+    <form method="POST" action="{{ edit_url }}" enctype="multipart/form-data" class="space-y-6">
         <div>
             <label class="cds-label">Transaction Type</label>
             <div class="grid grid-cols-3 p-1 bg-[var(--cds-layer-02)] border border-[var(--cds-border-subtle)] rounded-sm gap-1">
@@ -162,7 +162,7 @@
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
             </button>
             <div class="flex items-center gap-2">
-                <a href="{{ url_for('main.dashboard') }}" class="cds-btn cds-btn-secondary">Cancel</a>
+                <a href="{{ list_url }}" class="cds-btn cds-btn-secondary">Cancel</a>
                 <button type="submit" class="cds-btn cds-btn-primary">Update Transaction</button>
             </div>
         </div>

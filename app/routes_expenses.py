@@ -67,6 +67,12 @@ def _format_currency_amount(amount, currency):
     return f"{_normalize_currency(currency)} {float(amount or 0):,.2f}"
 
 
+def _transaction_list_args():
+    keys = ('sort', 'order', 'search', 'category', 'wallet', 'type', 'from', 'to',
+            'scope', 'project_id', 'page')
+    return {key: request.args[key] for key in keys if request.args.get(key)}
+
+
 def register_routes(main):
 
     @main.route('/add', methods=['GET', 'POST'])
@@ -357,6 +363,10 @@ def register_routes(main):
         categories = Category.query.filter_by(user_id=current_user.id).all()
         wallets = Wallet.query.filter_by(user_id=current_user.id).all()
 
+        list_args = _transaction_list_args()
+        edit_url = url_for('main.edit_expense', id=id, **list_args)
+        list_url = url_for('main.all_expenses', **list_args)
+
         if request.method == 'POST':
             before_snapshot = snapshot_transaction(expense)
             old_amount = expense.amount
@@ -370,7 +380,7 @@ def register_routes(main):
                 new_date=datetime.strptime(request.form['date'],'%Y-%m-%d') if request.form.get('date') else expense.date
             except (ValueError,TypeError):
                 flash('Enter a positive finite amount and valid date.','error')
-                return redirect(url_for('main.edit_expense',id=id))
+                return redirect(edit_url)
             category_id = int(request.form.get('category'))
             category = Category.query.filter_by(id=category_id, user_id=current_user.id).first_or_404()
             transaction_type = request.form.get('transaction_type', 'expense')
@@ -384,17 +394,17 @@ def register_routes(main):
             financial_scope = (request.form.get('financial_scope') or ('projects' if request.form.get('project_id') else 'personal')).lower()
             if financial_scope not in ('personal','projects'):
                 flash('Choose Personal or Project scope.','error')
-                return redirect(url_for('main.edit_expense',id=id))
+                return redirect(edit_url)
             project_id = request.form.get('project_id')
             business_category_id = request.form.get('business_category_id')
             if project_id:
                 project = Project.query.filter_by(id=project_id, user_id=current_user.id).first_or_404()
                 if business_category_id and str(project.category_id) != business_category_id:
                     flash('Select a project within the chosen business category.', 'error')
-                    return redirect(url_for('main.edit_expense', id=id))
+                    return redirect(edit_url)
             if financial_scope == 'projects' and not project:
                 flash('Please select a project for a project transaction.', 'error')
-                return redirect(url_for('main.edit_expense', id=id))
+                return redirect(edit_url)
             if financial_scope != 'projects':
                 project = None
 
@@ -402,13 +412,13 @@ def register_routes(main):
                 income_source = None
             elif not income_source:
                 flash('Please provide the source of income.', 'error')
-                return redirect(url_for('main.edit_expense', id=id))
+                return redirect(edit_url)
 
             if is_project_category(category):
                 project_type = normalize_project_type(request.form.get('project_type'))
                 if not project_type:
                     flash('Please select a project type for this project transaction.', 'error')
-                    return redirect(url_for('main.edit_expense', id=id))
+                    return redirect(edit_url)
 
             new_wallet = Wallet.query.filter_by(id=wallet_id, user_id=current_user.id).first_or_404()
             wallet_currency = _normalize_currency(new_wallet.currency, fallback='GHS')
@@ -465,10 +475,10 @@ def register_routes(main):
                          reason=(request.form.get('change_reason') or '').strip() or None)
             db.session.commit()
             flash('Transaction updated successfully!', 'success')
-            return redirect(url_for('main.all_expenses') + f'#expense-{id}')
+            return redirect(list_url + f'#expense-{id}')
 
         return render_template(
-            'edit_expense.html',
+            'edit_expense.html', edit_url=edit_url, list_url=list_url,
             expense=expense,
             categories=categories,
             wallets=wallets,
@@ -605,7 +615,7 @@ def register_routes(main):
 
         # AJAX live search: return JSON with rendered partial
         if request.args.get('ajax') == '1':
-            html = render_template('_partials/expense_rows.html', expenses=expenses)
+            html = render_template('_partials/expense_rows.html', expenses=expenses, list_args=_transaction_list_args())
             return jsonify({
                 'html': html,
                 'count': len(expenses),
@@ -613,7 +623,7 @@ def register_routes(main):
                 'total_currency': total_currency
             })
 
-        return render_template('all_expenses.html',
+        return render_template('all_expenses.html', list_args=_transaction_list_args(),
                              expenses=expenses,
                              categories=categories,
                              wallets=wallets,

@@ -30,6 +30,16 @@ for (const region of document.querySelectorAll('[data-ledger-table]')) {
     const pages = Math.max(1, Math.ceil(rows.length / pageSize));
     const visible = rows.slice(page * pageSize, (page + 1) * pageSize);
     for (const row of rows) row.hidden = !visible.includes(row);
+    if (tbody.id === 'expenseTableBody') {
+      for (const row of visible) {
+        const link = row.querySelector('a[data-edit-transaction]');
+        if (!link) continue;
+        const editUrl = new URL(link.href);
+        if (page) editUrl.searchParams.set('page', page + 1);
+        else editUrl.searchParams.delete('page');
+        link.href = editUrl.href;
+      }
+    }
     const count = visible.filter(row => selected.has(row)).length;
     selectPage.disabled = !rows.length;
     selectPageLabel.hidden = !rows.length;
@@ -97,4 +107,14 @@ for (const region of document.querySelectorAll('[data-ledger-table]')) {
   nav.querySelector('[data-next]').onclick = () => { page++; update(); };
   new MutationObserver(loadRows).observe(tbody, {childList: true});
   loadRows();
+  if (tbody.id === 'expenseTableBody') {
+    const index = rows.findIndex(row => '#' + row.id === location.hash);
+    const requested = Number(new URL(location.href).searchParams.get('page'));
+    if (index >= 0) {
+      page = Math.floor(index / pageSize);
+    } else if (Number.isInteger(requested) && requested > 0) {
+      page = Math.min(requested - 1, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
+    }
+    update();
+  }
 }

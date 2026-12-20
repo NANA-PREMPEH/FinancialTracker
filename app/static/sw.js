@@ -47,6 +47,10 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (request.method !== 'GET') return;
 
+  // A transaction search must reflect edits made since the last identical query.
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.searchParams.get('ajax') === '1') return;
+
   // Network-first strategy for HTML pages
   if (request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(

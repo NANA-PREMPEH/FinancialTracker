@@ -34,6 +34,9 @@
     <div id="filterSection" class="mt-4 pt-4 border-t border-[var(--cds-border-subtle)]">
         <div role="group" id="filterChips" class="cds-filter-chips" aria-label="Active filters"></div>
         <form method="GET" action="{{ url_for('main.all_expenses') }}" id="filterForm">
+            {% for key in ('sort', 'order', 'scope', 'project_id') if key in list_args %}
+            <input type="hidden" name="{{ key }}" value="{{ list_args[key] }}">
+            {% endfor %}
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label for="search" class="cds-label">Search</label>
@@ -133,8 +136,8 @@
     {% endcall %}
 </section>
 
-<script src="{{ url_for('static', filename='js/data-table.js') }}"></script>
-<script src="{{ url_for('static', filename='js/live-search.js') }}"></script>
+<script src="{{ url_for('static', filename='js/data-table.js', v='transaction-return-1') }}"></script>
+<script src="{{ url_for('static', filename='js/live-search.js', v='transaction-return-1') }}"></script>
 <script>
     function toggleFilters() {
         const section = document.getElementById('filterSection');
