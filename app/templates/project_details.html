@@ -297,7 +297,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                                                <div class="flex items-center gap-3 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
                                                     <span class="text-lg font-semibold font-heading text-text {% if payment.is_paid %}text-text-muted{% endif %}">
                                                         {{ current_user.default_currency }} {{ "{:,.2f}".format(payment.amount) }}
                                                     </span>
@@ -309,9 +309,9 @@
                                                             data-amount="{{ payment.amount }}"
                                                             data-date="{{ payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else '' }}"
                                                             data-description="{{ (payment.description or '')|replace("'", "\\'") }}"
-                                                            aria-label="Edit entry" class="cds-btn cds-btn-ghost w-8 h-8 flex items-center justify-center hover:text-primary"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                                                            type="button" aria-label="Edit payment" class="cds-btn cds-btn-secondary">Edit</button>
                                                         <form method="POST" action="{{ url_for('main.delete_project_item_payment', project_id=project.id, item_id=item.id, payment_id=payment.id) }}" class="m-0" onsubmit="return confirm('Delete this payment record?');">
-                                                            <button aria-label="Delete entry" type="submit" class="cds-btn cds-btn-danger w-8 h-8 flex items-center justify-center hover:text-danger"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                                            <button aria-label="Delete payment" type="submit" class="cds-btn cds-btn-danger">Delete</button>
                                                         </form>
                                                     </div>
                                                 </div>
