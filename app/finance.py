@@ -72,7 +72,7 @@ def transfer_filter():
 def financing_filter():
     tags = func.lower(func.coalesce(Expense.tags, ''))
     tag_filters = [tags.like(f'%{tag}%') for tag in FINANCING_TAGS]
-    return or_(Expense.transaction_type.in_(FINANCING_TYPES), *tag_filters)
+    return or_(and_(Expense.capital_role.isnot(None), Expense.transaction_type != 'expense'), Expense.transaction_type.in_(FINANCING_TYPES), *tag_filters)
 
 
 def operating_filter():
@@ -138,7 +138,7 @@ def operating_type(row):
     transaction_type = (row.transaction_type or 'expense').lower()
     tags = (row.tags or '').lower()
     category = (row.category.name if row.category else '').lower()
-    if (is_transfer(row) or transaction_type in FINANCING_TYPES
+    if ((getattr(row, "capital_role", None) and transaction_type != "expense") or is_transfer(row) or transaction_type in FINANCING_TYPES
             or any(tag in tags for tag in FINANCING_TAGS)
             or category in ('money lent', 'debt payment', 'loan received')):
         return 'excluded'

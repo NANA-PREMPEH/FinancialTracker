@@ -596,3 +596,93 @@ def test_retained_earnings_allocation_limit(app, client, db):
             'allocation_type': 'reinvestment', 'funding_source': 'retained', 'amount': '301',
         }).status_code == 302
         assert CapitalAllocation.query.count() == 0
+
+def test_classify_original_expense_and_reclassify_without_cash_postings(app, client, db):
+    from app.finance import summarize
+
+    with app.app_context():
+        user, wallet, capital, project, _ = _setup(app, db)
+        capital.initial_capital = 0
+        category = Category(user_id=user.id, name='Stock')
+        db.session.add(category)
+        db.session.flush()
+        purchase = Expense(user_id=user.id, project_id=project.id, category_id=category.id,
+                          wallet_id=wallet.id, amount=120, description='Bought stock', transaction_type='expense')
+        db.session.add(purchase)
+        db.session.commit()
+        _login(client, user)
+        url = f'/equity/recorded/{purchase.id}'
+        for role in ('initial', 'initial', 'top_up', 'reinvest', 'clear'):
+            assert client.post(url, data={'capital_role': role, 'category_id': project.category_id}).status_code == 302
+            assert capital.total_initial_capital == (120 if role == 'initial' else 0)
+            assert capital.total_additional_injections == (120 if role == 'top_up' else 0)
+            assert summarize(user.id, 'projects', project_id=project.id).expenses == 120
+            assert capital.total_allocated == (0 if role == 'clear' else 120)
+            assert project.total_capital_allocated == capital.total_allocated_to_projects == capital.total_allocated
+            assert float(wallet.balance) == 100
+            assert Expense.query.count() == 1
+            assert EquityTransaction.query.count() == JournalEntry.query.count() == 0
+
+
+def test_mixed_expense_funding_splits_the_recorded_purchase(app, client, db):
+    with app.app_context():
+        user, wallet, capital, project, _ = _setup(app, db)
+        stock = Category(user_id=user.id, name='Stock')
+        db.session.add(stock)
+        db.session.flush()
+        purchase = Expense(user_id=user.id, wallet_id=wallet.id, category_id=stock.id,
+                           amount=4927, description='Boxes', transaction_type='expense')
+        db.session.add(purchase)
+        db.session.commit()
+        _login(client, user)
+        url = f'/equity/recorded/{purchase.id}'
+        fields = {'capital_role': 'mixed', 'category_id': capital.category_id}
+        for top_up in ('2842', '2842', '4928', '0', 'bad', '4927', '5.234'):
+            response = client.post(url, data=dict(fields, top_up_amount=top_up))
+            assert response.status_code == 302
+            assert capital.total_additional_injections == 2842
+            assert capital.allocated_from_contributions == 2842
+            assert capital.allocated_from_retained_earnings == 2085
+            assert capital.total_allocated == purchase.amount == 4927
+            assert float(wallet.balance) == 100
+        assert b'2842.00' in client.get(f'/edit/{purchase.id}').data
+        assert b'2,085.00' in client.get('/equity/').data
+        purchase.project_id = project.id
+        db.session.commit()
+        assert project.capital_from_contributions == 2842
+        assert project.capital_from_retained == 2085
+        client.post(url, data={'capital_role': 'clear'})
+        assert purchase.capital_top_up_amount is None
+        assert capital.total_allocated == 0
+
+
+def test_recovered_initial_capital_and_profit_fund_second_batch(app, client, db):
+    with app.app_context():
+        user, wallet, capital, project, _ = _setup(app, db)
+        capital.initial_capital = 0
+        stock = Category(user_id=user.id, name='Stock')
+        db.session.add(stock)
+        db.session.flush()
+        expenses = [Expense(user_id=user.id, project_id=project.id, category_id=stock.id,
+                            wallet_id=wallet.id, amount=amount, description=label, transaction_type='expense')
+                    for amount, label in [(2020, 'First batch'), (4927, 'Second batch'), (525, 'Shipping')]]
+        db.session.add_all(expenses)
+        db.session.commit()
+        _login(client, user)
+        for row, role in zip(expenses, ('initial', 'mixed', 'reinvest')):
+            client.post(f'/equity/recorded/{row.id}', data={
+                'capital_role': role, 'category_id': capital.category_id,
+                'top_up_amount': '2842', 'reused_amount': '2020'})
+        assert capital.total_initial_capital == 2020
+        assert capital.total_additional_injections == 2842
+        assert capital.recorded_amount('reused') == 2020
+        assert capital.allocated_from_retained_earnings == 590
+        assert capital.available_contributed_capital == 0
+        assert capital.total_allocated == project.total_capital_allocated == 2020 + 5452
+        assert expenses[1].capital_amount_for('reinvest') == 65
+        assert float(wallet.balance) == 100
+        assert b'2,020.00 reused' in client.get('/equity/').data
+        client.post(f'/equity/recorded/{expenses[1].id}', data={
+            'capital_role': 'mixed', 'category_id': capital.category_id,
+            'top_up_amount': '2842', 'reused_amount': '2100'})
+        assert capital.recorded_amount('reused') == 2020

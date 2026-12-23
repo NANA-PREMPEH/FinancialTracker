@@ -32,7 +32,7 @@ def _equity_for_user(equity_id):
 def _overview_totals(records):
     """Return all aggregate balances displayed on the equity overview."""
     return {
-        'initial': sum(record.initial_capital or 0 for record in records),
+        'initial': sum(record.total_initial_capital for record in records),
         'injections': sum(record.total_additional_injections for record in records),
         'partners': sum(record.total_partner_contributions for record in records),
         'drawings': sum(record.total_drawings for record in records),
@@ -115,7 +115,7 @@ def equity_overview():
         Expense.project_id.isnot(None)
     ).order_by(Expense.date.desc()).all()
     for expense in expenses:
-        if expense.project and expense.project.category_id and not expense.capital_allocation:
+        if expense.project and expense.project.category_id and not expense.capital_allocation and not expense.capital_role:
             unreconciled_expenses_by_category.setdefault(str(expense.project.category_id), []).append({
                 'id': expense.id,
                 'description': expense.description,
@@ -133,6 +133,71 @@ def equity_overview():
                            allocation_type_choices=ALLOCATION_TYPE_CHOICES)
 
 
+def _classify_expense(row, pool, role, top_up=None, reused=None):
+    if row.transaction_type != 'expense' or role not in ('initial', 'top_up', 'reinvest', 'mixed'):
+        raise ValueError('Choose a recorded expense and its capital classification.')
+    if row.capital_allocation:
+        raise ValueError('This expense already has a capital allocation.')
+    if not isfinite(row.amount) or row.amount <= 0:
+        raise ValueError('Choose an expense with a positive amount.')
+    if role == 'initial' and pool.initial_capital:
+        raise ValueError('Opening capital is already entered for this line. Use existing capital for expenses paid from that balance.')
+    if role == 'mixed':
+        from .finance_planning import money
+        def portion(value):
+            value = value or '0'
+            amount = money(value)
+            if amount < 0 or Decimal(str(value)) != amount:
+                raise ValueError('Funding amounts must be nonnegative and have at most two decimal places.')
+            return amount
+
+        owner = portion(top_up)
+        recovered = portion(reused)
+        total = money(row.amount)
+        if owner + recovered > total or not (owner or recovered) or owner == total:
+            raise ValueError('Check the funding split. For a purchase paid entirely by a new top-up, select Owner top-up.')
+        row.capital_top_up_amount = owner
+        row.capital_reused_amount = recovered
+    else:
+        row.capital_top_up_amount = None
+        row.capital_reused_amount = None
+    row.capital_role = role
+    row.capital_pool = pool
+
+
+@equity_bp.post('/recorded/<int:expense_id>')
+@login_required
+def classify_contribution(expense_id):
+    row = Expense.query.filter_by(id=expense_id, user_id=current_user.id).first_or_404()
+    role = request.form.get('capital_role')
+    try:
+        if role == 'clear':
+            row.capital_top_up_amount = None
+            row.capital_reused_amount = None
+            row.capital_role = None
+            row.capital_pool = None
+        else:
+            category = ProjectCategory.query.filter_by(
+                id=request.form.get('category_id'), user_id=current_user.id
+            ).first_or_404()
+            if row.project and row.project.category_id != category.id:
+                raise ValueError('Choose the business line that owns this project.')
+            pool = EquityCapital.query.filter_by(user_id=current_user.id, category_id=category.id).first()
+            if pool is None:
+                pool = EquityCapital(user_id=current_user.id, category_id=category.id)
+                db.session.add(pool)
+            _classify_expense(row, pool, role, request.form.get('top_up_amount'), request.form.get('reused_amount'))
+        db.session.commit()
+        flash('Capital classification saved.', 'success')
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), 'danger')
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash('Could not save the capital classification. Please try again.', 'danger')
+    return redirect(url_for('main.edit_expense', id=row.id))
+
+
 @equity_bp.route('/setup/<int:category_id>', methods=['POST'])
 @login_required
 def setup_initial_capital(category_id):
@@ -143,6 +208,10 @@ def setup_initial_capital(category_id):
         db.session.add(record)
     try:
         record.initial_capital = float(request.form.get('initial_capital', 0))
+        if record.initial_capital and record.recorded_amount('initial'):
+            db.session.rollback()
+            flash('Opening capital is already linked to recorded transactions.', 'danger')
+            return redirect(url_for('equity.equity_overview'))
         if record.initial_capital < 0:
             raise ValueError
         date = request.form.get('initial_capital_date')
@@ -247,15 +316,21 @@ def reconcile_project_expense(equity_id):
         source = request.form.get('funding_source')
         if not expense or not expense.project or expense.project.category_id != record.category_id:
             raise ValueError('Choose an unreconciled expense from a project in this business category.')
-        if expense.capital_allocation:
+        if expense.capital_allocation or expense.capital_role:
             raise ValueError('This expense has already been reconciled to an equity allocation.')
         amount = expense.amount
         if not isfinite(amount) or amount <= 0:
             raise ValueError('The selected expense must have a positive amount.')
 
+        if source in ('initial', 'top_up', 'reinvest'):
+            _classify_expense(expense, record, source)
+            db.session.commit()
+            flash('Capital classification saved.', 'success')
+            return redirect(url_for('equity.equity_overview'))
+
         historical_transaction = None
         if source == 'opening_capital':
-            has_existing_contributed_history = bool(record.initial_capital or record.transactions or any(
+            has_existing_contributed_history = bool(record.total_initial_capital or record.transactions or any(
                 allocation.funding_source == 'capital' for allocation in record.allocations
             ))
             if has_existing_contributed_history:
@@ -287,12 +362,18 @@ def reconcile_project_expense(equity_id):
         else:
             raise ValueError('Choose contributed capital, retained earnings, opening capital, or historical contribution.')
 
+        labels = {
+            'opening_capital': 'Initial capital',
+            'historical_contribution': 'Owner top-up',
+            'retained': 'Reinvested profit',
+            'capital': 'Existing contributed capital',
+        }
         db.session.add(CapitalAllocation(
             user_id=current_user.id, equity_capital_id=record.id, project_id=expense.project_id,
             expense_id=expense.id, allocation_type='project_funding', funding_source=allocation_source,
             equity_transaction_id=historical_transaction.id if historical_transaction else None,
             amount=amount, date=expense.date,
-            description=f'Historical reconciliation: {expense.description}',
+            description=labels[source],
             notes=request.form.get('notes', '').strip() or None,
         ))
         db.session.commit()

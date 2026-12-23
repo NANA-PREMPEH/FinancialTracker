@@ -7,6 +7,9 @@
         <div class="mt-1 flex flex-wrap items-center gap-1">
             {% set scope_val = transaction_scope(expense) %}
             {{ status_tag(scope_val|title, 'blue' if scope_val == 'projects' else 'green' if scope_val == 'personal' else 'warning') }}
+            {% if expense.capital_role %}
+                {{ status_tag(expense.capital_role_label, 'blue') }}
+            {% endif %}
             {% if expense.capital_allocation %}
                 {% set allocation = expense.capital_allocation %}
                 <span class="cds-tag cds-tag-blue">

@@ -94,6 +94,11 @@ class Expense(db.Model):
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
     notes = db.Column(db.Text, nullable=True)
     tags = db.Column(db.String(200), nullable=True)
+    capital_reused_amount = db.Column(db.Numeric(20, 2))
+    capital_top_up_amount = db.Column(db.Numeric(20, 2))
+    capital_role = db.Column(db.String(24))
+    capital_pool_id = db.Column(db.Integer, db.ForeignKey('equity_capital.id'), index=True)
+    capital_pool = db.relationship('EquityCapital', backref='recorded_contributions')
     income_source = db.Column(db.String(150), nullable=True)
     receipt_path = db.Column(db.String(300), nullable=True)
     transaction_type = db.Column(db.String(20), default='expense')
@@ -112,6 +117,25 @@ class Expense(db.Model):
 
     user = db.relationship('User', backref=db.backref('_user_expenses', cascade='all, delete-orphan'), lazy=True)
     project = db.relationship('Project', backref=db.backref('linked_expenses', lazy=True))
+
+    @property
+    def capital_role_label(self):
+        return {'initial': 'Initial capital', 'top_up': 'Owner top-up', 'reinvest': 'Reinvested profit', 'mixed': 'Split funding'}.get(self.capital_role)
+
+    def capital_amount_for(self, role):
+        from .finance import reporting_amount
+        if self.capital_role == role:
+            return reporting_amount(self)
+        if self.capital_role != 'mixed' or role not in ('top_up', 'reused', 'reinvest'):
+            return 0
+        total = reporting_amount(self)
+        owner = round(total * float(self.capital_top_up_amount) / self.amount, 2)
+        principal = round(total * float(self.capital_top_up_amount + (self.capital_reused_amount or 0)) / self.amount, 2)
+        if role == 'top_up':
+            return owner
+        if role == 'reused':
+            return round(principal - owner, 2)
+        return round(total - principal, 2)
 
     def __repr__(self):
         return f'<Expense {self.amount} - {self.description}>'
@@ -375,17 +399,21 @@ class Project(db.Model):
         """Backward-compatible name for realized net profit."""
         return self.current_net_profit
 
+    def _classified_spending(self, roles):
+        return sum(row.capital_amount_for(role) for row in self.linked_expenses
+                   if row.transaction_type == 'expense' for role in roles)
+
     @property
     def total_capital_allocated(self):
-        return sum(allocation.amount for allocation in self.capital_allocations)
+        return self.capital_from_contributions + self.capital_from_retained
 
     @property
     def capital_from_contributions(self):
-        return sum(allocation.amount for allocation in self.capital_allocations if allocation.funding_source == 'capital')
+        return sum(allocation.amount for allocation in self.capital_allocations if allocation.funding_source == 'capital') + self._classified_spending(('initial', 'top_up', 'reused'))
 
     @property
     def capital_from_retained(self):
-        return sum(allocation.amount for allocation in self.capital_allocations if allocation.funding_source == 'retained')
+        return sum(allocation.amount for allocation in self.capital_allocations if allocation.funding_source == 'retained') + self._classified_spending(('reinvest',))
 
     @property
     def capital_utilization(self):
@@ -454,8 +482,16 @@ class EquityCapital(db.Model):
     allocations = db.relationship('CapitalAllocation', backref='equity_capital', lazy=True, cascade='all, delete-orphan', order_by='CapitalAllocation.date.desc()')
     user = db.relationship('User', backref=db.backref('_user_equity_capitals', cascade='all, delete-orphan'), lazy=True)
 
+    def recorded_amount(self, role, expenses_only=False):
+        return sum(row.capital_amount_for(role) for row in self.recorded_contributions
+                   if not expenses_only or row.transaction_type == 'expense')
+
     @property
-    def total_additional_injections(self): return sum(t.amount for t in self.transactions if t.transaction_type == 'injection')
+    def total_initial_capital(self):
+        return (self.initial_capital or 0) + self.recorded_amount('initial')
+
+    @property
+    def total_additional_injections(self): return self.recorded_amount('top_up') + sum(t.amount for t in self.transactions if t.transaction_type == 'injection')
     @property
     def total_partner_contributions(self): return sum(t.amount for t in self.transactions if t.transaction_type == 'partner_contribution')
     @property
@@ -463,19 +499,25 @@ class EquityCapital(db.Model):
     @property
     def total_distributions(self): return sum(t.amount for t in self.transactions if t.transaction_type == 'distribution')
     @property
-    def contributed_capital(self): return self.initial_capital + self.total_additional_injections + self.total_partner_contributions - self.total_drawings
+    def contributed_capital(self): return self.total_initial_capital + self.total_additional_injections + self.total_partner_contributions - self.total_drawings
     @property
     def retained_earnings(self): return (self.category.current_profit if self.category else 0.0)-self.total_distributions
     @property
-    def total_allocated_to_projects(self): return sum(a.amount for a in self.allocations if a.project_id is not None)
+    def total_allocated_to_projects(self):
+        from .finance import reporting_amount
+        return (sum(a.amount for a in self.allocations if a.project_id is not None)
+                + sum(reporting_amount(row) for row in self.recorded_contributions
+                      if row.transaction_type == 'expense' and row.project_id is not None))
     @property
     def total_reinvestment_earmarks(self): return sum(a.amount for a in self.allocations if a.allocation_type == 'reinvestment')
     @property
-    def total_allocated(self): return sum(a.amount for a in self.allocations)
+    def total_allocated(self): return self.allocated_from_contributions + self.allocated_from_retained_earnings + self.recorded_amount('reused')
     @property
-    def allocated_from_contributions(self): return sum(a.amount for a in self.allocations if a.funding_source == 'capital')
+    def allocated_from_contributions(self):
+        return (sum(a.amount for a in self.allocations if a.funding_source == 'capital')
+                + self.recorded_amount('initial', expenses_only=True) + self.recorded_amount('top_up', expenses_only=True))
     @property
-    def allocated_from_retained_earnings(self): return sum(a.amount for a in self.allocations if a.funding_source == 'retained')
+    def allocated_from_retained_earnings(self): return self.recorded_amount('reinvest') + sum(a.amount for a in self.allocations if a.funding_source == 'retained')
     @property
     def available_contributed_capital(self): return self.contributed_capital - self.allocated_from_contributions
     @property

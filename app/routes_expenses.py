@@ -259,7 +259,7 @@ def register_routes(main):
                         db.session.add(equity)
                         db.session.flush()
                     if funding_source == 'opening_capital':
-                        if equity.initial_capital:
+                        if equity.total_initial_capital:
                             flash('This category already has opening capital. Use contributed capital instead.', 'error')
                             return redirect(url_for('main.add_expense'))
                         equity.initial_capital = converted_amount
@@ -428,6 +428,15 @@ def register_routes(main):
                 converted_amount = input_amount * rate
                 converted_amount = float(money(converted_amount))
 
+            if expense.capital_role == 'mixed' and (wallet_currency != expense.wallet.currency
+                    or money(converted_amount) < expense.capital_top_up_amount + (expense.capital_reused_amount or 0)
+                    or money(converted_amount) == expense.capital_top_up_amount):
+                flash('Adjust or clear the capital split before changing wallet currency or reducing the expense below its funding portions.', 'error')
+                return redirect(edit_url)
+            if expense.capital_role and (transaction_type != old_type or
+                    (project and project.category_id != expense.capital_pool.category_id)):
+                flash('Clear the capital classification before changing its type or business line.', 'error')
+                return redirect(edit_url)
             expense.amount = converted_amount
             expense.original_amount = input_amount
             expense.original_currency = currency

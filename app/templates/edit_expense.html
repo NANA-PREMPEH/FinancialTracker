@@ -14,6 +14,63 @@
 
 {% block content %}
 <div class="max-w-4xl mx-auto">
+    {% if (expense.transaction_type == 'expense' and not expense.capital_allocation and project_categories) or expense.capital_role %}
+    {% call card(title='Equity Capital') %}
+    <form method="post" action="{{ url_for('equity.classify_contribution', expense_id=expense.id) }}" class="space-y-3">
+        <p>{{ expense.description }} &middot; {{ expense.wallet.currency }} {{ '{:,.2f}'.format(expense.amount) }} &middot; {{ expense.date.strftime('%d %b %Y') }}</p>
+        <label class="cds-label" for="capitalCategory">Business line</label>
+        <select class="cds-input" id="capitalCategory" name="category_id">
+            {% for line in project_categories if not expense.project or expense.project.category_id == line.id %}
+            <option value="{{ line.id }}" {% if expense.capital_pool and expense.capital_pool.category_id == line.id %}selected{% endif %}>{{ line.name }}</option>
+            {% endfor %}
+        </select>
+        <label class="cds-label" for="capitalRole">Capital classification</label>
+        <select class="cds-input" id="capitalRole" name="capital_role">
+            <option value="clear">No capital classification</option>
+            {% if expense.transaction_type == 'expense' %}
+            <option value="initial" {% if expense.capital_role == 'initial' %}selected{% endif %}>Initial capital</option>
+            <option value="top_up" {% if expense.capital_role == 'top_up' %}selected{% endif %}>Owner top-up</option>
+            <option value="mixed" {% if expense.capital_role == 'mixed' %}selected{% endif %}>Split funding (reused capital, top-up, profit)</option>
+            <option value="reinvest" {% if expense.capital_role == 'reinvest' %}selected{% endif %}>Reinvested profit</option>
+            {% else %}
+            <option selected disabled>{{ expense.capital_role_label }} (previous classification)</option>
+            {% endif %}
+        </select>
+        <div id="splitFunding" {% if expense.capital_role != 'mixed' %}hidden{% endif %}>
+            <label class="cds-label" for="reusedPortion">Recovered initial capital used again ({{ expense.wallet.currency }})</label>
+            <input class="cds-input" id="reusedPortion" name="reused_amount" type="number" step="0.01" min="0"
+                   max="{{ expense.amount }}" value="{{ expense.capital_reused_amount or 0 }}">
+            <label class="cds-label" for="ownerPortion">Owner top-up ({{ expense.wallet.currency }})</label>
+            <input class="cds-input" id="ownerPortion" name="top_up_amount" type="number" step="0.01" min="0"
+                   max="{{ expense.amount }}" value="{{ expense.capital_top_up_amount or '' }}">
+            <p>Reinvested profit ({{ expense.wallet.currency }}): <output id="profitPortion" for="ownerPortion"></output></p>
+        </div>
+        <script>
+        (() => {
+            const role = document.getElementById('capitalRole');
+            const owner = document.getElementById('ownerPortion');
+            const reused = document.getElementById('reusedPortion');
+            const total = {{ expense.amount|tojson }};
+            function updateSplit() {
+                const active = role.value === 'mixed';
+                document.getElementById('splitFunding').hidden = !active;
+                owner.disabled = !active;
+                reused.disabled = !active;
+                const remaining = Math.round(total * 100) - Math.round(Number(owner.value) * 100) - Math.round(Number(reused.value) * 100);
+                reused.setCustomValidity(active && remaining < 0 ? 'The funding amounts exceed this expense.' : '');
+                document.getElementById('profitPortion').textContent = remaining >= 0 && owner.validity.valid && reused.validity.valid
+                    ? (remaining / 100).toFixed(2) : 'Check the funding amounts';
+            }
+            role.addEventListener('change', updateSplit);
+            owner.addEventListener('input', updateSplit);
+            reused.addEventListener('input', updateSplit);
+            updateSplit();
+        })();
+        </script>
+        <button class="cds-btn cds-btn-primary">Save capital classification</button>
+    </form>
+    {% endcall %}
+    {% endif %}
     {% call card(title='Edit Entry #' ~ expense.id) %}
     <form method="POST" action="{{ edit_url }}" enctype="multipart/form-data" class="space-y-6">
         <div>

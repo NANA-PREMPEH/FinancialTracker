@@ -245,7 +245,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div class="bg-surface-active/50 border border-border/60 rounded-md p-3.5">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-text-muted block mb-1">Initial Capital</span>
-                    <strong class="text-base font-bold text-text block truncate">{{ current_user.default_currency }} {{ '{:,.2f}'.format(ec.initial_capital) }}</strong>
+                    <strong class="text-base font-bold text-text block truncate">{{ current_user.default_currency }} {{ '{:,.2f}'.format(ec.total_initial_capital) }}</strong>
                 </div>
                 <div class="bg-surface-active/50 border border-border/60 rounded-md p-3.5">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-text-muted block mb-1">Additional Injections</span>
@@ -301,8 +301,33 @@
                 </div>
             </div>
 
+            <p class="text-sm"><a class="cds-link" href="{{ url_for('main.all_expenses') }}">Open Transactions</a> and edit an expense to mark it as initial capital, an owner top-up, or reinvested profit. For mixed funding, enter any recovered capital used again and any new owner top-up. The remainder is reinvested profit.</p>
+            {% set reused = ec.recorded_amount('reused') %}
+            {% if reused %}
+            <p class="text-sm">Recovered capital used again: <strong>{{ current_user.default_currency }} {{ '{:,.2f}'.format(reused) }}</strong></p>
+            {% endif %}
+            {% for receipt in ec.recorded_contributions|sort(attribute='date', reverse=true) %}
+            <p class="text-sm"><a class="cds-link" href="{{ url_for('main.edit_expense', id=receipt.id) }}">{{ receipt.description }}</a>
+                &middot; {{ receipt.capital_role_label }}
+                {% if receipt.capital_role == 'mixed' %}
+                    ({{ receipt.wallet.currency }} {{ '{:,.2f}'.format(receipt.capital_reused_amount or 0) }} reused +
+                    {{ receipt.wallet.currency }} {{ '{:,.2f}'.format(receipt.capital_top_up_amount) }} new owner money +
+                    {{ receipt.wallet.currency }} {{ '{:,.2f}'.format(receipt.amount - receipt.capital_top_up_amount|float - (receipt.capital_reused_amount or 0)|float) }} profit)
+                {% endif %}
+                &middot; {{ receipt.date.strftime('%d %b %Y') }} &middot; {{ receipt.wallet.currency }} {{ '{:,.2f}'.format(receipt.amount) }}</p>
+            {% endfor %}
             <!-- Action Toolbar -->
             <div class="flex flex-wrap items-center gap-3 pt-1">
+                {% set unreconciled = unreconciled_expenses_by_category.get(ec.category_id|string, []) %}
+                {% if unreconciled %}
+                <button type="button" class="cds-btn cds-btn-primary inline-flex items-center justify-center gap-2 sm:text-sm"
+                    onclick='openReconciliation({{ ec.id }}, {{ unreconciled|tojson }})'>
+                    <i data-lucide="link-2" class="w-4 h-4 "></i>
+                    <span>Classify recorded expense ({{ unreconciled|length }})</span>
+                </button>
+                {% else %}
+                <p class="text-sm text-text-muted">No project expenses are waiting for classification in this business line.</p>
+                {% endif %}
                 <button type="button" class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2 sm:text-sm"
                     onclick='openCapitalSetup({{ ec.category_id }}, {{ ec.initial_capital }}, {{ (ec.business_name or "")|tojson }}, {{ (ec.notes or "")|tojson }}, {{ (ec.initial_capital_date.strftime("%Y-%m-%d") if ec.initial_capital_date else "")|tojson }})'>
                     <i data-lucide="sliders" class="w-4 h-4 text-primary"></i>
@@ -327,14 +352,7 @@
                     <span>Allocate capital</span>
                 </button>
 
-                {% set unreconciled = unreconciled_expenses_by_category.get(ec.category_id|string, []) %}
-                {% if unreconciled %}
-                <button type="button" class="cds-btn cds-btn-ghost inline-flex items-center justify-center gap-2 sm:text-sm"
-                    onclick='openReconciliation({{ ec.id }}, {{ unreconciled|tojson }})'>
-                    <i data-lucide="link-2" class="w-4 h-4 text-success"></i>
-                    <span>Reconcile existing expense ({{ unreconciled|length }})</span>
-                </button>
-                {% endif %}
+
             </div>
 
             <!-- Detail Sections (Allocations & External Movements) -->
@@ -805,7 +823,7 @@
         <div class="px-6 py-5 border-b border-border flex items-start justify-between gap-4 shrink-0">
             <div class="flex items-start gap-3">
                 <div class="w-10 h-10 rounded-md bg-success/10 text-success flex items-center justify-center shrink-0"><i data-lucide="link-2" class="w-5 h-5"></i></div>
-                <div><h3 class="text-xl font-black font-heading text-text m-0">Reconcile Existing Expense</h3><p class="text-sm text-text-muted mt-0.5">Attach a past project expense to its equity source. Cash and payment records stay unchanged.</p></div>
+                <div><h3 class="text-xl font-black font-heading text-text m-0">Classify recorded expense</h3><p class="text-sm text-text-muted mt-0.5">Choose the expense and tell us where the money came from. Its recorded amount and date are used automatically.</p></div>
             </div>
             <button type="button" onclick="reconciliationDialog.close()" class="cds-btn cds-btn-ghost hover:text-text p-2"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
@@ -816,19 +834,20 @@
                 <p class="text-xs text-text-muted mt-1.5">The full expense amount is reconciled. This does not create another expense or wallet movement.</p>
             </div>
             <div>
-                <label for="reconciliationSource" class="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1.5">Funding source <span class="text-danger">*</span></label>
-                <select id="reconciliationSource" name="funding_source" class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text font-semibold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm">
-                    <option value="capital">Existing contributed capital</option>
-                    <option value="retained">Retained earnings</option>
-                    <option value="opening_capital">Opening capital (first contributed expense only)</option>
-                    <option value="historical_contribution">Historical contribution (cash already recorded)</option>
+                <label for="reconciliationSource" class="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1.5">What paid for this expense? <span class="text-danger">*</span></label>
+                <select id="reconciliationSource" onchange="document.getElementById('reconciliationNoteField').hidden = this.value !== 'capital'" required name="funding_source" class="w-full h-11 px-4 bg-surface border border-border rounded-md text-text font-semibold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm">
+                    <option value="" selected disabled>Choose how this expense was funded</option>
+                    <option value="initial">Initial capital &ndash; opening money paid for this expense</option>
+                    <option value="top_up">Owner top-up &ndash; additional owner money paid for this expense</option>
+                    <option value="reinvest">Reinvested profit &ndash; business earnings paid for this</option>
+                    <option value="capital">Existing capital &ndash; this contribution is already in Equity Capital</option>
                 </select>
-                <p class="text-xs text-text-muted mt-1.5">Use “cash already recorded” only when the money is already reflected in your transaction history. It increases equity without changing the wallet.</p>
+                <p class="text-xs text-text-muted mt-1.5">Use existing capital for purchases paid from owner contributions. Choose reinvested profit when business earnings paid for the purchase.</p>
             </div>
-            <div><label for="reconciliationNotes" class="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1.5">Notes (optional)</label><textarea id="reconciliationNotes" name="notes" rows="2" placeholder="Why this historical expense is being reconciled..." class="w-full p-3 bg-surface border border-border rounded-md text-text font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm resize-none"></textarea></div>
+            <div id="reconciliationNoteField" hidden><label for="reconciliationNotes" class="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1.5">Notes (optional)</label><textarea id="reconciliationNotes" name="notes" rows="2" placeholder="Why this historical expense is being reconciled..." class="w-full p-3 bg-surface border border-border rounded-md text-text font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm resize-none"></textarea></div>
             <div class="pt-4 border-t border-border flex items-center justify-end gap-3">
                 <button type="button" onclick="reconciliationDialog.close()" class="cds-btn cds-btn-ghost">Cancel</button>
-                <button type="submit" class="cds-btn cds-btn-primary hover:opacity-90 inline-flex items-center gap-2"><i data-lucide="link-2" class="w-4 h-4"></i> Reconcile expense</button>
+                <button type="submit" class="cds-btn cds-btn-primary hover:opacity-90 inline-flex items-center gap-2"><i data-lucide="link-2" class="w-4 h-4"></i> Save classification</button>
             </div>
         </form>
     </div>
@@ -1039,7 +1058,10 @@ function openAllocation(equityId, categoryId, availableCapital, availableRetaine
 
 function openReconciliation(equityId, expenses) {
     reconciliationForm.action = '/equity/reconcile/' + equityId;
+    reconciliationForm.reset();
+    document.getElementById('reconciliationNoteField').hidden = true;
     reconciliationExpense.replaceChildren();
+    reconciliationExpense.add(new Option("Choose a recorded project expense", ""));
     expenses.forEach(expense => {
         const option = document.createElement('option');
         option.value = expense.id;
