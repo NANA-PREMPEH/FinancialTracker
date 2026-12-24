@@ -7,6 +7,12 @@ import requests
 import math
 
 
+def transaction_list_args(args):
+    keys = ('sort', 'order', 'search', 'category', 'wallet', 'type', 'from', 'to',
+            'scope', 'project_id', 'page')
+    return {key: args[key] for key in keys if args.get(key)}
+
+
 class MissingExchangeRateError(ValueError):
     def __init__(self,source,target):
         self.source,self.target=source,target

@@ -686,3 +686,33 @@ def test_recovered_initial_capital_and_profit_fund_second_batch(app, client, db)
             'capital_role': 'mixed', 'category_id': capital.category_id,
             'top_up_amount': '2842', 'reused_amount': '2100'})
         assert capital.recorded_amount('reused') == 2020
+
+
+def test_classification_save_returns_to_sorted_search(app, client, db):
+    from html import unescape
+    from urllib.parse import parse_qs, urlsplit
+
+    with app.app_context():
+        user, wallet, capital, project, _ = _setup(app, db)
+        stock = Category(user_id=user.id, name='Stock')
+        db.session.add(stock)
+        db.session.flush()
+        purchase = Expense(user_id=user.id, project_id=project.id, category_id=stock.id,
+                           wallet_id=wallet.id, amount=20, description='Box', transaction_type='expense')
+        db.session.add(purchase)
+        db.session.commit()
+        _login(client, user)
+        query = 'sort=amount&order=asc&search=box&page=2'
+        action = f'/equity/recorded/{purchase.id}?{query}'
+        edit = f'/edit/{purchase.id}?{query}'
+        assert action in unescape(client.get(edit).get_data(as_text=True))
+        fields = {'category_id': capital.category_id, 'capital_role': 'mixed'}
+        invalid = client.post(action, data=fields)
+        assert invalid.location.endswith(edit)
+        fields['capital_role'] = 'top_up'
+        saved = client.post(action, data=fields)
+        target = urlsplit(saved.location)
+        assert target.path == '/transactions'
+        assert target.fragment == f'expense-{purchase.id}'
+        assert parse_qs(target.query) == parse_qs(query)
+        assert b'Owner top-up' in client.get(saved.location).data

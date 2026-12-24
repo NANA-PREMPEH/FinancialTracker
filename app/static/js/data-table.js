@@ -116,5 +116,6 @@ for (const region of document.querySelectorAll('[data-ledger-table]')) {
       page = Math.min(requested - 1, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
     }
     update();
+    if (index >= 0) rows[index].scrollIntoView({block: 'center'});
   }
 }

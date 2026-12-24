@@ -16,7 +16,7 @@
 <div class="max-w-4xl mx-auto">
     {% if (expense.transaction_type == 'expense' and not expense.capital_allocation and project_categories) or expense.capital_role %}
     {% call card(title='Equity Capital') %}
-    <form method="post" action="{{ url_for('equity.classify_contribution', expense_id=expense.id) }}" class="space-y-3">
+    <form method="post" action="{{ url_for('equity.classify_contribution', expense_id=expense.id, **list_args) }}" class="space-y-3">
         <p>{{ expense.description }} &middot; {{ expense.wallet.currency }} {{ '{:,.2f}'.format(expense.amount) }} &middot; {{ expense.date.strftime('%d %b %Y') }}</p>
         <label class="cds-label" for="capitalCategory">Business line</label>
         <select class="cds-input" id="capitalCategory" name="category_id">

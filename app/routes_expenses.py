@@ -8,7 +8,7 @@ from .project_expenses import (
     is_project_category,
     normalize_project_type,
 )
-from .utils import get_exchange_rate
+from .utils import get_exchange_rate, transaction_list_args
 from .utils import apply_transaction_to_wallet
 from .currencies import CURRENCIES
 from .auditing import record_audit, snapshot_transaction
@@ -65,12 +65,6 @@ def _expense_amount_in_currency(expense, convert_amount, target_currency='GHS'):
 
 def _format_currency_amount(amount, currency):
     return f"{_normalize_currency(currency)} {float(amount or 0):,.2f}"
-
-
-def _transaction_list_args():
-    keys = ('sort', 'order', 'search', 'category', 'wallet', 'type', 'from', 'to',
-            'scope', 'project_id', 'page')
-    return {key: request.args[key] for key in keys if request.args.get(key)}
 
 
 def register_routes(main):
@@ -363,7 +357,7 @@ def register_routes(main):
         categories = Category.query.filter_by(user_id=current_user.id).all()
         wallets = Wallet.query.filter_by(user_id=current_user.id).all()
 
-        list_args = _transaction_list_args()
+        list_args = transaction_list_args(request.args)
         edit_url = url_for('main.edit_expense', id=id, **list_args)
         list_url = url_for('main.all_expenses', **list_args)
 
@@ -487,7 +481,7 @@ def register_routes(main):
             return redirect(list_url + f'#expense-{id}')
 
         return render_template(
-            'edit_expense.html', edit_url=edit_url, list_url=list_url,
+            'edit_expense.html', list_args=list_args, edit_url=edit_url, list_url=list_url,
             expense=expense,
             categories=categories,
             wallets=wallets,
@@ -624,7 +618,7 @@ def register_routes(main):
 
         # AJAX live search: return JSON with rendered partial
         if request.args.get('ajax') == '1':
-            html = render_template('_partials/expense_rows.html', expenses=expenses, list_args=_transaction_list_args())
+            html = render_template('_partials/expense_rows.html', expenses=expenses, list_args=transaction_list_args(request.args))
             return jsonify({
                 'html': html,
                 'count': len(expenses),
@@ -632,7 +626,7 @@ def register_routes(main):
                 'total_currency': total_currency
             })
 
-        return render_template('all_expenses.html', list_args=_transaction_list_args(),
+        return render_template('all_expenses.html', list_args=transaction_list_args(request.args),
                              expenses=expenses,
                              categories=categories,
                              wallets=wallets,

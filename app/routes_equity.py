@@ -6,6 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from .utils import transaction_list_args
 from . import db
 from .models import (CapitalAllocation, ChartOfAccount, EquityCapital, EquityTransaction,
                      Expense, JournalEntry, Project, ProjectCategory, Wallet, get_or_seed_project_categories)
@@ -169,6 +170,7 @@ def _classify_expense(row, pool, role, top_up=None, reused=None):
 @login_required
 def classify_contribution(expense_id):
     row = Expense.query.filter_by(id=expense_id, user_id=current_user.id).first_or_404()
+    list_args = transaction_list_args(request.args)
     role = request.form.get('capital_role')
     try:
         if role == 'clear':
@@ -189,13 +191,14 @@ def classify_contribution(expense_id):
             _classify_expense(row, pool, role, request.form.get('top_up_amount'), request.form.get('reused_amount'))
         db.session.commit()
         flash('Capital classification saved.', 'success')
+        return redirect(url_for('main.all_expenses', _anchor=f'expense-{row.id}', **list_args))
     except ValueError as error:
         db.session.rollback()
         flash(str(error), 'danger')
     except SQLAlchemyError:
         db.session.rollback()
         flash('Could not save the capital classification. Please try again.', 'danger')
-    return redirect(url_for('main.edit_expense', id=row.id))
+    return redirect(url_for('main.edit_expense', id=row.id, **list_args))
 
 
 @equity_bp.route('/setup/<int:category_id>', methods=['POST'])
