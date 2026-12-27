@@ -1,4 +1,4 @@
-﻿from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, Response
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, Response
 from flask_login import login_required, current_user
 from . import db
 from .models import (
@@ -21,6 +21,7 @@ from .models import (
 from datetime import datetime
 from .finance_archive import financial_archive,assert_legacy_restore_safe
 import json
+import math
 import hashlib
 import sqlite3
 from contextlib import closing
@@ -476,6 +477,8 @@ def _sqlite_export(data):
     def literal(value):
         if isinstance(value, (list, dict)):
             value = json.dumps(value, default=str)
+        if isinstance(value, float) and math.isfinite(value):
+            return repr(value)
         if isinstance(value, str) and '\x00' in value:
             return "CAST(X'" + value.encode('utf-8').hex() + "' AS TEXT)"
         if value is not None and not isinstance(value, (str, int, float)):
@@ -508,17 +511,27 @@ def _sqlite_export(data):
     return '\n'.join(statements) + '\n'
 
 
+def _read_backup_upload(file):
+    if not file or not (file.filename or '').lower().endswith(('.json', '.sql')):
+        raise ValueError('Choose a FinancialTracker .json or .sql backup.')
+    raw = file.read()
+    text = raw.decode('utf-8-sig')
+    if file.filename.lower().endswith('.sql'):
+        from .sql_backup_reader import read_sql_export
+        data = read_sql_export(text)
+    else:
+        data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError('Invalid backup contents.')
+    return data, len(raw)
+
+
 @backup_bp.route('/backup/restore', methods=['POST'])
 @login_required
 def restore_backup():
     file = request.files.get('file')
-    if not file or not file.filename.endswith('.json'):
-        flash('Please upload a valid JSON backup file.', 'error')
-        return redirect(url_for('backup.backup_page'))
-
     try:
-        raw = file.stream.read().decode('utf-8')
-        data = json.loads(raw)
+        data, file_size = _read_backup_upload(file)
     except Exception as e:
         flash(f'Failed to read backup file: {str(e)}', 'error')
         return redirect(url_for('backup.backup_page'))
@@ -574,7 +587,7 @@ def restore_backup():
             user_id=uid,
             backup_type='restore',
             file_name=file.filename,
-            file_size=len(raw.encode('utf-8')),
+            file_size=file_size,
             record_count=restored_count,
             checksum=data.get('checksum', ''),
             status='completed',
@@ -583,13 +596,12 @@ def restore_backup():
         db.session.add(restore_entry)
         db.session.commit()
 
-        flash(f'✅ Restore completed successfully! {restored_count} records restored using {restore_mode} mode. '
-              f'A safety snapshot was created before restore.', 'success')
+        flash(f'Restore completed using {restore_mode} mode. The backup contained {restored_count} records.', 'success')
     except Exception as e:
         db.session.rollback()
         import traceback
         traceback.print_exc()
-        flash(f'❌ Restore failed: {str(e)}. No data was changed.', 'error')
+        flash(f'❌ Restore failed: {str(e).rstrip(".")}. No data was changed.', 'error')
 
     return redirect(url_for('backup.backup_page'))
 
@@ -603,14 +615,12 @@ def _restore_replace(uid, data):
 
     # Re-insert from backup
     _insert_from_backup(uid, data)
-    db.session.commit()
 
 
 def _restore_merge(uid, data):
     """Merge: only add records that don't already exist (by natural key)."""
     assert_legacy_restore_safe(uid,data)
     _insert_from_backup(uid, data, merge=True)
-    db.session.commit()
 
 
 def _delete_all_user_data(uid):
@@ -1229,12 +1239,8 @@ def _insert_from_backup(uid, data, merge=False):
 def preview_backup():
     """Parse an uploaded backup file and return a summary without restoring."""
     file = request.files.get('file')
-    if not file or not file.filename.endswith('.json'):
-        return jsonify({'error': 'Please upload a valid JSON file.'}), 400
-
     try:
-        raw = file.stream.read().decode('utf-8')
-        data = json.loads(raw)
+        data, file_size = _read_backup_upload(file)
     except Exception as e:
         return jsonify({'error': f'Failed to parse: {str(e)}'}), 400
 
@@ -1269,14 +1275,22 @@ def preview_backup():
         actual = _compute_checksum(data)
         checksum_valid = (expected == actual)
 
+    restore_blocker = None
+    if checksum_valid is not False:
+        try:
+            assert_legacy_restore_safe(current_user.id, data)
+        except ValueError as exc:
+            restore_blocker = str(exc)
+
     return jsonify({
+        'restore_blocker': restore_blocker,
         'backup_date': data.get('backup_date'),
         'backup_version': data.get('backup_version'),
         'user': data.get('user', {}),
         'record_count': total,
         'entities': summary,
         'checksum_valid': checksum_valid,
-        'file_size': len(raw)
+        'file_size': file_size
     })
 
 
@@ -1285,12 +1299,8 @@ def preview_backup():
 def verify_backup():
     """Verify a backup file's integrity via checksum."""
     file = request.files.get('file')
-    if not file or not file.filename.endswith('.json'):
-        return jsonify({'error': 'Please upload a valid JSON file.'}), 400
-
     try:
-        raw = file.stream.read().decode('utf-8')
-        data = json.loads(raw)
+        data, file_size = _read_backup_upload(file)
     except Exception as e:
         return jsonify({'error': f'Failed to parse: {str(e)}'}), 400
 

@@ -16,7 +16,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="cds-panel p-4 mb-6"><p>JSON exports include an archive of linked financial evidence for inspection. To recover invoices, funding, allocations, reconciliation links, and audit history, use the complete server SQL backup with its private-document archive. Legacy JSON restore is blocked when it would lose this evidence.</p></div>
+<div class="cds-panel p-4 mb-6"><p>JSON exports include an archive of linked financial evidence for inspection. To recover invoices, funding, allocations, reconciliation links, and audit history, use the complete server SQL backup with its private-document archive. Account restore is blocked when it would lose this evidence.</p></div>
 <div class="max-w-7xl mx-auto space-y-8 pb-12">
     <!-- Hero Stats Banner -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -100,7 +100,7 @@
                             <option value="sql">SQLite export (.sql)</option>
                             <option value="xlsx">Excel report (.xlsx)</option>
                         </select>
-                        <p class="text-sm text-text-muted mb-4">Choose JSON for this page’s restore tool. Run the SQL export in an empty SQLite database to query your account records.</p>
+                        <p class="text-sm text-text-muted mb-4">Choose JSON or SQLite for account restore. You can also run the SQL export in an empty SQLite database to query your records.</p>
                         <button type="submit" id="backupBtn" class="cds-btn cds-btn-primary cds-btn-lg w-full">
                             <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
                             Download Export
@@ -144,9 +144,9 @@
                                     <i data-lucide="file-json" class="w-8 h-8"></i>
                                 </div>
                                 <p class="mb-1 text-sm text-text font-bold">Click to upload or drag and drop</p>
-                                <p class="text-xs text-text-muted">Only .json backup files are supported</p>
+                                <p class="text-xs text-text-muted">FinancialTracker account backups (.json or .sql)</p>
                             </div>
-                            <input aria-label="File" id="restore_file" name="file" type="file" accept=".json" required class="hidden" />
+                            <input aria-label="File" id="restore_file" name="file" type="file" accept=".json,.sql" required class="hidden" />
                         </div>
 
                         <!-- Preview Container (Initially Hidden) -->
@@ -302,7 +302,7 @@
                     <label for="verify_file" class="w-full h-24 border-2 border-border border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer hover:bg-surface-active/20 hover:border-primary/50 transition-all group/verify">
                         <i data-lucide="search" class="w-6 h-6 text-text-muted mb-1 group-hover/verify:text-primary transition-colors"></i>
                         <span class="text-xs font-bold text-text-muted group-hover/verify:text-text">Select File to Verify</span>
-                        <input type="file" id="verify_file" accept=".json" class="hidden">
+                        <input type="file" id="verify_file" accept=".json,.sql" class="hidden">
                     </label>
                 </form>
 
@@ -456,8 +456,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function handleFileSelect(file) {
-        if (!file.name.endsWith('.json')) {
-            alert('Please select a valid .json file');
+        restoreBtn.disabled = true;
+        if (!/\.(json|sql)$/i.test(file.name)) {
+            alert('Please select a FinancialTracker .json or .sql backup');
             return;
         }
 
@@ -478,12 +479,20 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(data => {
             if (data.error) throw new Error(data.error);
             
+            if (file !== selectedRestoreFile) return;
+            restoreBtn.disabled = data.checksum_valid === false || Boolean(data.restore_blocker);
             const dateStr = data.backup_date ? new Date(data.backup_date).toLocaleString() : 'Unknown date';
             document.getElementById('previewMeta').innerHTML = `
                 <span class="block">Exported: <strong>${dateStr}</strong></span>
                 <span class="block">Containers: <strong>${Object.keys(data.entities).length}</strong> | Total Records: <strong>${data.record_count}</strong></span>
             `;
 
+            if (data.restore_blocker) {
+                const notice = document.createElement('p');
+                notice.className = 'mt-2 text-warning';
+                notice.textContent = data.restore_blocker;
+                document.getElementById('previewMeta').appendChild(notice);
+            }
             const integrity = document.getElementById('previewIntegrity');
             const previewIcon = document.getElementById('previewIcon');
 
@@ -506,7 +515,8 @@ document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
         })
         .catch(err => {
-            document.getElementById('previewMeta').innerHTML = `<span class="text-danger font-bold">${err.message}</span>`;
+            if (file !== selectedRestoreFile) return;
+            document.getElementById('previewMeta').textContent = err.message;
             document.getElementById('previewIntegrity').className = 'hidden';
         });
     }
@@ -532,38 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
         restoreStatus.classList.add('hidden');
         lucide.createIcons();
 
-        const formData = new FormData();
-        formData.append('file', selectedRestoreFile);
-        formData.append('restore_mode', mode);
-
-        fetch('/backup/restore', {
-            method: 'POST',
-            body: formData,
-            redirect: 'follow'
-        })
-        .then(res => {
-            // The server redirects after restore — follow it
-            if (res.redirected) {
-                window.location.href = res.url;
-                return;
-            }
-            return res.text();
-        })
-        .then(html => {
-            if (html) {
-                // If we got HTML back (page content), reload to show flash messages
-                window.location.reload();
-            }
-        })
-        .catch(err => {
-            restoreStatus.classList.remove('hidden');
-            restoreStatus.className = 'mt-4 p-4 rounded-md text-sm font-bold text-center bg-danger/10 text-danger border border-danger/20';
-            restoreStatus.innerText = `❌ Restore failed: ${err.message}`;
-            restoreBtn.disabled = false;
-            restoreBtn.innerHTML = '<i data-lucide="rotate-ccw" class="w-6 h-6"></i> Begin Data Restoration';
-            restoreBtn.classList.remove('opacity-70', 'pointer-events-none');
-            lucide.createIcons();
-        });
+        document.getElementById('restoreForm').requestSubmit();
     });
 
     // ── Integrity Verify UX ──

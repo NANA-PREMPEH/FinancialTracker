@@ -32,11 +32,20 @@ def financial_archive(user_id):
 
 def assert_legacy_restore_safe(user_id,data):
     from sqlalchemy import select
-    if data.get('financial_evidence'):
-        raise ValueError('This archive includes linked financial evidence. Recover it using the SQL backup and private-document archive; legacy JSON restore cannot preserve these links.')
+    evidence = data.get('financial_evidence', {})
+    # A plain transaction also has an evidence row containing just its old ID.
+    linked = any(rows for key, rows in evidence.items() if key != 'transaction_evidence')
+    if linked or any(any(value is not None for key, value in row.items() if key != 'id')
+                     for row in evidence.get('transaction_evidence', [])):
+        sections = [f'{len(rows)} {key.replace("_", " ")} records'
+                    for key, rows in evidence.items() if rows and key != 'transaction_evidence']
+        detail = ', '.join(sections) or 'linked transaction records'
+        raise ValueError(
+            f'This account export contains {detail}. Account exports omit original IDs '
+            'needed to reconnect these records. Full recovery requires a server database '
+            'backup from the intended restore date and its accompanying files.'
+        )
     for name in TABLES:
-        if name=='audit_log':
-            continue
         table=db.metadata.tables[name]
         if db.session.execute(select(table.c.id).where(table.c.user_id==user_id).limit(1)).first():
             raise ValueError('This account has advanced financial records. Use full database recovery to preserve its audit, allocations, payments, and reconciliations.')
