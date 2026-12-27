@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, Response
+﻿from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, Response
 from flask_login import login_required, current_user
 from . import db
 from .models import (
@@ -22,6 +22,8 @@ from datetime import datetime
 from .finance_archive import financial_archive,assert_legacy_restore_safe
 import json
 import hashlib
+import sqlite3
+from contextlib import closing
 
 backup_bp = Blueprint('backup', __name__)
 
@@ -424,8 +426,23 @@ def create_backup():
     data['record_count'] = record_count
     data['checksum'] = _compute_checksum(data)
 
-    json_str = json.dumps(data, indent=2, default=str)
-    file_name = f'fintracker_backup_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.json'
+    export_format = request.form.get('format')
+    checksum = data['checksum']
+    if export_format == 'xlsx':
+        from .account_workbook import account_workbook
+        extension = 'xlsx'
+        mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        content, record_count = account_workbook(data)
+        checksum = hashlib.sha256(content).hexdigest()
+    elif export_format == 'sql':
+        extension = 'sql'
+        mimetype = 'application/sql'
+        content = _sqlite_export(data).encode('utf-8')
+    else:
+        extension = 'json'
+        mimetype = 'application/json'
+        content = json.dumps(data, indent=2, default=str).encode('utf-8')
+    file_name = f'fintracker_backup_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.{extension}'
 
     # Log to history
     try:
@@ -433,11 +450,11 @@ def create_backup():
             user_id=uid,
             backup_type=backup_type,
             file_name=file_name,
-            file_size=len(json_str.encode('utf-8')),
+            file_size=len(content),
             record_count=record_count,
-            checksum=data['checksum'],
+            checksum=checksum,
             status='completed',
-            notes=f'Full backup with {record_count} records'
+            notes=f'{extension.upper()} export with {record_count} records'
         )
         db.session.add(entry)
         db.session.commit()
@@ -445,10 +462,50 @@ def create_backup():
         db.session.rollback()
 
     return Response(
-        json_str,
-        mimetype='application/json',
+        content,
+        mimetype=mimetype,
         headers={'Content-Disposition': f'attachment;filename={file_name}'}
     )
+
+
+def _sqlite_export(data):
+    """Export the account snapshot as queryable SQLite tables."""
+    def identifier(name):
+        return '"' + name.replace('"', '""') + '"'
+
+    def literal(value):
+        if isinstance(value, (list, dict)):
+            value = json.dumps(value, default=str)
+        if isinstance(value, str) and '\x00' in value:
+            return "CAST(X'" + value.encode('utf-8').hex() + "' AS TEXT)"
+        if value is not None and not isinstance(value, (str, int, float)):
+            value = str(value)
+        return connection.execute('SELECT quote(?)', (value,)).fetchone()[0]
+
+    statements = ['-- FinancialTracker account export. Run in an empty SQLite database.', 'BEGIN TRANSACTION;']
+    def write_table(name, rows):
+        if not rows:
+            return
+        columns = list(dict.fromkeys(key for row in rows for key in row))
+        table = identifier(name)
+        statements.append(f'CREATE TABLE {table} ({", ".join(map(identifier, columns))});')
+        for row in rows:
+            values = ', '.join(literal(row.get(key)) for key in columns)
+            statements.append(f'INSERT INTO {table} VALUES ({values});')
+
+    with closing(sqlite3.connect(':memory:')) as connection:
+        metadata = {}
+        for name, value in data.items():
+            if name == 'financial_evidence':
+                for section, rows in value.items():
+                    write_table('evidence_' + section, rows)
+            elif isinstance(value, list):
+                write_table(name, value)
+            else:
+                metadata[name] = value
+        write_table('backup_metadata', [metadata])
+    statements.append('COMMIT;')
+    return '\n'.join(statements) + '\n'
 
 
 @backup_bp.route('/backup/restore', methods=['POST'])
