@@ -14,7 +14,7 @@ The release target is a signed-in user downloading one account from hosted Postg
 | Rehearse the December 27 recovery | Passed | Restored the original Neon dump into isolated PostgreSQL, downloaded the ZIP through Flask, and replaced a disposable MySQL account through preview and rollback download. Verified all 1,735 transaction amounts and descriptions, 203 reconnected classifications, and all 714 audit actions and source details. |
 | Preserve numerical and timestamp precision | Passed | The rehearsal identified rounding in MySQL FLOAT. Migration `b83f10c7a629` uses double precision and microsecond timestamps. Restore also compares financial float and timestamp fields after reading them back. |
 | Upgrade existing local MySQL | Passed | Tested the upgrade on a full schema copy and verified all 3,755 rows across 73 tables. Backed up local `fintrackdb`, applied the migration, and compared every field in all 3,754 non-migration rows before and after. |
-| Verify deployment | Pending | Record the deployed revision and date after a signed-in hosted ZIP download. |
+| Verify hosted deployment | Partially verified | On December 28, 2026 the public Vercel backup script matched the local script at revision `86f970d`. The hosted Backup route redirected to sign-in. A signed-in hosted ZIP download remains unverified. |
 
 ## Using the feature
 
