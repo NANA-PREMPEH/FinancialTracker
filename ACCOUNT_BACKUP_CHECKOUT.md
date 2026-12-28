@@ -41,3 +41,12 @@ The final archive and financial-evidence test run passed all 11 tests. The four 
 ## Repeat verification
 
 Run `python tests/test_account_archive.py` with the project dependencies installed. The default uses temporary SQLite databases. For the cross-engine run, set `ACCOUNT_ARCHIVE_TEST_SOURCE_URL` and `ACCOUNT_ARCHIVE_TEST_TARGET_URL` to **empty, disposable databases** with names starting with `fintracker_archive_test_`. The tests create and remove their tables. Use PostgreSQL for the source and MySQL for the destination. Keep credentials outside this file.
+
+## Replacement visibility follow-up
+
+- [x] Replayed the selected December 28 account ZIP on a disposable copy of local MySQL. A new connection counted 1,734 transactions after commit.
+- [x] Changed the rollback ZIP to a native browser download and the final confirmation to a multipart form submission. Success redirects to fresh account counts and restore history. Failed submissions display the server message.
+- [x] Recorded the selected archive filename in restore history and invalidated the service worker’s dynamic cache on a successful ZIP replacement.
+- [x] Passed all five archive regression tests, including an intact rollback download, blocked submission, success redirect and refreshed history. Both changed JavaScript files passed syntax checks.
+- [x] Verified the full click sequence in Edge with a disposable account. Reproduced an attachment response that Flask sent with HTTP 200 but Edge received as HTTP 204 with no bytes. The UI now receives the ZIP inline, then presents a download link. Edge saved a valid ZIP, posted the replacement, followed the HTTP 303 redirect and showed the restored data.
+- [x] Verified that the preview and rollback confirmations survive loss of the transient restore session state. Signed confirmations bind the signed-in account, selected ZIP and destination snapshot. Preview alone cannot authorize replacement.

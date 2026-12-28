@@ -43,12 +43,23 @@ self.addEventListener('activate', (event) => {
 // Fetch event - serve from cache, fallback to network
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  const url = new URL(request.url);
+  if (request.method === 'POST' && url.origin === self.location.origin &&
+      url.pathname === '/backup/account/replace') {
+    event.respondWith((async () => {
+      const response = await fetch(request);
+      if (response.ok || response.type === 'opaqueredirect') {
+        await caches.delete(DYNAMIC_CACHE);
+      }
+      return response;
+    })());
+    return;
+  }
 
   // Skip non-GET requests
   if (request.method !== 'GET') return;
 
   // A transaction search must reflect edits made since the last identical query.
-  const url = new URL(request.url);
   if (url.origin === self.location.origin && url.searchParams.get('ajax') === '1') return;
 
   // Network-first strategy for HTML pages

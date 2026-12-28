@@ -4,6 +4,8 @@ import json
 
 from flask import Blueprint, Response, current_app, flash, jsonify, redirect, request, session, url_for
 from flask_login import current_user, login_required
+from itsdangerous import BadData, URLSafeTimedSerializer
+from werkzeug.utils import secure_filename
 import sqlalchemy as sa
 
 from . import db
@@ -50,6 +52,33 @@ def failure(exc):
         return str(exc)
     current_app.logger.warning('Portable backup validation failed (%s)', type(exc).__name__)
     return 'The database or a record constraint prevented this operation. Preview again before retrying.'
+
+
+def restore_feedback(message, success=False):
+    if request.form.get('return_to') == 'backup':
+        flash(message, 'success' if success else 'error')
+        return redirect(url_for('backup.backup_page'), code=303)
+    if success:
+        return jsonify(message=message)
+    return jsonify(error=message), 400
+
+
+def proof_signer(step):
+    return URLSafeTimedSerializer(current_app.secret_key, salt='account-zip-' + step)
+
+
+def restore_ticket(step, uid):
+    token = request.form.get('restore_proof')
+    if token:
+        try:
+            ticket = proof_signer(step).loads(token, max_age=3600)
+        except BadData:
+            raise ValueError('This restore confirmation expired or is invalid. Preview the ZIP again.') from None
+        if ticket[0] == uid:
+            return ticket
+        raise ValueError('This restore confirmation belongs to another account.')
+    # Compatibility with existing clients that use the session-based flow.
+    return session.get('account_restore')
 
 
 @portable.post('/download')
@@ -110,7 +139,8 @@ def preview():
             payload, _ = destination(conn, uid)
         before = {name: len(rows) for name, rows in json.loads(payload).items()}
         session['account_restore'] = [uid, archive.digest(raw), archive.digest(payload), False]
-        return jsonify(before=before, after=manifest['counts'], files=len(files))
+        return jsonify(before=before, after=manifest['counts'], files=len(files),
+                       preview_proof=proof_signer('preview').dumps(session['account_restore']))
     except (ValueError, TypeError, ArithmeticError, OSError, sa.exc.SQLAlchemyError) as exc:
         return jsonify(error=failure(exc)), 400
 
@@ -120,8 +150,8 @@ def preview():
 def rollback_copy():
     verify_csrf()
     try:
-        ticket = session.get('account_restore')
         uid = current_user.id
+        ticket = restore_ticket('preview', uid)
         if not ticket or ticket[0] != uid:
             raise ValueError('Preview the replacement first.')
         with transaction() as conn:
@@ -132,10 +162,15 @@ def rollback_copy():
         manifest, records, _ = archive.unpack(content)
         archive.stage(records)
         response = download(content, 'financialtracker_before_replace', manifest, 'pre_restore')
+        if request.form.get('delivery') == 'inline':
+            # The browser creates the actual download from the verified bytes.
+            # An attachment response to fetch can be diverted to a download handler.
+            response.headers.pop('Content-Disposition')
         session['account_restore'] = [*ticket[:3], True]
+        response.headers['X-Restore-Proof'] = proof_signer('rollback').dumps(session['account_restore'])
         return response
     except (ValueError, TypeError, ArithmeticError, OSError, sa.exc.SQLAlchemyError) as exc:
-        return jsonify(error=failure(exc)), 400
+        return restore_feedback(failure(exc))
 
 
 @portable.post('/replace')
@@ -146,7 +181,7 @@ def restore():
     try:
         uid = current_user.id
         raw = upload()
-        ticket = session.get('account_restore')
+        ticket = restore_ticket('rollback', uid)
         if not ticket or ticket[:2] != [uid, archive.digest(raw)] or not ticket[3]:
             raise ValueError('Preview this ZIP and download the rollback copy first.')
         manifest, records, files = archive.unpack(raw)
@@ -159,14 +194,17 @@ def restore():
             paths = archive.write_files(files, records, created)
             archive.replace(conn, uid, records, paths)
             history = db.metadata.tables['backup_history']
+            name = secure_filename(request.files['file'].filename or '')[:200] or 'account.zip'
             conn.execute(history.insert().values(user_id=uid, backup_type='restore',
-                file_name='account.zip', file_size=len(raw), record_count=sum(manifest['counts'].values()),
+                file_name=name, file_size=len(raw), record_count=sum(manifest['counts'].values()),
                 checksum=archive.digest(raw), status='completed', notes='Portable ZIP account replacement'))
         created.clear()
         session.pop('account_restore', None)
-        return jsonify(message='Account restored. Keep the downloaded rollback ZIP for recovery.')
+        transactions = manifest['counts']['expense']
+        wallets = manifest['counts']['wallet']
+        return restore_feedback(f'Account replaced successfully. Restored {transactions:,} transactions and {wallets:,} wallets.', success=True)
     except (ValueError, TypeError, ArithmeticError, OSError, sa.exc.SQLAlchemyError) as exc:
-        return jsonify(error=failure(exc)), 400
+        return restore_feedback(failure(exc))
     finally:
         for path in created:
             path.unlink(missing_ok=True)

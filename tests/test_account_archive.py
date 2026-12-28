@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from flask import Flask
+from flask import Blueprint, Flask, get_flashed_messages, jsonify
 from flask_login import LoginManager
 import sqlalchemy as sa
 
@@ -44,6 +44,15 @@ class AccountArchiveTests(unittest.TestCase):
         login = LoginManager(app)
         login.user_loader(lambda uid: db.session.get(User, int(uid)))
         app.register_blueprint(portable)
+        backup = Blueprint('backup', __name__)
+
+        @backup.get('/backup')
+        def backup_page():
+            return jsonify(messages=get_flashed_messages(), restores=db.session.scalar(
+                sa.select(sa.func.count()).select_from(db.metadata.tables['backup_history'])
+                .where(db.metadata.tables['backup_history'].c.backup_type == 'restore')))
+
+        app.register_blueprint(backup)
         with app.app_context():
             self.assertFalse(sa.inspect(db.engine).get_table_names())
             db.create_all()
@@ -162,6 +171,38 @@ class AccountArchiveTests(unittest.TestCase):
         response = self.post('preview', out.getvalue())
         self.assertEqual(response.status_code, 400)
         self.assertIn('Attachment checksum mismatch', response.json['error'])
+
+    def test_browser_form_download_and_refresh(self):
+        form = {'csrf_token': 'test', 'return_to': 'backup'}
+        def replace():
+            return self.client.post('/backup/account/replace', data={
+                **form, 'file': (BytesIO(self.raw), 'selected.zip')})
+        blocked = replace()
+        self.assertEqual(blocked.status_code, 303)
+        self.assertIn('Preview', self.client.get(blocked.location).json['messages'][0])
+        preview = self.post('preview', self.raw)
+        self.assertEqual(preview.status_code, 200)
+        form['restore_proof'] = preview.json['preview_proof']
+        with self.client.session_transaction() as state:
+            state.pop('account_restore')
+        # A preview alone cannot authorize replacement, even with a valid signature.
+        refused = replace()
+        self.assertEqual(self.client.get(refused.location).json['restores'], 0)
+        download = self.client.post('/backup/account/rollback-copy', data={
+            'csrf_token': 'test', 'restore_proof': form['restore_proof'], 'delivery': 'inline'})
+        self.assertEqual(download.mimetype, 'application/zip')
+        self.assertNotIn('Content-Disposition', download.headers)
+        with ZipFile(BytesIO(download.data)) as rollback:
+            self.assertIsNone(rollback.testzip())
+            self.assertIn('records.json', rollback.namelist())
+        form['restore_proof'] = download.headers['X-Restore-Proof']
+        with self.client.session_transaction() as state:
+            state.pop('account_restore')
+        success = replace()
+        self.assertEqual(success.status_code, 303)
+        refreshed = self.client.get(success.location).json
+        self.assertEqual(refreshed['restores'], 1)
+        self.assertIn('Account replaced successfully', refreshed['messages'][0])
 
     def test_failure_after_insert_rolls_back_rows_and_files(self):
         self.assertEqual(self.post('preview', self.raw).status_code, 200)
