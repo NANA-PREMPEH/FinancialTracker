@@ -402,7 +402,8 @@ def backup_page():
         user_id=uid, status='completed'
     ).order_by(BackupHistory.created_at.desc()).first()
 
-    return render_template('backup.html',
+    from .routes_financial_controls import csrf_token
+    return render_template('backup.html', archive_csrf=csrf_token(),
                            history=history,
                            total_records=total_records,
                            model_counts=model_counts,
@@ -1299,6 +1300,17 @@ def preview_backup():
 def verify_backup():
     """Verify a backup file's integrity via checksum."""
     file = request.files.get('file')
+    if file and (file.filename or '').lower().endswith('.zip'):
+        from . import account_archive
+        try:
+            raw = file.read(account_archive.LIMIT + 1)
+            manifest, _, _ = account_archive.unpack(raw)
+        except (ValueError, TypeError, ArithmeticError) as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(valid=True, message='Account ZIP records and attachment checksums verified.',
+                       backup_date=manifest['created'], record_count=sum(manifest['counts'].values()),
+                       expected_checksum=manifest['records_sha256'][:12],
+                       actual_checksum=manifest['records_sha256'][:12])
     try:
         data, file_size = _read_backup_upload(file)
     except Exception as e:

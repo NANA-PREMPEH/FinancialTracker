@@ -1308,6 +1308,8 @@ input:focus, select:focus, textarea:focus {
 .cds-pagination, .cds-batch { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding-block: 0.75rem; font-size: 0.8125rem; }
 .cds-pagination { justify-content: flex-end; }
 .cds-data-region [hidden] { display: none; }
+#accountZip [hidden] { display: none; }
+#accountZip td, #accountZip th { padding: .25rem .8rem .25rem 0; text-align: left; }
 
 #pwaInstallBanner:not([hidden]) { display: flex; }
 .cds-filter-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }

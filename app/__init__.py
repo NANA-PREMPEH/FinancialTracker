@@ -91,6 +91,8 @@ def create_app(config_name=None):
     app.register_blueprint(accounting_bp)
     app.register_blueprint(security_bp)
     app.register_blueprint(backup_bp)
+    from .routes_account_archive import portable
+    app.register_blueprint(portable)
     app.register_blueprint(admin_bp)
     app.register_blueprint(fixed_assets_bp)
     app.register_blueprint(budget_planning_bp)

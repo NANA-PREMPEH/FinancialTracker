@@ -1,8 +1,15 @@
 from . import db
 from datetime import datetime
+from sqlalchemy.dialects import mysql
 import secrets
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+
+
+# PostgreSQL and Python preserve binary64 amounts and microsecond timestamps.
+# Specify matching storage on MySQL for cross-database account restores.
+financial_float = db.Float().with_variant(mysql.DOUBLE(asdecimal=False), 'mysql', 'mariadb')
+financial_datetime = db.DateTime().with_variant(mysql.DATETIME(fsp=6), 'mysql', 'mariadb')
 
 
 class User(UserMixin, db.Model):
@@ -87,9 +94,9 @@ class Category(db.Model):
 class Expense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     description = db.Column(db.String(200), nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
     notes = db.Column(db.Text, nullable=True)
@@ -102,11 +109,11 @@ class Expense(db.Model):
     income_source = db.Column(db.String(150), nullable=True)
     receipt_path = db.Column(db.String(300), nullable=True)
     transaction_type = db.Column(db.String(20), default='expense')
-    original_amount = db.Column(db.Float, nullable=True)
+    original_amount = db.Column(financial_float, nullable=True)
     original_currency = db.Column(db.String(10), nullable=True)
     reporting_rate = db.Column(db.Numeric(24,10), nullable=True)
     wallet_exchange_rate = db.Column(db.Numeric(24,10), nullable=True)
-    rate_date = db.Column(db.DateTime, nullable=True)
+    rate_date = db.Column(financial_datetime, nullable=True)
     rate_source = db.Column(db.String(30), nullable=True)
     project_type = db.Column(db.String(50), nullable=True)
     # Optional traceability link when this transaction belongs to a specific project.
@@ -144,10 +151,10 @@ class Budget(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     period = db.Column(db.String(20), default='monthly')  # weekly, monthly, yearly
-    start_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    end_date = db.Column(db.DateTime, nullable=True)
+    start_date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
+    end_date = db.Column(financial_datetime, nullable=True)
     notify_at_75 = db.Column(db.Boolean, default=True)
     notify_at_90 = db.Column(db.Boolean, default=True)
     notify_at_100 = db.Column(db.Boolean, default=True)
@@ -189,16 +196,16 @@ class Budget(db.Model):
 class RecurringTransaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     description = db.Column(db.String(200), nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
     transaction_type = db.Column(db.String(20), default='expense')
     frequency = db.Column(db.String(20), nullable=False)  # daily, weekly, monthly, yearly
-    start_date = db.Column(db.DateTime, nullable=False)
-    end_date = db.Column(db.DateTime, nullable=True)
-    last_created = db.Column(db.DateTime, nullable=True)
-    next_due = db.Column(db.DateTime, nullable=True)
+    start_date = db.Column(financial_datetime, nullable=False)
+    end_date = db.Column(financial_datetime, nullable=True)
+    last_created = db.Column(financial_datetime, nullable=True)
+    next_due = db.Column(financial_datetime, nullable=True)
     is_active = db.Column(db.Boolean, default=True)
     notes = db.Column(db.Text, nullable=True)
     
@@ -227,7 +234,7 @@ class ProjectCategory(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     # Relationships
     expenses = db.relationship('ProjectCategoryExpense', backref='category', lazy=True, cascade='all, delete-orphan')
@@ -277,12 +284,12 @@ class ProjectCategoryExpense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('project_category.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False, default=0.0)
+    amount = db.Column(financial_float, nullable=False, default=0.0)
     expense_name = db.Column(db.String(200), nullable=False)
     notes = db.Column(db.Text, nullable=True)
-    date = db.Column(db.DateTime, default=datetime.utcnow)
+    date = db.Column(financial_datetime, default=datetime.utcnow)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     # Relationships
     wallet = db.relationship('Wallet', lazy=True)
@@ -316,7 +323,7 @@ class Project(db.Model):
     funding_source = db.Column(db.String(100), nullable=False)  # Predefined or custom
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=True)  # If funded from wallet
     custom_funding_source = db.Column(db.String(200), nullable=True)  # Custom funding source
-    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    created_date = db.Column(financial_datetime, default=datetime.utcnow)
     is_completed = db.Column(db.Boolean, default=False)
     
     # Relationships
@@ -425,10 +432,10 @@ class ProjectItem(db.Model):
     project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False)
     item_name = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    cost = db.Column(db.Float, nullable=False, default=0.0)
+    cost = db.Column(financial_float, nullable=False, default=0.0)
     item_type = db.Column(db.String(20), default='expense')  # 'expense', 'income', or 'overhead'
     is_completed = db.Column(db.Boolean, default=False)
-    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    created_date = db.Column(financial_datetime, default=datetime.utcnow)
     
     # Relationship for payments
     payments = db.relationship('ProjectItemPayment', backref='project_item', lazy=True, cascade='all, delete-orphan')
@@ -457,11 +464,11 @@ class ProjectItemPayment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     project_item_id = db.Column(db.Integer, db.ForeignKey('project_item.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     description = db.Column(db.String(200), nullable=True)
     is_paid = db.Column(db.Boolean, default=False)
-    payment_date = db.Column(db.DateTime, nullable=True)
-    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    payment_date = db.Column(financial_datetime, nullable=True)
+    created_date = db.Column(financial_datetime, default=datetime.utcnow)
     
     def __repr__(self):
         return f'<ProjectItemPayment {self.amount} - {self.description}>'
@@ -471,12 +478,12 @@ class EquityCapital(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('project_category.id'), nullable=False, unique=True)
-    initial_capital = db.Column(db.Float, default=0.0)
-    initial_capital_date = db.Column(db.DateTime, nullable=True)
+    initial_capital = db.Column(financial_float, default=0.0)
+    initial_capital_date = db.Column(financial_datetime, nullable=True)
     business_name = db.Column(db.String(200), nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
+    updated_at = db.Column(financial_datetime, default=datetime.utcnow, onupdate=datetime.utcnow)
     category = db.relationship('ProjectCategory', backref=db.backref('equity_capital', uselist=False), lazy=True)
     transactions = db.relationship('EquityTransaction', backref='equity_capital', lazy=True, cascade='all, delete-orphan', order_by='EquityTransaction.date.desc()')
     allocations = db.relationship('CapitalAllocation', backref='equity_capital', lazy=True, cascade='all, delete-orphan', order_by='CapitalAllocation.date.desc()')
@@ -533,8 +540,8 @@ class EquityTransaction(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     equity_capital_id = db.Column(db.Integer, db.ForeignKey('equity_capital.id'), nullable=False)
     transaction_type = db.Column(db.String(30), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    amount = db.Column(financial_float, nullable=False)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     description = db.Column(db.String(300), nullable=True)
     partner_name = db.Column(db.String(150), nullable=True)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
@@ -543,7 +550,7 @@ class EquityTransaction(db.Model):
     affects_wallet = db.Column(db.Boolean, nullable=False, default=True)
     journal_entry_id = db.Column(db.Integer, db.ForeignKey('journal_entry.id'), nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     wallet = db.relationship('Wallet', lazy=True)
     journal_entry = db.relationship('JournalEntry', lazy=True)
     user = db.relationship('User', backref=db.backref('_user_equity_transactions', cascade='all, delete-orphan'), lazy=True)
@@ -556,15 +563,15 @@ class CapitalAllocation(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     equity_capital_id = db.Column(db.Integer, db.ForeignKey('equity_capital.id'), nullable=False)
     allocation_type = db.Column(db.String(30), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    amount = db.Column(financial_float, nullable=False)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     description = db.Column(db.String(300), nullable=True)
     project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=True)
     expense_id = db.Column(db.Integer, db.ForeignKey('expense.id'), nullable=True, unique=True)
     equity_transaction_id = db.Column(db.Integer, db.ForeignKey('equity_transaction.id'), nullable=True)
     funding_source = db.Column(db.String(30), nullable=False, default='capital')
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     project = db.relationship('Project', backref=db.backref('capital_allocations', lazy=True))
     expense = db.relationship('Expense', backref=db.backref('capital_allocation', uselist=False))
     equity_transaction = db.relationship('EquityTransaction', backref=db.backref('capital_allocations', lazy=True))
@@ -576,10 +583,10 @@ class FinancialSummary(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     year = db.Column(db.Integer, nullable=False)
     month = db.Column(db.Integer, nullable=True)  # 1-12, or None for yearly summary
-    total_income = db.Column(db.Float, default=0.0)
-    total_expense = db.Column(db.Float, default=0.0)
+    total_income = db.Column(financial_float, default=0.0)
+    total_expense = db.Column(financial_float, default=0.0)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_financialsummaries', cascade='all, delete-orphan'), lazy=True)
 
@@ -591,11 +598,11 @@ class WishlistItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=True)
     priority = db.Column(db.String(20), default='Medium') # Low, Medium, High
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     
     # Relationship
     category = db.relationship('Category', backref='wishlist_items')
@@ -609,21 +616,21 @@ class Creditor(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False, default=0.0)
+    amount = db.Column(financial_float, nullable=False, default=0.0)
     currency = db.Column(db.String(10), default='GHS')
     description = db.Column(db.String(200), nullable=True)
     debt_type = db.Column(db.String(50), default='Personal Loan')
-    interest_rate = db.Column(db.Float, default=0.0)
-    original_amount = db.Column(db.Float, nullable=True)
-    due_date = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    interest_rate = db.Column(financial_float, default=0.0)
+    original_amount = db.Column(financial_float, nullable=True)
+    due_date = db.Column(financial_datetime, nullable=True)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     status = db.Column(db.String(20), default='active')
     payment_frequency = db.Column(db.String(20), nullable=True)
-    minimum_payment = db.Column(db.Float, default=0.0)
+    minimum_payment = db.Column(financial_float, default=0.0)
     contact_info = db.Column(db.String(200), nullable=True)
     priority = db.Column(db.Integer, default=3)
     notes = db.Column(db.Text, nullable=True)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = db.Column(financial_datetime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_creditors', cascade='all, delete-orphan'), lazy=True)
 
@@ -655,22 +662,22 @@ class Debtor(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False, default=0.0)
+    amount = db.Column(financial_float, nullable=False, default=0.0)
     currency = db.Column(db.String(10), default='GHS')
     description = db.Column(db.String(200), nullable=True)
     debt_type = db.Column(db.String(50), default='Money Lent')
-    interest_rate = db.Column(db.Float, default=0.0)
-    original_amount = db.Column(db.Float, nullable=True)
-    due_date = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    interest_rate = db.Column(financial_float, default=0.0)
+    original_amount = db.Column(financial_float, nullable=True)
+    due_date = db.Column(financial_datetime, nullable=True)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     status = db.Column(db.String(20), default='active')
     payment_frequency = db.Column(db.String(20), nullable=True)
-    minimum_payment = db.Column(db.Float, default=0.0)
+    minimum_payment = db.Column(financial_float, default=0.0)
     contact_info = db.Column(db.String(200), nullable=True)
     priority = db.Column(db.Integer, default=3)
     notes = db.Column(db.Text, nullable=True)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=True)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = db.Column(financial_datetime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_debtors', cascade='all, delete-orphan'), lazy=True)
     wallet = db.relationship('Wallet', backref='debtors', lazy=True)
@@ -707,16 +714,16 @@ class Goal(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
-    target_amount = db.Column(db.Float, nullable=False)
-    current_amount = db.Column(db.Float, default=0.0)
-    deadline = db.Column(db.DateTime, nullable=True)
+    target_amount = db.Column(financial_float, nullable=False)
+    current_amount = db.Column(financial_float, default=0.0)
+    deadline = db.Column(financial_datetime, nullable=True)
     goal_type = db.Column(db.String(50), default='Custom')
     icon = db.Column(db.String(10), default='🎯')
     color = db.Column(db.String(20), default='#6366f1')
     priority = db.Column(db.Integer, default=3)
     notes = db.Column(db.Text, nullable=True)
     is_completed = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     @property
     def progress(self):
@@ -736,10 +743,10 @@ class GoalTask(db.Model):
     goal_id = db.Column(db.Integer, db.ForeignKey('goal.id'), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    due_date = db.Column(db.DateTime, nullable=True)
+    due_date = db.Column(financial_datetime, nullable=True)
     priority = db.Column(db.Integer, default=3)
     is_completed = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     
     goal = db.relationship('Goal', backref=db.backref('tasks', lazy=True, cascade='all, delete-orphan'))
 
@@ -752,9 +759,9 @@ class GoalMilestone(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     goal_id = db.Column(db.Integer, db.ForeignKey('goal.id'), nullable=False)
     title = db.Column(db.String(200), nullable=False)
-    target_amount = db.Column(db.Float, nullable=False)
+    target_amount = db.Column(financial_float, nullable=False)
     is_completed = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     
     goal = db.relationship('Goal', backref=db.backref('milestones', lazy=True, cascade='all, delete-orphan'))
 
@@ -768,12 +775,12 @@ class Investment(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
     investment_type = db.Column(db.String(50), nullable=False)  # Stocks, Bonds, Mutual Fund, ETF, Real Estate, Crypto, Fixed Deposit, Treasury Bill
-    amount_invested = db.Column(db.Float, nullable=False, default=0.0)
-    current_value = db.Column(db.Float, nullable=False, default=0.0)
-    purchase_date = db.Column(db.DateTime, nullable=True)
+    amount_invested = db.Column(financial_float, nullable=False, default=0.0)
+    current_value = db.Column(financial_float, nullable=False, default=0.0)
+    purchase_date = db.Column(financial_datetime, nullable=True)
     platform = db.Column(db.String(100), nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     dividends = db.relationship('Dividend', backref='investment', lazy=True, cascade='all, delete-orphan')
 
     @property
@@ -792,8 +799,8 @@ class Dividend(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     investment_id = db.Column(db.Integer, db.ForeignKey('investment.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    date = db.Column(db.DateTime, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
+    date = db.Column(financial_datetime, nullable=False)
     notes = db.Column(db.String(200), nullable=True)
 
     def __repr__(self):
@@ -806,12 +813,12 @@ class InsurancePolicy(db.Model):
     provider = db.Column(db.String(150), nullable=False)
     policy_number = db.Column(db.String(100), nullable=True)
     policy_type = db.Column(db.String(50), nullable=False)  # Life, Health, Auto, Home, Other
-    premium = db.Column(db.Float, nullable=False, default=0.0)
-    coverage = db.Column(db.Float, nullable=True)
-    start_date = db.Column(db.DateTime, nullable=True)
-    end_date = db.Column(db.DateTime, nullable=True)
+    premium = db.Column(financial_float, nullable=False, default=0.0)
+    coverage = db.Column(financial_float, nullable=True)
+    start_date = db.Column(financial_datetime, nullable=True)
+    end_date = db.Column(financial_datetime, nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_insurancepolicies', cascade='all, delete-orphan'), lazy=True)
 
@@ -824,11 +831,11 @@ class PensionScheme(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
     scheme_type = db.Column(db.String(50), nullable=False)  # SSNIT, Tier2, Tier3, Private, Employer
-    contributions = db.Column(db.Float, default=0.0)
-    employer_match = db.Column(db.Float, default=0.0)
-    balance = db.Column(db.Float, default=0.0)
+    contributions = db.Column(financial_float, default=0.0)
+    employer_match = db.Column(financial_float, default=0.0)
+    balance = db.Column(financial_float, default=0.0)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_pensionschemes', cascade='all, delete-orphan'), lazy=True)
 
@@ -841,10 +848,10 @@ class SSNITContribution(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     month = db.Column(db.Integer, nullable=False)
     year = db.Column(db.Integer, nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     employer = db.Column(db.String(150), nullable=True)
     employee_number = db.Column(db.String(50), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_ssnitcontributions', cascade='all, delete-orphan'), lazy=True)
 
@@ -855,10 +862,10 @@ class SSNITContribution(db.Model):
 class NetWorthSnapshot(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    total_assets = db.Column(db.Float, default=0.0)
-    total_liabilities = db.Column(db.Float, default=0.0)
-    net_worth = db.Column(db.Float, default=0.0)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
+    total_assets = db.Column(financial_float, default=0.0)
+    total_liabilities = db.Column(financial_float, default=0.0)
+    net_worth = db.Column(financial_float, default=0.0)
     breakdown_json = db.Column(db.Text, nullable=True)  # JSON string of detailed breakdown
 
     user = db.relationship('User', backref=db.backref('_user_networthsnapshots', cascade='all, delete-orphan'), lazy=True)
@@ -872,14 +879,14 @@ class FixedAsset(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
     asset_category = db.Column(db.String(50), nullable=False)  # Land, Buildings, Vehicles, Equipment
-    purchase_date = db.Column(db.DateTime, nullable=True)
-    purchase_price = db.Column(db.Float, nullable=False, default=0.0)
-    current_value = db.Column(db.Float, nullable=False, default=0.0)
+    purchase_date = db.Column(financial_datetime, nullable=True)
+    purchase_price = db.Column(financial_float, nullable=False, default=0.0)
+    current_value = db.Column(financial_float, nullable=False, default=0.0)
     location = db.Column(db.String(200), nullable=True)
     condition = db.Column(db.String(50), default='Good')  # Excellent, Good, Fair, Poor
-    depreciation_rate = db.Column(db.Float, default=0.0)
+    depreciation_rate = db.Column(financial_float, default=0.0)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_fixedassets', cascade='all, delete-orphan'), lazy=True)
 
@@ -893,12 +900,12 @@ class CashFlowProjection(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     month = db.Column(db.Integer, nullable=False)
     year = db.Column(db.Integer, nullable=False)
-    projected_income = db.Column(db.Float, default=0.0)
-    projected_expenses = db.Column(db.Float, default=0.0)
-    actual_income = db.Column(db.Float, default=0.0)
-    actual_expenses = db.Column(db.Float, default=0.0)
+    projected_income = db.Column(financial_float, default=0.0)
+    projected_expenses = db.Column(financial_float, default=0.0)
+    actual_income = db.Column(financial_float, default=0.0)
+    actual_expenses = db.Column(financial_float, default=0.0)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_cashflowprojections', cascade='all, delete-orphan'), lazy=True)
 
@@ -910,10 +917,10 @@ class CashFlowAlert(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     alert_type = db.Column(db.String(50), nullable=False)  # negative_cashflow, spending_spike, low_balance
-    threshold = db.Column(db.Float, nullable=True)
+    threshold = db.Column(financial_float, nullable=True)
     message = db.Column(db.String(300), nullable=True)
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_cashflowalerts', cascade='all, delete-orphan'), lazy=True)
 
@@ -925,11 +932,11 @@ class BudgetPeriod(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    start_date = db.Column(db.DateTime, nullable=False)
-    end_date = db.Column(db.DateTime, nullable=False)
-    total_budget = db.Column(db.Float, default=0.0)
+    start_date = db.Column(financial_datetime, nullable=False)
+    end_date = db.Column(financial_datetime, nullable=False)
+    total_budget = db.Column(financial_float, default=0.0)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_budgetperiods', cascade='all, delete-orphan'), lazy=True)
 
@@ -944,13 +951,13 @@ class CalendarEvent(db.Model):
     title = db.Column(db.String(150), nullable=False)
     description = db.Column(db.Text, nullable=True)
     event_type = db.Column(db.String(50), default='Custom')  # Bill Due, Income Expected, Goal Deadline, Budget Review, Custom
-    event_date = db.Column(db.DateTime, nullable=False)
-    amount = db.Column(db.Float, nullable=True)
-    reminder_date = db.Column(db.DateTime, nullable=True)
+    event_date = db.Column(financial_datetime, nullable=False)
+    amount = db.Column(financial_float, nullable=True)
+    reminder_date = db.Column(financial_datetime, nullable=True)
     reminder_enabled = db.Column(db.Boolean, default=False)
     is_recurring = db.Column(db.Boolean, default=False)
     color = db.Column(db.String(20), default='#6366f1')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_calendarevents', cascade='all, delete-orphan'), lazy=True)
 
@@ -968,7 +975,7 @@ class AutomationRule(db.Model):
     action_type = db.Column(db.String(50), nullable=False)  # send_notification, add_tags, auto_categorize, call_webhook
     action_params = db.Column(db.Text, nullable=True)  # JSON params
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_automationrules', cascade='all, delete-orphan'), lazy=True)
 
@@ -997,12 +1004,12 @@ class BankReconciliation(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     wallet_id = db.Column(db.Integer, db.ForeignKey('wallet.id'), nullable=False)
-    statement_balance = db.Column(db.Float, nullable=False)
-    reconciled_balance = db.Column(db.Float, nullable=True)
-    date = db.Column(db.DateTime, nullable=False)
+    statement_balance = db.Column(financial_float, nullable=False)
+    reconciled_balance = db.Column(financial_float, nullable=True)
+    date = db.Column(financial_datetime, nullable=False)
     status = db.Column(db.String(20), default='pending')  # pending, reconciled, discrepancy
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     wallet = db.relationship('Wallet', backref='reconciliations', lazy=True)
 
     user = db.relationship('User', backref=db.backref('_user_bankreconciliations', cascade='all, delete-orphan'), lazy=True)
@@ -1015,7 +1022,7 @@ class ImportHistory(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     filename = db.Column(db.String(200), nullable=False)
-    date = db.Column(db.DateTime, default=datetime.utcnow)
+    date = db.Column(financial_datetime, default=datetime.utcnow)
     records_imported = db.Column(db.Integer, default=0)
     status = db.Column(db.String(20), default='completed')  # completed, failed, partial
     notes = db.Column(db.Text, nullable=True)
@@ -1033,8 +1040,8 @@ class ChartOfAccount(db.Model):
     name = db.Column(db.String(150), nullable=False)
     account_type = db.Column(db.String(50), nullable=False)  # Asset, Liability, Equity, Revenue, Expense
     parent_id = db.Column(db.Integer, db.ForeignKey('chart_of_account.id'), nullable=True)
-    balance = db.Column(db.Float, default=0.0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    balance = db.Column(financial_float, default=0.0)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     children = db.relationship('ChartOfAccount', backref=db.backref('parent', remote_side='ChartOfAccount.id'), lazy=True)
 
     user = db.relationship('User', backref=db.backref('_user_chartofaccounts', cascade='all, delete-orphan'), lazy=True)
@@ -1046,13 +1053,13 @@ class ChartOfAccount(db.Model):
 class JournalEntry(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     description = db.Column(db.String(300), nullable=False)
     debit_account_id = db.Column(db.Integer, db.ForeignKey('chart_of_account.id'), nullable=False)
     credit_account_id = db.Column(db.Integer, db.ForeignKey('chart_of_account.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     reference = db.Column(db.String(100), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     debit_account = db.relationship('ChartOfAccount', foreign_keys=[debit_account_id], backref='debit_entries')
     credit_account = db.relationship('ChartOfAccount', foreign_keys=[credit_account_id], backref='credit_entries')
 
@@ -1068,12 +1075,12 @@ class Commitment(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
     commitment_category = db.Column(db.String(50), nullable=False)  # Church Levy, Church Group, Ceremony, Donation, Dues, Family Support, Harvest, Custom
-    amount = db.Column(db.Float, nullable=False, default=0.0)
+    amount = db.Column(financial_float, nullable=False, default=0.0)
     frequency = db.Column(db.String(20), default='one_time')  # one_time, weekly, monthly, yearly
-    due_date = db.Column(db.DateTime, nullable=True)
+    due_date = db.Column(financial_datetime, nullable=True)
     status = db.Column(db.String(20), default='pending')  # pending, paid, overdue
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_commitments', cascade='all, delete-orphan'), lazy=True)
 
@@ -1085,10 +1092,10 @@ class DebtPayment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     creditor_id = db.Column(db.Integer, db.ForeignKey('creditor.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    amount = db.Column(financial_float, nullable=False)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     notes = db.Column(db.String(200), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     expense_id = db.Column(db.Integer, db.ForeignKey('expense.id'), nullable=True, unique=True)
     creditor = db.relationship('Creditor', backref=db.backref('payments', cascade='all, delete-orphan'), lazy=True)
     expense = db.relationship('Expense', backref=db.backref('debt_payment', uselist=False), lazy=True)
@@ -1101,10 +1108,10 @@ class DebtorPayment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     debtor_id = db.Column(db.Integer, db.ForeignKey('debtor.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    amount = db.Column(financial_float, nullable=False)
+    date = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     notes = db.Column(db.String(200), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     debtor = db.relationship('Debtor', backref=db.backref('payments', cascade='all, delete-orphan'), lazy=True)
 
     def __repr__(self):
@@ -1119,7 +1126,7 @@ class Notification(db.Model):
     message = db.Column(db.Text, nullable=False)
     notification_type = db.Column(db.String(50), default='info')  # info, budget_alert, goal_milestone, bill_reminder, spending_alert
     is_read = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_notifications', cascade='all, delete-orphan'), lazy=True)
 
@@ -1161,7 +1168,7 @@ class AuditLog(db.Model):
     table_name = db.Column(db.String(50), nullable=True)
     record_id = db.Column(db.Integer, nullable=True)
     details = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_auditlogs', cascade='all, delete-orphan'), lazy=True)
 
@@ -1176,7 +1183,7 @@ class FinancialPeriod(db.Model):
     year = db.Column(db.Integer, nullable=False)
     month = db.Column(db.Integer, nullable=False)
     status = db.Column(db.String(20), nullable=False, default='open')
-    closed_at = db.Column(db.DateTime)
+    closed_at = db.Column(financial_datetime)
     reason = db.Column(db.Text)
 
 
@@ -1192,7 +1199,7 @@ class MoneyBucket(db.Model):
     due_date = db.Column(db.Date)
     contribution_frequency = db.Column(db.String(20), nullable=False, default='monthly')
     archived = db.Column(db.Boolean, nullable=False, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     wallet = db.relationship('Wallet')
     project = db.relationship('Project')
 
@@ -1203,7 +1210,7 @@ class BucketMovement(db.Model):
     bucket_id = db.Column(db.Integer, db.ForeignKey('money_bucket.id'), nullable=False)
     amount = db.Column(db.Numeric(20, 2), nullable=False)
     reason = db.Column(db.String(300), nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     bucket = db.relationship('MoneyBucket', backref='movements')
 
 
@@ -1233,7 +1240,7 @@ class TradeDocument(db.Model):
     attachment_path = db.Column(db.String(255))
     attachment_name = db.Column(db.String(150))
     attachment_sha256 = db.Column(db.String(64))
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     project = db.relationship('Project')
     category = db.relationship('Category')
     lines = db.relationship('TradeLine', backref='document', cascade='all, delete-orphan')
@@ -1291,7 +1298,7 @@ class StatementImport(db.Model):
     start_date=db.Column(db.Date,nullable=False)
     end_date=db.Column(db.Date,nullable=False)
     status=db.Column(db.String(20),nullable=False,default='review')
-    created_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+    created_at=db.Column(financial_datetime,nullable=False,default=datetime.utcnow)
     wallet=db.relationship('Wallet')
     lines=db.relationship('StatementLine',backref='statement',cascade='all,delete-orphan')
 
@@ -1320,7 +1327,7 @@ class FinancialFindingState(db.Model):
     finding_key=db.Column(db.String(150),nullable=False)
     status=db.Column(db.String(20),nullable=False)
     reason=db.Column(db.String(500),nullable=False)
-    updated_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow,onupdate=datetime.utcnow)
+    updated_at=db.Column(financial_datetime,nullable=False,default=datetime.utcnow,onupdate=datetime.utcnow)
 
 
 class SavedFinancialReport(db.Model):
@@ -1328,7 +1335,7 @@ class SavedFinancialReport(db.Model):
     user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
     name=db.Column(db.String(150),nullable=False)
     filters=db.Column(db.JSON,nullable=False)
-    created_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+    created_at=db.Column(financial_datetime,nullable=False,default=datetime.utcnow)
 
 
 class ProjectBudgetLine(db.Model):
@@ -1348,11 +1355,11 @@ class WalletValuation(db.Model):
     id=db.Column(db.Integer,primary_key=True)
     user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
     wallet_id=db.Column(db.Integer,db.ForeignKey('wallet.id'),nullable=False)
-    recorded_at=db.Column(db.DateTime,nullable=False,default=datetime.utcnow)
+    recorded_at=db.Column(financial_datetime,nullable=False,default=datetime.utcnow)
     units=db.Column(db.Numeric(20,2),nullable=False)
     currency=db.Column(db.String(10),nullable=False)
     rate=db.Column(db.Numeric(24,10),nullable=False)
-    rate_date=db.Column(db.DateTime,nullable=False)
+    rate_date=db.Column(financial_datetime,nullable=False)
     reporting_value=db.Column(db.Numeric(24,2),nullable=False)
     wallet=db.relationship('Wallet')
 
@@ -1369,7 +1376,7 @@ class ProjectFundingFlow(db.Model):
     amount=db.Column(db.Numeric(20,2),nullable=False)
     currency=db.Column(db.String(10),nullable=False)
     reporting_rate=db.Column(db.Numeric(24,10),nullable=False)
-    date=db.Column(db.DateTime,nullable=False)
+    date=db.Column(financial_datetime,nullable=False)
     counterparty=db.Column(db.String(150))
     description=db.Column(db.String(300),nullable=False)
     reference_key=db.Column(db.String(64),nullable=False,default=lambda:secrets.token_urlsafe(24))
@@ -1394,7 +1401,7 @@ class TransactionClassification(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     expense_id = db.Column(db.Integer, db.ForeignKey('expense.id'), nullable=False, unique=True)
     scope = db.Column(db.String(20), nullable=False)
-    reviewed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    reviewed_at = db.Column(financial_datetime, nullable=False, default=datetime.utcnow)
     expense = db.relationship('Expense', backref=db.backref('scope_decision', uselist=False, cascade='all, delete-orphan'))
 
 
@@ -1425,13 +1432,13 @@ class SMCContract(db.Model):
     contract_number = db.Column(db.String(50), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    contract_value = db.Column(db.Float, default=0.0)
-    start_date = db.Column(db.DateTime, nullable=True)
-    end_date = db.Column(db.DateTime, nullable=True)
+    contract_value = db.Column(financial_float, default=0.0)
+    start_date = db.Column(financial_datetime, nullable=True)
+    end_date = db.Column(financial_datetime, nullable=True)
     status = db.Column(db.String(30), default='active')  # active, completed, suspended
     location = db.Column(db.String(200), nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_smccontracts', cascade='all, delete-orphan'), lazy=True)
 
@@ -1443,11 +1450,11 @@ class ContractPayment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     contract_id = db.Column(db.Integer, db.ForeignKey('smc_contract.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    amount = db.Column(financial_float, nullable=False)
     description = db.Column(db.String(200), nullable=True)
-    payment_date = db.Column(db.DateTime, nullable=False)
+    payment_date = db.Column(financial_datetime, nullable=False)
     status = db.Column(db.String(20), default='pending')  # pending, paid, processing
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
     contract = db.relationship('SMCContract', backref=db.backref('payments', cascade='all, delete-orphan'), lazy=True)
 
     def __repr__(self):
@@ -1460,14 +1467,14 @@ class ConstructionWork(db.Model):
     project_name = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     location = db.Column(db.String(200), nullable=True)
-    budget = db.Column(db.Float, default=0.0)
-    spent = db.Column(db.Float, default=0.0)
+    budget = db.Column(financial_float, default=0.0)
+    spent = db.Column(financial_float, default=0.0)
     status = db.Column(db.String(30), default='planning')  # planning, in_progress, completed, on_hold
-    start_date = db.Column(db.DateTime, nullable=True)
-    end_date = db.Column(db.DateTime, nullable=True)
+    start_date = db.Column(financial_datetime, nullable=True)
+    end_date = db.Column(financial_datetime, nullable=True)
     contractor = db.Column(db.String(200), nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_constructionworks', cascade='all, delete-orphan'), lazy=True)
 
@@ -1480,11 +1487,11 @@ class GlobalEntity(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     name = db.Column(db.String(150), nullable=False)
     entity_type = db.Column(db.String(50), nullable=False)  # Business, Partnership, Shareholding
-    ownership_percent = db.Column(db.Float, default=100.0)
-    value = db.Column(db.Float, default=0.0)
+    ownership_percent = db.Column(financial_float, default=100.0)
+    value = db.Column(financial_float, default=0.0)
     description = db.Column(db.Text, nullable=True)
     notes = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(financial_datetime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('_user_globalentities', cascade='all, delete-orphan'), lazy=True)
 

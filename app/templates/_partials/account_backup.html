@@ -1,0 +1,24 @@
+﻿<section class="cds-panel p-6 mb-6 space-y-4" aria-labelledby="accountBackupTitle">
+    <h2 id="accountBackupTitle" class="text-xl font-bold">Full account backup</h2>
+    <p>Download your financial records, audit history, receipts and private documents together.
+        Sign-in settings, access grants, credentials and server-wide settings belong to each installation.</p>
+    <form method="post" action="{{ url_for('portable.export_zip') }}">
+        <input type="hidden" name="csrf_token" value="{{ archive_csrf }}">
+        <button class="cds-btn cds-btn-primary" type="submit">Download restorable backup (.zip)</button>
+    </form>
+    <form id="accountZip" class="space-y-3" data-preview="{{ url_for('portable.preview') }}"
+          data-rollback="{{ url_for('portable.rollback_copy') }}" data-replace="{{ url_for('portable.restore') }}">
+        <input type="hidden" name="csrf_token" value="{{ archive_csrf }}">
+        <label for="accountArchive" class="block font-bold">Restore from an account ZIP</label>
+        <input id="accountArchive" type="file" name="file" accept=".zip" required>
+        <button type="submit" class="cds-btn cds-btn-secondary">Preview replacement</button>
+        <p data-status role="status" aria-live="polite"></p>
+        <details hidden data-counts>
+            <summary>Record counts by table</summary>
+            <table><thead><tr><th>Records</th><th>Current</th><th>After restore</th></tr></thead><tbody></tbody></table>
+        </details>
+        <button type="button" hidden data-save class="cds-btn cds-btn-secondary">Download rollback copy</button>
+        <button type="button" hidden data-confirm class="cds-btn cds-btn-primary">Replace my account data</button>
+    </form>
+</section>
+<script src="{{ url_for('static', filename='account_backup.js') }}" defer></script>
